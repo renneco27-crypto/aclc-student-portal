@@ -3797,30 +3797,18 @@
           // Advance continuous sway clock
           this.swayClock += dt;
 
-          // Smooth cubic Bezier lower control point (upper strap anchor stays rigidly fixed at top!)
+          // Smooth cubic Bezier lower control point (no sideways hairpin kinks!)
           const dx = this.clipX - this.pinX;
           const dy = this.clipY - this.pinY;
           const dist = Math.hypot(dx, dy) || 1;
-          const rx = dx / dist;
-          const ry = dy / dist;
-          const lowerX = this.pinX * 0.30 + this.clipX * 0.70;
-          const lowerY = this.pinY * 0.30 + this.clipY * 0.70;
+          const lowerX = this.pinX * 0.35 + this.clipX * 0.65;
+          const lowerY = this.pinY * 0.35 + this.clipY * 0.65;
 
           const slack = Math.max(0, this.baseRopeLen - dist);
-          this.lastSlackRatio = Math.min(1, slack / (this.baseRopeLen * 0.65));
+          this.lastSlackRatio = Math.min(1, slack / (this.baseRopeLen * 0.72));
 
-          // Continuous bow direction (smooth tanh, never flips abruptly!)
-          const targetBow = Math.abs(dx) > 10
-            ? Math.tanh(dx / 38)
-            : (this.bowSign >= 0 ? 0.65 : -0.65);
-          this.bowSign += (targetBow - this.bowSign) * (1 - Math.exp(-5.5 * dt));
-
-          const bowAmt = Math.sqrt(slack * this.baseRopeLen) * 0.42;
-          const targetCtrlX = lowerX + ry * bowAmt * this.bowSign;
-          const targetCtrlY = lowerY - rx * bowAmt * this.bowSign + slack * 0.14;
-
-          const cAx = (targetCtrlX - this.ctrlX) * 145 - this.ctrlVx * 17;
-          const cAy = (targetCtrlY - this.ctrlY) * 145 - this.ctrlVy * 17;
+          const cAx = (lowerX - this.ctrlX) * 145 - this.ctrlVx * 17;
+          const cAy = (lowerY - this.ctrlY) * 145 - this.ctrlVy * 17;
           this.ctrlVx += cAx * dt;
           this.ctrlVy += cAy * dt;
           this.ctrlX += this.ctrlVx * dt;
@@ -3832,7 +3820,7 @@
           // Secondary card pendulum angle (smooth inertia, zero hard clamps!)
           // A slack ribbon exerts no torque on the card — only taut tension couples the angle
           const taut = Math.max(0, 1 - this.lastSlackRatio * 1.15);
-          const ropeEndAng = Math.atan2(this.clipX - this.ctrlX, Math.max(10, this.clipY - this.ctrlY));
+          const ropeEndAng = Math.atan2(this.clipX - this.ctrlX, Math.max(18, this.clipY - this.ctrlY));
           const clipAx = Math.max(-1800, Math.min(1800, (this.vx - this.prevVx) / dt));
 
           let angTorque = -24 * Math.sin(this.cardAng - idleTargetAng)
@@ -3852,11 +3840,14 @@
           this.claspAng = ropeEndAng * (0.42 * taut) + this.cardAng * (1 - 0.42 * taut);
         }
 
-        drawTexturedTri(ctx, img, x0, y0, x1, y1, x2, y2, u0, v0, u1, v1, u2, v2) {
-          // Slight outward expansion eliminates anti-aliasing hairline seams between triangles
+        drawTexturedTri(ctx, img, x0, y0, x1, y1, x2, y2, u0, v0, u1, v1, u2, v2, expAmt, brightness) {
+          const area2 = Math.abs((x1 - x0) * (y2 - y0) - (x2 - x0) * (y1 - y0));
+          if (area2 < 0.25) return;
+
+          // Slight outward expansion eliminates anti-aliasing hairline seams without poking past fold crests
           const cx = (x0 + x1 + x2) / 3;
           const cy = (y0 + y1 + y2) / 3;
-          const exp = 0.55;
+          const exp = expAmt;
           const ex = (x, y) => {
             const dx = x - cx;
             const dy = y - cy;
@@ -3878,6 +3869,9 @@
           const f = (y0 * (u1 * v2 - u2 * v1) + y1 * (u2 * v0 - u0 * v2) + y2 * (u0 * v1 - u1 * v0)) / denom;
 
           ctx.save();
+          if (brightness < 0.99) {
+            ctx.filter = `brightness(${brightness.toFixed(2)})`;
+          }
           ctx.beginPath();
           ctx.moveTo(px0, py0);
           ctx.lineTo(px1, py1);
@@ -3902,51 +3896,86 @@
           const sh = img.naturalHeight;
           const halfW = ((this.baseRopeLen + 4) * (sw / sh)) * 0.5;
 
-          // Cubic Bezier: p0 & p1 are FIXED straight down so the upper V-section never moves
+          // Base monotonic cubic Bezier: p0 & p1 stay straight down at the top edge
+          // and p1y never drops below p3y so the cross-section normal NEVER flips!
           const p0x = this.pinX;
           const p0y = this.pinY;
-          const p1x = this.pinX;
-          const p1y = this.pinY + 78;
-          const p2x = this.ctrlX;
-          const p2y = this.ctrlY;
-          // Tuck bottom stitched collar 4px into the metal D-ring for a seamless join
           const p3x = this.clipX + Math.sin(this.claspAng) * 4;
           const p3y = this.clipY + Math.cos(this.claspAng) * 4;
+          const spanY = Math.max(18, p3y - p0y);
+          const p1x = this.pinX;
+          const p1y = p0y + Math.min(72, spanY * 0.48);
+          const p2x = this.ctrlX;
+          const p2y = Math.max(p1y + 4, Math.min(p3y - 2, this.ctrlY));
 
-          const steps = 20;
+          // 3D Y-Z arc fold amount when lifted upward (folds smoothly over itself in Z, zero 2D inversion!)
+          const dist = Math.hypot(p3x - p0x, p3y - p0y);
+          const slack = Math.max(0, this.baseRopeLen - dist);
+
+          const steps = 26;
           const leftPts = new Array(steps + 1);
           const rightPts = new Array(steps + 1);
+          const zVals = new Array(steps + 1);
+          const yVals = new Array(steps + 1);
 
           for (let i = 0; i <= steps; i++) {
             const t = i / steps;
             const mt = 1 - t;
             const mt2 = mt * mt;
             const t2 = t * t;
-            const bx = mt2 * mt * p0x + 3 * mt2 * t * p1x + 3 * mt * t2 * p2x + t2 * t * p3x;
-            const by = mt2 * mt * p0y + 3 * mt2 * t * p1y + 3 * mt * t2 * p2y + t2 * t * p3y;
 
-            // Exact cubic Bezier derivative for smooth normal
+            const bx = mt2 * mt * p0x + 3 * mt2 * t * p1x + 3 * mt * t2 * p2x + t2 * t * p3x;
+            const baseY = mt2 * mt * p0y + 3 * mt2 * t * p1y + 3 * mt * t2 * p2y + t2 * t * p3y;
+
+            // Smooth 3D cloth arc in Y-Z plane (arches down into a smooth belly and curves cleanly up in front)
+            const foldY = slack > 0.5 ? slack * 0.54 * Math.sin(Math.PI * t) : 0;
+            const z = slack > 0.5 ? slack * 0.48 * (1 - Math.cos(Math.PI * t)) : 0;
+            const by = baseY + foldY;
+
+            // Width normal comes from the monotonic base curve (ty > 0 always -> ZERO triangle flips!)
             let tx = 3 * mt2 * (p1x - p0x) + 6 * mt * t * (p2x - p1x) + 3 * t2 * (p3x - p2x);
             let ty = 3 * mt2 * (p1y - p0y) + 6 * mt * t * (p2y - p1y) + 3 * t2 * (p3y - p2y);
+            ty = Math.max(12, ty);
             const len = Math.hypot(tx, ty) || 1;
             tx /= len;
             ty /= len;
             const nx = ty;
             const ny = -tx;
 
-            leftPts[i] = [bx - nx * halfW, by - ny * halfW];
-            rightPts[i] = [bx + nx * halfW, by + ny * halfW];
+            // Subtle 3D perspective lift as the front of the fold arches closer to the viewer
+            const perspW = halfW * (1 + z * 0.00075);
+            leftPts[i] = [bx - nx * perspW, by - ny * perspW];
+            rightPts[i] = [bx + nx * perspW, by + ny * perspW];
+            zVals[i] = z;
+            yVals[i] = by;
           }
 
+          // Build quads and painter-sort back-to-front by Z so the folded arc overlaps cleanly over itself
+          const quads = new Array(steps);
           for (let i = 0; i < steps; i++) {
+            const avgZ = (zVals[i] + zVals[i + 1]) * 0.5;
+            const dySeg = yVals[i + 1] - yVals[i];
+            const dzSeg = zVals[i + 1] - zVals[i];
+            const seg3d = Math.hypot(dySeg, dzSeg) || 1;
+            // Alpha-preserving cylindrical 3D fold shading right at the rounded fold crease
+            const facing = Math.abs(dySeg) / seg3d;
+            const shade = slack > 2 ? (1 - facing) * 0.22 + (dySeg < 0 ? 0.0 : 0.04 * (slack / this.baseRopeLen)) : 0;
+            quads[i] = { i, avgZ, brightness: Math.max(0.72, 1 - shade), segH: Math.abs(dySeg) };
+          }
+          quads.sort((a, b) => a.avgZ - b.avgZ || a.i - b.i);
+
+          for (let q = 0; q < quads.length; q++) {
+            const { i, brightness, segH } = quads[q];
             const v0 = (i / steps) * sh;
             const v1 = ((i + 1) / steps) * sh;
             const [lx0, ly0] = leftPts[i];
             const [rx0, ry0] = rightPts[i];
             const [lx1, ly1] = leftPts[i + 1];
             const [rx1, ry1] = rightPts[i + 1];
-            this.drawTexturedTri(ctx, img, lx0, ly0, rx0, ry0, lx1, ly1, 0, v0, sw, v0, 0, v1);
-            this.drawTexturedTri(ctx, img, rx0, ry0, rx1, ry1, lx1, ly1, sw, v0, sw, v1, 0, v1);
+            const expAmt = Math.min(0.55, Math.max(0.15, segH * 0.35));
+
+            this.drawTexturedTri(ctx, img, lx0, ly0, rx0, ry0, lx1, ly1, 0, v0, sw, v0, 0, v1, expAmt, brightness);
+            this.drawTexturedTri(ctx, img, rx0, ry0, rx1, ry1, lx1, ly1, sw, v0, sw, v1, 0, v1, expAmt, brightness);
           }
         }
 
