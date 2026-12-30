@@ -1442,8 +1442,8 @@ template = r"""<!DOCTYPE html>
     .sid-lanyard-rig {
       position: relative;
       inline-size: 100%;
-      block-size: 605px;
-      margin-block-start: -6.2rem;
+      block-size: 562px;
+      margin-block-start: -5.95rem;
       margin-block-end: 0.25rem;
       touch-action: none;
       cursor: grab;
@@ -1452,46 +1452,37 @@ template = r"""<!DOCTYPE html>
     }
     .sid-lanyard-rig:active { cursor: grabbing; }
 
-    .sid-lanyard-canvas {
-      position: absolute;
-      inset-block-start: -10px;
-      inset-inline-start: 50%;
-      transform: translateX(-34%);
-      inline-size: 320px;
-      block-size: 270px;
-      pointer-events: none;
-      z-index: 4;
-    }
-
+    /* Single connected pendulum group: full uncut strap + D-ring + clip + ID card rotate from ONE top pivot */
     .sid-card-pendulum {
       --sway: 0deg;
       position: absolute;
-      inset-block-start: 204px;
-      inset-inline-start: 50%;
+      inset-block-start: 0;
+      inset-inline-start: calc(50% - 102px);
       inline-size: 204px;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      transform-origin: 50% 6px;
-      transform: translateX(-50%) rotate(var(--sway));
+      block-size: 550px;
+      transform-origin: 129px 0px;
+      transform: rotate(var(--sway));
       will-change: transform;
       z-index: 3;
     }
 
-    .sid-hook-img {
-      inline-size: 46px;
-      block-size: auto;
-      margin-block-end: -44px;
-      transform: translateX(4px);
-      z-index: 4;
+    .sid-full-lanyard {
+      position: absolute;
+      inset-block-start: -16px;
+      inset-inline-start: 72px;
+      inline-size: 120px;
+      block-size: 248px;
+      object-fit: contain;
       pointer-events: none;
       user-select: none;
+      z-index: 4;
     }
 
     .sid-card-tilt-wrap {
+      position: absolute;
+      inset-block-start: 202px;
+      inset-inline-start: 0;
       inline-size: 204px;
-      transform: rotate(0deg);
-      transform-origin: 50% 4%;
       perspective: 1000px;
       z-index: 2;
       cursor: pointer;
@@ -2763,10 +2754,9 @@ template = r"""<!DOCTYPE html>
             <h2 class="sid-heading">Student ID</h2>
           </div>
 
-          <div class="sid-lanyard-rig lantern-item" id="sid-lanyard-rig" aria-label="Swipe left or right to sway lanyard ID">
-            <canvas class="sid-lanyard-canvas lantern-tail-canvas" id="sid-lanyard-canvas" width="320" height="270" data-tail-src="%%IMG_LANYARD_STRAP%%"></canvas>
+          <div class="sid-lanyard-rig lantern-item" id="sid-lanyard-rig" aria-label="Swipe left or right to swing lanyard ID">
             <div class="sid-card-pendulum lantern-rig" id="sid-card-pendulum">
-              <img class="sid-hook-img" src="%%IMG_LANYARD_HOOK%%" alt="" aria-hidden="true" />
+              <img class="sid-full-lanyard" src="%%IMG_LANYARD_CLASP%%" alt="" aria-hidden="true" />
               <div class="sid-card-tilt-wrap" id="sid-card-flip" role="button" tabindex="0" aria-label="Student Identification Card — Tap card to flip">
                 <div class="sid-card-3d">
                   <div class="sid-card-face sid-card-face--front">
@@ -3608,109 +3598,59 @@ template = r"""<!DOCTYPE html>
       setInterval(renderScheduleAndUpNext, 60000);
 
       /* ==========================================================
-         STUDENT ID: USER'S VERLET ROPE + PENDULUM SWAY PHYSICS
+         STUDENT ID: SINGLE-PIVOT RIGID PENDULUM (FULL UNCUT LANYARD)
          ========================================================== */
-      class VerletNode {
-        constructor(x, y, pinned) {
-          this.x = x; this.y = y; this.oldX = x; this.oldY = y; this.pinned = !!pinned;
-        }
-      }
-
-      class LanternRopeSim {
-        constructor(el, idx) {
+      class LanyardPendulum {
+        constructor(el) {
           this.el = el;
-          this.idx = idx;
           this.rig = el.querySelector('.lantern-rig');
-          this.canvas = el.querySelector('.lantern-tail-canvas');
-          this.ctx = this.canvas ? this.canvas.getContext('2d') : null;
-          this.tailImg = new Image();
-          this.tailLoaded = false;
-          if (this.canvas && this.canvas.dataset.tailSrc) {
-            this.tailImg.onload = () => { this.tailLoaded = true; };
-            this.tailImg.src = this.canvas.dataset.tailSrc;
-          }
-
-          this.bodyAngle = 0;
-          this.bodyVel = 0;
-
-          // 7-node Verlet rope anchored flush at the very top edge (y=0)
-          this.anchorX = 160;
-          this.anchorY = 0;
-          this.segLen = 36;
-          this.restLen = 6 * this.segLen;
-          this.nodes = [];
-          for (let i = 0; i < 7; i++) {
-            this.nodes.push(new VerletNode(this.anchorX, this.anchorY + i * this.segLen, i === 0));
-          }
+          this.angle = 0;
+          this.vel = 0;
           this.dragging = false;
-          this.dragEndX = this.anchorX;
-          this.dragEndY = this.anchorY + this.restLen;
-          this.grabOffsetX = 0;
-          this.grabOffsetY = 0;
-          this.lastAngle = 0;
           this.pivotX = 0;
           this.pivotY = 0;
+          this.dragOffsetAngle = 0;
           this.startX = 0;
           this.startY = 0;
           this.movedDist = 0;
           this.startedOnCard = false;
+          this.minAngle = -0.165; // ~ -9.5 deg (card stays 100% on screen)
+          this.maxAngle = 0.165;  // ~ +9.5 deg (card stays 100% on screen)
           this.bindEvents();
         }
 
         pointerToAngle(clientX, clientY) {
           const dx = clientX - this.pivotX;
-          const dy = Math.max(12, clientY - this.pivotY);
+          const dy = Math.max(40, clientY - this.pivotY);
           return Math.atan2(-dx, dy);
         }
 
         bindEvents() {
           this.el.addEventListener('pointerdown', (e) => {
-            const rect = this.canvas ? this.canvas.getBoundingClientRect() : this.rig.getBoundingClientRect();
-            this.pivotX = rect.left + this.anchorX;
-            this.pivotY = rect.top + this.anchorY;
+            // Pivot is fixed at top anchor of strap (129px from left of 204px group, y = top edge)
+            const rigRect = this.el.getBoundingClientRect();
+            this.pivotX = rigRect.left + (rigRect.width / 2 - 102) + 129;
+            this.pivotY = rigRect.top;
             this.dragging = true;
-            this.lastAngle = this.bodyAngle;
-            this.bodyVel = 0;
+            this.vel = 0;
             this.startX = e.clientX;
             this.startY = e.clientY;
             this.movedDist = 0;
-            const endNode = this.nodes[this.nodes.length - 1];
-            const px = e.clientX - rect.left;
-            const py = e.clientY - rect.top;
-            this.grabOffsetX = endNode.x - px;
-            this.grabOffsetY = endNode.y - py;
-            this.dragEndX = endNode.x;
-            this.dragEndY = endNode.y;
+            this.dragOffsetAngle = this.angle - this.pointerToAngle(e.clientX, e.clientY);
             this.startedOnCard = !!(e.target && e.target.closest && e.target.closest('#sid-card-flip'));
             try { this.el.setPointerCapture(e.pointerId); } catch (_) {}
           });
+
           this.el.addEventListener('pointermove', (e) => {
             if (!this.dragging) return;
             this.movedDist = Math.max(this.movedDist, Math.hypot(e.clientX - this.startX, e.clientY - this.startY));
-            const rect = this.canvas ? this.canvas.getBoundingClientRect() : this.rig.getBoundingClientRect();
-            // Free 2D target (up, left, down, right) relative to fixed top anchor
-            let tx = (e.clientX - rect.left) + this.grabOffsetX;
-            let ty = (e.clientY - rect.top) + this.grabOffsetY;
-            const dx = tx - this.anchorX;
-            const dy = ty - this.anchorY;
-            const maxReach = this.restLen * 1.18;
-            const d = Math.hypot(dx, dy) || 1;
-            if (d > maxReach) {
-              tx = this.anchorX + (dx / d) * maxReach;
-              ty = this.anchorY + (dy / d) * maxReach;
-            }
-            // Clamp inside reasonable visible canvas bounds while allowing pulling up close to top
-            tx = Math.max(38, Math.min(282, tx));
-            ty = Math.max(26, Math.min(262, ty));
-            this.dragEndX = tx;
-            this.dragEndY = ty;
-
-            const rawTarget = Math.atan2(-(tx - this.anchorX), Math.max(28, ty - this.anchorY));
-            const clampedTarget = Math.max(-0.78, Math.min(0.78, rawTarget));
-            const prev = this.bodyAngle;
-            this.bodyAngle += (clampedTarget - this.bodyAngle) * 0.45;
-            this.bodyVel = Math.max(-0.14, Math.min(0.14, (this.bodyAngle - prev) * 0.7));
+            const rawTarget = this.pointerToAngle(e.clientX, e.clientY) + this.dragOffsetAngle;
+            const clamped = Math.max(this.minAngle, Math.min(this.maxAngle, rawTarget));
+            const prev = this.angle;
+            this.angle += (clamped - this.angle) * 0.45;
+            this.vel = Math.max(-0.12, Math.min(0.12, (this.angle - prev) * 0.7));
           });
+
           const end = (e) => {
             const wasDragging = this.dragging;
             this.dragging = false;
@@ -3724,185 +3664,33 @@ template = r"""<!DOCTYPE html>
           this.el.addEventListener('pointercancel', end);
         }
 
-        impulse(force) {
-          this.bodyVel = Math.max(-0.16, Math.min(0.16, this.bodyVel + force));
-          for (let i = 2; i < this.nodes.length; i++) {
-            this.nodes[i].oldX += force * 140 * (i / this.nodes.length);
-          }
-        }
-
-        step(t) {
-          const anchorX = this.anchorX;
-          const anchorY = this.anchorY;
-          const lastIdx = this.nodes.length - 1;
-
+        step() {
           if (!this.dragging) {
-            const breeze = Math.sin(t * 0.95 + this.idx * 1.7) * 0.00018;
-            const gravityRestore = -0.014 * Math.sin(this.bodyAngle);
-            this.bodyVel = (this.bodyVel + gravityRestore + breeze) * 0.976;
-            this.bodyAngle += this.bodyVel;
-            this.bodyAngle = Math.max(-0.78, Math.min(0.78, this.bodyAngle));
+            const gravityRestore = -0.022 * Math.sin(this.angle);
+            this.vel = (this.vel + gravityRestore) * 0.945;
+            this.angle += this.vel;
+            this.angle = Math.max(this.minAngle, Math.min(this.maxAngle, this.angle));
+            if (Math.abs(this.angle) < 0.0005 && Math.abs(this.vel) < 0.0005) {
+              this.angle = 0;
+              this.vel = 0;
+            }
           }
-
           if (this.rig) {
-            this.rig.style.setProperty('--sway', (this.bodyAngle * 57.2958).toFixed(2) + 'deg');
-          }
-
-          this.nodes[0].x = anchorX;
-          this.nodes[0].y = anchorY;
-
-          const tailInertiaX = -this.bodyVel * 140;
-          const tailBreezeX = Math.sin(t * 1.45 + this.idx * 2.1) * 0.14;
-
-          for (let i = 1; i < this.nodes.length; i++) {
-            const n = this.nodes[i];
-            const vx = (n.x - n.oldX) * 0.962;
-            const vy = (n.y - n.oldY) * 0.962;
-            n.oldX = n.x;
-            n.oldY = n.y;
-            if (this.dragging && i === lastIdx) {
-              n.x += (this.dragEndX - n.x) * 0.6;
-              n.y += (this.dragEndY - n.y) * 0.6;
-            } else if (!this.dragging) {
-              n.x += vx + tailInertiaX * (0.14 + i * 0.03) + tailBreezeX;
-              n.y += vy + 1.15;
-            } else {
-              n.x += vx;
-              n.y += vy + 0.55;
-            }
-          }
-
-          // When pulled up shorter than rest length, compress segment length elastically
-          const currentDist = Math.hypot(this.nodes[lastIdx].x - anchorX, this.nodes[lastIdx].y - anchorY);
-          const activeSegLen = this.dragging
-            ? Math.max(this.segLen * 0.25, Math.min(this.segLen * 1.18, currentDist / lastIdx))
-            : this.segLen;
-
-          for (let iter = 0; iter < 10; iter++) {
-            this.nodes[0].x = anchorX;
-            this.nodes[0].y = anchorY;
-            if (this.dragging) {
-              this.nodes[lastIdx].x += (this.dragEndX - this.nodes[lastIdx].x) * 0.45;
-              this.nodes[lastIdx].y += (this.dragEndY - this.nodes[lastIdx].y) * 0.45;
-            }
-            for (let i = 0; i < this.nodes.length - 1; i++) {
-              const a = this.nodes[i];
-              const b = this.nodes[i + 1];
-              const dx = b.x - a.x;
-              const dy = b.y - a.y;
-              const dist = Math.hypot(dx, dy) || 0.0001;
-              const diff = (dist - activeSegLen) / dist;
-              if (a.pinned) { b.x -= dx * diff; b.y -= dy * diff; }
-              else if (this.dragging && i + 1 === lastIdx) { a.x += dx * diff; a.y += dy * diff; }
-              else { a.x += dx * diff * 0.5; a.y += dy * diff * 0.5; b.x -= dx * diff * 0.5; b.y -= dy * diff * 0.5; }
-            }
-          }
-
-          // Keep metal clasp + ID card anchored seamlessly to the bottom Verlet node!
-          if (this.rig) {
-            const endNode = this.nodes[lastIdx];
-            const offsetX = endNode.x - anchorX;
-            const offsetY = endNode.y - (anchorY + this.restLen);
-            this.rig.style.transform = `translateX(calc(-50% + ${(offsetX + 51).toFixed(1)}px)) translateY(${offsetY.toFixed(1)}px) rotate(${(this.bodyAngle * 57.2958).toFixed(2)}deg)`;
-          }
-
-          this.renderTail();
-        }
-
-        // Affine textured triangle mapper (continuous ribbon stretch, zero slice gaps)
-        drawTexturedTri(ctx, img, x0, y0, x1, y1, x2, y2, u0, v0, u1, v1, u2, v2) {
-          // Slight outward expansion from centroid prevents hairline anti-alias cracks
-          const cx = (x0 + x1 + x2) / 3;
-          const cy = (y0 + y1 + y2) / 3;
-          const exp = 0.45;
-          const ex = (x, y) => {
-            const dx = x - cx, dy = y - cy, l = Math.hypot(dx, dy) || 1;
-            return [x + (dx / l) * exp, y + (dy / l) * exp];
-          };
-          const [px0, py0] = ex(x0, y0);
-          const [px1, py1] = ex(x1, y1);
-          const [px2, py2] = ex(x2, y2);
-
-          const denom = (u0 * (v1 - v2) + u1 * (v2 - v0) + u2 * (v0 - v1));
-          if (Math.abs(denom) < 1e-6) return;
-
-          const a = (x0 * (v1 - v2) + x1 * (v2 - v0) + x2 * (v0 - v1)) / denom;
-          const b = (y0 * (v1 - v2) + y1 * (v2 - v0) + y2 * (v0 - v1)) / denom;
-          const c = (x0 * (u2 - u1) + x1 * (u0 - u2) + x2 * (u1 - u0)) / denom;
-          const d = (y0 * (u2 - u1) + y1 * (u0 - u2) + y2 * (u1 - u0)) / denom;
-          const e = (x0 * (u1 * v2 - u2 * v1) + x1 * (u2 * v0 - u0 * v2) + x2 * (u0 * v1 - u1 * v0)) / denom;
-          const f = (y0 * (u1 * v2 - u2 * v1) + y1 * (u2 * v0 - u0 * v2) + y2 * (u0 * v1 - u1 * v0)) / denom;
-
-          ctx.save();
-          ctx.beginPath();
-          ctx.moveTo(px0, py0);
-          ctx.lineTo(px1, py1);
-          ctx.lineTo(px2, py2);
-          ctx.closePath();
-          ctx.clip();
-          ctx.transform(a, b, c, d, e, f);
-          ctx.drawImage(img, 0, 0);
-          ctx.restore();
-        }
-
-        renderTail() {
-          if (!this.ctx || !this.tailLoaded) return;
-          const ctx = this.ctx;
-          ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);
-          const img = this.tailImg;
-          const totalRopeH = (this.nodes.length - 1) * this.segLen;
-          const drawScale = totalRopeH / img.naturalHeight;
-          const halfW = (img.naturalWidth * drawScale) / 2;
-
-          // Build smooth shared left/right ribbon vertices along the Verlet rope
-          const nCount = this.nodes.length;
-          const leftPts = [];
-          const rightPts = [];
-          for (let i = 0; i < nCount; i++) {
-            const prev = this.nodes[Math.max(0, i - 1)];
-            const next = this.nodes[Math.min(nCount - 1, i + 1)];
-            const tx = next.x - prev.x;
-            const ty = next.y - prev.y;
-            const len = Math.hypot(tx, ty) || 1;
-            const nx = ty / len;
-            const ny = -tx / len;
-            leftPts.push([this.nodes[i].x - nx * halfW, this.nodes[i].y - ny * halfW]);
-            rightPts.push([this.nodes[i].x + nx * halfW, this.nodes[i].y + ny * halfW]);
-          }
-
-          // Map each continuous quad as two triangles sharing exact edge vertices
-          const sw = img.naturalWidth;
-          const sh = img.naturalHeight;
-          for (let i = 0; i < nCount - 1; i++) {
-            const v0 = (i / (nCount - 1)) * sh;
-            const v1 = ((i + 1) / (nCount - 1)) * sh;
-            const [lx0, ly0] = leftPts[i];
-            const [rx0, ry0] = rightPts[i];
-            const [lx1, ly1] = leftPts[i + 1];
-            const [rx1, ry1] = rightPts[i + 1];
-            this.drawTexturedTri(ctx, img, lx0, ly0, rx0, ry0, lx1, ly1, 0, v0, sw, v0, 0, v1);
-            this.drawTexturedTri(ctx, img, rx0, ry0, rx1, ry1, lx1, ly1, sw, v0, sw, v1, 0, v1);
+            this.rig.style.setProperty('--sway', (this.angle * 57.2958).toFixed(2) + 'deg');
           }
         }
       }
 
-      const lanternSims = Array.from(document.querySelectorAll('.lantern-item')).map((el, i) => new LanternRopeSim(el, i));
-      let tClock = 0;
+      const lanternSims = Array.from(document.querySelectorAll('.lantern-item')).map((el) => new LanyardPendulum(el));
       function tickLanterns() {
-        tClock += 0.016;
-        for (let i = 0; i < lanternSims.length; i++) lanternSims[i].step(tClock);
+        for (let i = 0; i < lanternSims.length; i++) lanternSims[i].step();
         requestAnimationFrame(tickLanterns);
       }
       requestAnimationFrame(tickLanterns);
 
-      // Tap flips ID card 3D; swipe/drag only sways lanyard!
+      // Keyboard accessibility for 3D card flip
       const flipCard = document.getElementById('sid-card-flip');
       if (flipCard) {
-        const toggleFlip = () => {
-          if (lanternSims[0] && lanternSims[0].movedDist > 10) return;
-          flipCard.classList.toggle('is-flipped');
-        };
-        flipCard.addEventListener('click', toggleFlip);
         flipCard.addEventListener('keydown', (e) => {
           if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); flipCard.classList.toggle('is-flipped'); }
         });
@@ -4773,8 +4561,7 @@ replacements = {
     "%%IMG_BANNER_HMTM%%": b64["images"]["banner_hm_tm"],
     "%%IMG_BANNER_CRIM%%": b64["images"]["banner_crim"],
     "%%IMG_BANNER_ITCS%%": b64["images"]["banner_it_cs"],
-    "%%IMG_LANYARD_STRAP%%": b64["images"]["lanyard_strap"],
-    "%%IMG_LANYARD_HOOK%%": b64["images"]["lanyard_hook"],
+    "%%IMG_LANYARD_CLASP%%": b64["images"]["lanyard_clasp"],
     "%%IMG_ID_FRONT%%": b64["images"]["id_card_front"],
     "%%IMG_GCASH%%": b64["images"]["gcash_logo"],
 }
