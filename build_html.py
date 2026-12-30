@@ -1442,7 +1442,7 @@ template = r"""<!DOCTYPE html>
     .sid-lanyard-rig {
       position: relative;
       inline-size: 100%;
-      block-size: 565px;
+      block-size: 605px;
       margin-block-start: -5.45rem;
       margin-block-end: 0.25rem;
       touch-action: none;
@@ -1458,7 +1458,7 @@ template = r"""<!DOCTYPE html>
       inset-inline-start: 50%;
       transform: translateX(-34%);
       inline-size: 320px;
-      block-size: 220px;
+      block-size: 270px;
       pointer-events: none;
       z-index: 4;
     }
@@ -1466,7 +1466,7 @@ template = r"""<!DOCTYPE html>
     .sid-card-pendulum {
       --sway: 0deg;
       position: absolute;
-      inset-block-start: 178px;
+      inset-block-start: 214px;
       inset-inline-start: 50%;
       inline-size: 204px;
       display: flex;
@@ -1481,7 +1481,8 @@ template = r"""<!DOCTYPE html>
     .sid-hook-img {
       inline-size: 46px;
       block-size: auto;
-      margin-block-end: -34px;
+      margin-block-end: -44px;
+      transform: translateX(4px);
       z-index: 4;
       pointer-events: none;
       user-select: none;
@@ -1489,7 +1490,7 @@ template = r"""<!DOCTYPE html>
 
     .sid-card-tilt-wrap {
       inline-size: 204px;
-      transform: rotate(3deg);
+      transform: rotate(0deg);
       transform-origin: 50% 4%;
       perspective: 1000px;
       z-index: 2;
@@ -2763,7 +2764,7 @@ template = r"""<!DOCTYPE html>
           </div>
 
           <div class="sid-lanyard-rig lantern-item" id="sid-lanyard-rig" aria-label="Swipe left or right to sway lanyard ID">
-            <canvas class="sid-lanyard-canvas lantern-tail-canvas" id="sid-lanyard-canvas" width="320" height="220" data-tail-src="%%IMG_LANYARD_STRAP%%"></canvas>
+            <canvas class="sid-lanyard-canvas lantern-tail-canvas" id="sid-lanyard-canvas" width="320" height="270" data-tail-src="%%IMG_LANYARD_STRAP%%"></canvas>
             <div class="sid-card-pendulum lantern-rig" id="sid-card-pendulum">
               <img class="sid-hook-img" src="%%IMG_LANYARD_HOOK%%" alt="" aria-hidden="true" />
               <div class="sid-card-tilt-wrap" id="sid-card-flip" role="button" tabindex="0" aria-label="Student Identification Card — Tap card to flip">
@@ -3632,8 +3633,8 @@ template = r"""<!DOCTYPE html>
           this.bodyAngle = 0;
           this.bodyVel = 0;
 
-          // 7-node Verlet rope for flexible curved blue ACLC lanyard strap
-          this.segLen = 30;
+          // 7-node Verlet rope for flexible curved blue ACLC lanyard strap (longer)
+          this.segLen = 36;
           this.nodes = [];
           for (let i = 0; i < 7; i++) {
             this.nodes.push(new VerletNode(160, 10 + i * this.segLen, i === 0));
@@ -3749,11 +3750,47 @@ template = r"""<!DOCTYPE html>
           if (this.rig) {
             const endNode = this.nodes[this.nodes.length - 1];
             const offsetX = endNode.x - anchorX;
-            const offsetY = endNode.y - 190;
+            const offsetY = endNode.y - (10 + (this.nodes.length - 1) * this.segLen);
             this.rig.style.transform = `translateX(calc(-50% + ${(offsetX + 51).toFixed(1)}px)) translateY(${offsetY.toFixed(1)}px) rotate(${(this.bodyAngle * 57.2958).toFixed(2)}deg)`;
           }
 
           this.renderTail();
+        }
+
+        // Affine textured triangle mapper (continuous ribbon stretch, zero slice gaps)
+        drawTexturedTri(ctx, img, x0, y0, x1, y1, x2, y2, u0, v0, u1, v1, u2, v2) {
+          // Slight outward expansion from centroid prevents hairline anti-alias cracks
+          const cx = (x0 + x1 + x2) / 3;
+          const cy = (y0 + y1 + y2) / 3;
+          const exp = 0.45;
+          const ex = (x, y) => {
+            const dx = x - cx, dy = y - cy, l = Math.hypot(dx, dy) || 1;
+            return [x + (dx / l) * exp, y + (dy / l) * exp];
+          };
+          const [px0, py0] = ex(x0, y0);
+          const [px1, py1] = ex(x1, y1);
+          const [px2, py2] = ex(x2, y2);
+
+          const denom = (u0 * (v1 - v2) + u1 * (v2 - v0) + u2 * (v0 - v1));
+          if (Math.abs(denom) < 1e-6) return;
+
+          const a = (x0 * (v1 - v2) + x1 * (v2 - v0) + x2 * (v0 - v1)) / denom;
+          const b = (y0 * (v1 - v2) + y1 * (v2 - v0) + y2 * (v0 - v1)) / denom;
+          const c = (x0 * (u2 - u1) + x1 * (u0 - u2) + x2 * (u1 - u0)) / denom;
+          const d = (y0 * (u2 - u1) + y1 * (u0 - u2) + y2 * (u1 - u0)) / denom;
+          const e = (x0 * (u1 * v2 - u2 * v1) + x1 * (u2 * v0 - u0 * v2) + x2 * (u0 * v1 - u1 * v0)) / denom;
+          const f = (y0 * (u1 * v2 - u2 * v1) + y1 * (u2 * v0 - u0 * v2) + y2 * (u0 * v1 - u1 * v0)) / denom;
+
+          ctx.save();
+          ctx.beginPath();
+          ctx.moveTo(px0, py0);
+          ctx.lineTo(px1, py1);
+          ctx.lineTo(px2, py2);
+          ctx.closePath();
+          ctx.clip();
+          ctx.transform(a, b, c, d, e, f);
+          ctx.drawImage(img, 0, 0);
+          ctx.restore();
         }
 
         renderTail() {
@@ -3763,33 +3800,36 @@ template = r"""<!DOCTYPE html>
           const img = this.tailImg;
           const totalRopeH = (this.nodes.length - 1) * this.segLen;
           const drawScale = totalRopeH / img.naturalHeight;
-          const drawW = img.naturalWidth * drawScale;
-          const slices = 24;
-          const srcSliceH = img.naturalHeight / slices;
+          const halfW = (img.naturalWidth * drawScale) / 2;
 
-          for (let s = 0; s < slices; s++) {
-            const u = s / slices;
-            const uNext = (s + 1) / slices;
-            const f = u * (this.nodes.length - 1);
-            const fNext = uNext * (this.nodes.length - 1);
-            const i0 = Math.min(this.nodes.length - 2, Math.floor(f));
-            const i1 = Math.min(this.nodes.length - 2, Math.floor(fNext));
-            const t0 = f - i0;
-            const t1 = fNext - i1;
+          // Build smooth shared left/right ribbon vertices along the Verlet rope
+          const nCount = this.nodes.length;
+          const leftPts = [];
+          const rightPts = [];
+          for (let i = 0; i < nCount; i++) {
+            const prev = this.nodes[Math.max(0, i - 1)];
+            const next = this.nodes[Math.min(nCount - 1, i + 1)];
+            const tx = next.x - prev.x;
+            const ty = next.y - prev.y;
+            const len = Math.hypot(tx, ty) || 1;
+            const nx = ty / len;
+            const ny = -tx / len;
+            leftPts.push([this.nodes[i].x - nx * halfW, this.nodes[i].y - ny * halfW]);
+            rightPts.push([this.nodes[i].x + nx * halfW, this.nodes[i].y + ny * halfW]);
+          }
 
-            const x0 = this.nodes[i0].x + (this.nodes[i0 + 1].x - this.nodes[i0].x) * t0;
-            const y0 = this.nodes[i0].y + (this.nodes[i0 + 1].y - this.nodes[i0].y) * t0;
-            const x1 = this.nodes[i1].x + (this.nodes[i1 + 1].x - this.nodes[i1].x) * t1;
-            const y1 = this.nodes[i1].y + (this.nodes[i1 + 1].y - this.nodes[i1].y) * t1;
-
-            const segAng = Math.atan2(y1 - y0, x1 - x0) - Math.PI / 2;
-            const dstSliceH = Math.hypot(x1 - x0, y1 - y0) + 1.2;
-
-            ctx.save();
-            ctx.translate(x0, y0);
-            ctx.rotate(segAng);
-            ctx.drawImage(img, 0, s * srcSliceH, img.naturalWidth, srcSliceH + 0.5, -drawW / 2, 0, drawW, dstSliceH);
-            ctx.restore();
+          // Map each continuous quad as two triangles sharing exact edge vertices
+          const sw = img.naturalWidth;
+          const sh = img.naturalHeight;
+          for (let i = 0; i < nCount - 1; i++) {
+            const v0 = (i / (nCount - 1)) * sh;
+            const v1 = ((i + 1) / (nCount - 1)) * sh;
+            const [lx0, ly0] = leftPts[i];
+            const [rx0, ry0] = rightPts[i];
+            const [lx1, ly1] = leftPts[i + 1];
+            const [rx1, ry1] = rightPts[i + 1];
+            this.drawTexturedTri(ctx, img, lx0, ly0, rx0, ry0, lx1, ly1, 0, v0, sw, v0, 0, v1);
+            this.drawTexturedTri(ctx, img, rx0, ry0, rx1, ry1, lx1, ly1, sw, v0, sw, v1, 0, v1);
           }
         }
       }
@@ -4406,6 +4446,14 @@ template = r"""<!DOCTYPE html>
               `).join('')}
             </div>
           </div>
+          <div class="bento-form-card">
+            <strong style="font-size:0.84rem;">4. What's My Grade? (Random Demo)</strong>
+            <div style="font-size:0.74rem;color:#5a6b86;">Check a random grade preview for any subject (demo only).</div>
+            <div class="bento-input-row">
+              <button type="button" class="bento-action-btn bento-action-btn--blue" id="sim-whats-grade-btn" style="flex:1;">What's my grade?</button>
+              <button type="button" class="bento-action-btn" id="sim-clear-all-btn" style="background:#ffeae6;color:#b83227;border:1px solid #f5c2ba;">Clear all simulation</button>
+            </div>
+          </div>
         `;
         container.querySelector('#sim-add-dues-btn').addEventListener('click', () => {
           const lbl = (container.querySelector('#sim-dues-label').value || 'COUNCIL FEE').trim().toUpperCase();
@@ -4446,6 +4494,32 @@ template = r"""<!DOCTYPE html>
             renderRequirements(true, state.requirements[idx].submitted ? state.requirements[idx].id : null);
             renderTeacherSimulator(container);
           });
+        });
+        container.querySelector('#sim-whats-grade-btn').addEventListener('click', () => {
+          const allSubs = [...state.activeBars, ...state.subjectQueue];
+          const pick = allSubs.length ? allSubs[Math.floor(Math.random() * allSubs.length)] : { subject: 'Data Structures' };
+          const randScore = Math.floor(80 + Math.random() * 19); // 80-98
+          const remark = randScore >= 95 ? 'Excellent (1.00)' : randScore >= 90 ? 'Very Good (1.25)' : randScore >= 85 ? 'Good (1.75)' : 'Passed (2.00)';
+          openOkConfirm(
+            "What's My Grade?",
+            `<strong>${pick.subject}</strong><br/>Random Demo Grade: <strong>${randScore}</strong><br/>Standing: ${remark}`,
+            'RANDOM'
+          );
+        });
+        container.querySelector('#sim-clear-all-btn').addEventListener('click', () => {
+          state.duesMonths.forEach((m, i) => {
+            m.status = i < 3 ? 'paid' : (i === 3 ? 'due' : 'upcoming');
+            if (m.status === 'due') m.amount = 50;
+          });
+          state.extraDuesItems = [];
+          state.receipts = [];
+          state.requirements.forEach((r) => { r.submitted = false; });
+          state.quizzes.forEach((q) => { q.done = false; });
+          renderDues();
+          renderRequirements(false, null);
+          syncQuizCounters();
+          renderTeacherSimulator(container);
+          openOkConfirm('Simulation Cleared', 'All simulated dues, receipts, requirements, and quiz statuses have been reset.', 'RESET');
         });
       }
 
