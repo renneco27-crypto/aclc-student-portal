@@ -482,19 +482,19 @@
       content: "";
       position: absolute;
       inset-block-start: 0;
-      inline-size: 0.85rem;
-      block-size: 0.85rem;
-      background: transparent;
+      inline-size: 16px;
+      block-size: 16px;
+      background-repeat: no-repeat;
+      background-size: 100% 100%;
+      pointer-events: none;
     }
     .signin-black-notch::before {
-      inset-inline-start: -0.84rem;
-      border-start-end-radius: 0.85rem;
-      box-shadow: 0.42rem -0.42rem 0 0.42rem #050507;
+      inset-inline-start: -15px;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M0 0 H16 V16 A16 16 0 0 0 0 0 Z' fill='%23050507'/%3E%3C/svg%3E");
     }
     .signin-black-notch::after {
-      inset-inline-end: -0.84rem;
-      border-start-start-radius: 0.85rem;
-      box-shadow: -0.42rem -0.42rem 0 0.42rem #050507;
+      inset-inline-end: -15px;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M16 0 H0 V16 A16 16 0 0 1 16 0 Z' fill='%23050507'/%3E%3C/svg%3E");
     }
 
     .signin-hero__slogan {
@@ -958,12 +958,12 @@
     }
     .promo-arrow-btn:active { transform: translateY(-50%) scale(0.92); }
     .promo-arrow-btn.is-on-left {
-      inset-block-start: 0.6rem;
-      inset-inline-start: 0.6rem;
+      inset-block-start: 50%;
+      inset-inline-start: 0.5rem;
       inset-inline-end: auto;
-      transform: none;
+      transform: translateY(-50%);
     }
-    .promo-arrow-btn.is-on-left:active { transform: scale(0.92); }
+    .promo-arrow-btn.is-on-left:active { transform: translateY(-50%) scale(0.92); }
     .promo-arrow-btn svg {
       inline-size: 1rem;
       block-size: 1rem;
@@ -1377,7 +1377,7 @@
       position: relative;
       inline-size: 100%;
       block-size: 605px;
-      margin-block-start: -5.45rem;
+      margin-block-start: -6.2rem;
       margin-block-end: 0.25rem;
       touch-action: none;
       cursor: grab;
@@ -1388,7 +1388,7 @@
 
     .sid-lanyard-canvas {
       position: absolute;
-      inset-block-start: 0;
+      inset-block-start: -10px;
       inset-inline-start: 50%;
       transform: translateX(-34%);
       inline-size: 320px;
@@ -1400,7 +1400,7 @@
     .sid-card-pendulum {
       --sway: 0deg;
       position: absolute;
-      inset-block-start: 214px;
+      inset-block-start: 204px;
       inset-inline-start: 50%;
       inline-size: 204px;
       display: flex;
@@ -3567,13 +3567,20 @@
           this.bodyAngle = 0;
           this.bodyVel = 0;
 
-          // 7-node Verlet rope for flexible curved blue ACLC lanyard strap (longer)
+          // 7-node Verlet rope anchored flush at the very top edge (y=0)
+          this.anchorX = 160;
+          this.anchorY = 0;
           this.segLen = 36;
+          this.restLen = 6 * this.segLen;
           this.nodes = [];
           for (let i = 0; i < 7; i++) {
-            this.nodes.push(new VerletNode(160, 10 + i * this.segLen, i === 0));
+            this.nodes.push(new VerletNode(this.anchorX, this.anchorY + i * this.segLen, i === 0));
           }
           this.dragging = false;
+          this.dragEndX = this.anchorX;
+          this.dragEndY = this.anchorY + this.restLen;
+          this.grabOffsetX = 0;
+          this.grabOffsetY = 0;
           this.lastAngle = 0;
           this.pivotX = 0;
           this.pivotY = 0;
@@ -3593,22 +3600,47 @@
         bindEvents() {
           this.el.addEventListener('pointerdown', (e) => {
             const rect = this.canvas ? this.canvas.getBoundingClientRect() : this.rig.getBoundingClientRect();
-            this.pivotX = rect.left + rect.width * 0.5;
-            this.pivotY = rect.top + 10;
+            this.pivotX = rect.left + this.anchorX;
+            this.pivotY = rect.top + this.anchorY;
             this.dragging = true;
             this.lastAngle = this.bodyAngle;
             this.bodyVel = 0;
             this.startX = e.clientX;
             this.startY = e.clientY;
             this.movedDist = 0;
+            const endNode = this.nodes[this.nodes.length - 1];
+            const px = e.clientX - rect.left;
+            const py = e.clientY - rect.top;
+            this.grabOffsetX = endNode.x - px;
+            this.grabOffsetY = endNode.y - py;
+            this.dragEndX = endNode.x;
+            this.dragEndY = endNode.y;
             this.startedOnCard = !!(e.target && e.target.closest && e.target.closest('#sid-card-flip'));
             try { this.el.setPointerCapture(e.pointerId); } catch (_) {}
           });
           this.el.addEventListener('pointermove', (e) => {
             if (!this.dragging) return;
             this.movedDist = Math.max(this.movedDist, Math.hypot(e.clientX - this.startX, e.clientY - this.startY));
-            const rawTarget = this.pointerToAngle(e.clientX, e.clientY);
-            const clampedTarget = Math.max(-0.64, Math.min(0.64, rawTarget));
+            const rect = this.canvas ? this.canvas.getBoundingClientRect() : this.rig.getBoundingClientRect();
+            // Free 2D target (up, left, down, right) relative to fixed top anchor
+            let tx = (e.clientX - rect.left) + this.grabOffsetX;
+            let ty = (e.clientY - rect.top) + this.grabOffsetY;
+            const dx = tx - this.anchorX;
+            const dy = ty - this.anchorY;
+            const maxReach = this.restLen * 1.18;
+            const d = Math.hypot(dx, dy) || 1;
+            if (d > maxReach) {
+              tx = this.anchorX + (dx / d) * maxReach;
+              ty = this.anchorY + (dy / d) * maxReach;
+            }
+            // Clamp inside reasonable visible canvas bounds while allowing pulling up close to top
+            tx = Math.max(38, Math.min(282, tx));
+            ty = Math.max(26, Math.min(262, ty));
+            this.dragEndX = tx;
+            this.dragEndY = ty;
+
+            const rawTarget = Math.atan2(-(tx - this.anchorX), Math.max(28, ty - this.anchorY));
+            const clampedTarget = Math.max(-0.78, Math.min(0.78, rawTarget));
             const prev = this.bodyAngle;
             this.bodyAngle += (clampedTarget - this.bodyAngle) * 0.45;
             this.bodyVel = Math.max(-0.14, Math.min(0.14, (this.bodyAngle - prev) * 0.7));
@@ -3634,26 +3666,27 @@
         }
 
         step(t) {
+          const anchorX = this.anchorX;
+          const anchorY = this.anchorY;
+          const lastIdx = this.nodes.length - 1;
+
           if (!this.dragging) {
             const breeze = Math.sin(t * 0.95 + this.idx * 1.7) * 0.00018;
             const gravityRestore = -0.014 * Math.sin(this.bodyAngle);
             this.bodyVel = (this.bodyVel + gravityRestore + breeze) * 0.976;
             this.bodyAngle += this.bodyVel;
-            this.bodyAngle = Math.max(-0.68, Math.min(0.68, this.bodyAngle));
+            this.bodyAngle = Math.max(-0.78, Math.min(0.78, this.bodyAngle));
           }
 
           if (this.rig) {
             this.rig.style.setProperty('--sway', (this.bodyAngle * 57.2958).toFixed(2) + 'deg');
           }
 
-          const anchorX = 160;
-          const anchorY = 10;
           this.nodes[0].x = anchorX;
           this.nodes[0].y = anchorY;
 
           const tailInertiaX = -this.bodyVel * 140;
           const tailBreezeX = Math.sin(t * 1.45 + this.idx * 2.1) * 0.14;
-          const dragPullX = this.dragging ? -Math.sin(this.bodyAngle) * 2.4 : 0;
 
           for (let i = 1; i < this.nodes.length; i++) {
             const n = this.nodes[i];
@@ -3661,30 +3694,49 @@
             const vy = (n.y - n.oldY) * 0.962;
             n.oldX = n.x;
             n.oldY = n.y;
-            n.x += vx + tailInertiaX * (0.14 + i * 0.03) + tailBreezeX + dragPullX * (i / this.nodes.length);
-            n.y += vy + 1.15;
+            if (this.dragging && i === lastIdx) {
+              n.x += (this.dragEndX - n.x) * 0.6;
+              n.y += (this.dragEndY - n.y) * 0.6;
+            } else if (!this.dragging) {
+              n.x += vx + tailInertiaX * (0.14 + i * 0.03) + tailBreezeX;
+              n.y += vy + 1.15;
+            } else {
+              n.x += vx;
+              n.y += vy + 0.55;
+            }
           }
+
+          // When pulled up shorter than rest length, compress segment length elastically
+          const currentDist = Math.hypot(this.nodes[lastIdx].x - anchorX, this.nodes[lastIdx].y - anchorY);
+          const activeSegLen = this.dragging
+            ? Math.max(this.segLen * 0.25, Math.min(this.segLen * 1.18, currentDist / lastIdx))
+            : this.segLen;
 
           for (let iter = 0; iter < 10; iter++) {
             this.nodes[0].x = anchorX;
             this.nodes[0].y = anchorY;
+            if (this.dragging) {
+              this.nodes[lastIdx].x += (this.dragEndX - this.nodes[lastIdx].x) * 0.45;
+              this.nodes[lastIdx].y += (this.dragEndY - this.nodes[lastIdx].y) * 0.45;
+            }
             for (let i = 0; i < this.nodes.length - 1; i++) {
               const a = this.nodes[i];
               const b = this.nodes[i + 1];
               const dx = b.x - a.x;
               const dy = b.y - a.y;
               const dist = Math.hypot(dx, dy) || 0.0001;
-              const diff = (dist - this.segLen) / dist;
+              const diff = (dist - activeSegLen) / dist;
               if (a.pinned) { b.x -= dx * diff; b.y -= dy * diff; }
+              else if (this.dragging && i + 1 === lastIdx) { a.x += dx * diff; a.y += dy * diff; }
               else { a.x += dx * diff * 0.5; a.y += dy * diff * 0.5; b.x -= dx * diff * 0.5; b.y -= dy * diff * 0.5; }
             }
           }
 
           // Keep metal clasp + ID card anchored seamlessly to the bottom Verlet node!
           if (this.rig) {
-            const endNode = this.nodes[this.nodes.length - 1];
+            const endNode = this.nodes[lastIdx];
             const offsetX = endNode.x - anchorX;
-            const offsetY = endNode.y - (10 + (this.nodes.length - 1) * this.segLen);
+            const offsetY = endNode.y - (anchorY + this.restLen);
             this.rig.style.transform = `translateX(calc(-50% + ${(offsetX + 51).toFixed(1)}px)) translateY(${offsetY.toFixed(1)}px) rotate(${(this.bodyAngle * 57.2958).toFixed(2)}deg)`;
           }
 
