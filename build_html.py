@@ -411,17 +411,14 @@ template = r"""<!DOCTYPE html>
       position: relative;
     }
 
-    /* Fixed Header at top of each screen */
+    /* Scrolling Header inside .screen-scroll (only bottom navbar stays fixed) */
     .screen-header {
       flex: 0 0 auto;
-      z-index: 5;
-      background: rgba(246, 249, 253, 0.96);
-      backdrop-filter: blur(8px);
-      -webkit-backdrop-filter: blur(8px);
+      background: transparent;
       padding: 0.72rem clamp(0.88rem, 4.3cqi, 1.08rem) 0.52rem;
     }
 
-    /* Only middle content between header and bottom nav scrolls */
+    /* Header + content between top and fixed bottom nav scroll together */
     .screen-scroll {
       flex: 1 1 auto;
       min-block-size: 0;
@@ -2489,23 +2486,23 @@ template = r"""<!DOCTYPE html>
          TAB 1: HOME ("Your Day at ACLC")
          ======================================================== -->
     <section class="phone-screen is-current" id="screen-home" aria-label="Home screen">
-      <header class="screen-header">
-        <div class="app-topbar">
-          <button type="button" class="user-greet" data-goto="screen-profile">
-            <img class="user-greet__avatar" src="%%IMG_AVATAR%%" alt="Juan Dela Cruz" />
-            <div class="user-greet__text">
-              <span class="user-greet__hello">Mabuhay,</span>
-              <span class="user-greet__name js-student-first">Juan</span>
-            </div>
-          </button>
-          <div class="topbar-right">
-            %%LOGO_HOME%%
-            %%BELL_BTN%%
-          </div>
-        </div>
-      </header>
-
       <div class="screen-scroll">
+        <header class="screen-header">
+          <div class="app-topbar">
+            <button type="button" class="user-greet" data-goto="screen-profile">
+              <img class="user-greet__avatar" src="%%IMG_AVATAR%%" alt="Juan Dela Cruz" />
+              <div class="user-greet__text">
+                <span class="user-greet__hello">Mabuhay,</span>
+                <span class="user-greet__name js-student-first">Juan</span>
+              </div>
+            </button>
+            <div class="topbar-right">
+              %%LOGO_HOME%%
+              %%BELL_BTN%%
+            </div>
+          </div>
+        </header>
+
         <div class="screen-body">
           <h2 class="page-heading">Your Day at<br/>ACLC</h2>
           <p class="page-submeta">
@@ -2678,20 +2675,20 @@ template = r"""<!DOCTYPE html>
          TAB 2: ACADEMICS / GRADES + SCROLLABLE SUBJECT SCHEDULE
          ======================================================== -->
     <section class="phone-screen" id="screen-grades" aria-label="Grades screen">
-      <header class="screen-header">
-        <div class="app-topbar">
-          <button type="button" class="user-greet" data-goto="screen-profile">
-            <img class="user-greet__avatar" src="%%IMG_AVATAR%%" alt="Juan Dela Cruz" />
-            <div class="user-greet__text">
-              <span class="user-greet__hello">Hello,</span>
-              <span class="user-greet__name js-student-first">Juan</span>
-            </div>
-          </button>
-          %%BELL_BTN%%
-        </div>
-      </header>
-
       <div class="screen-scroll">
+        <header class="screen-header">
+          <div class="app-topbar">
+            <button type="button" class="user-greet" data-goto="screen-profile">
+              <img class="user-greet__avatar" src="%%IMG_AVATAR%%" alt="Juan Dela Cruz" />
+              <div class="user-greet__text">
+                <span class="user-greet__hello">Hello,</span>
+                <span class="user-greet__name js-student-first">Juan</span>
+              </div>
+            </button>
+            %%BELL_BTN%%
+          </div>
+        </header>
+
         <div class="screen-body">
           <h2 class="page-heading">Your Grades<br/>This Sem</h2>
 
@@ -2774,11 +2771,11 @@ template = r"""<!DOCTYPE html>
             <h2 class="sid-heading">Student ID</h2>
           </div>
 
-          <div class="sid-lanyard-rig" id="sid-lanyard-rig" aria-label="Drag to swing lanyard ID, tap card to flip">
+          <div class="sid-lanyard-rig" id="sid-lanyard-rig" aria-label="Drag to swing lanyard ID">
             <canvas class="sid-ribbon-canvas" id="sid-ribbon-canvas" aria-hidden="true"></canvas>
             <img class="sid-clasp-img" id="sid-clasp-img" src="%%IMG_LANYARD_HOOK_CLEAN%%" alt="" aria-hidden="true" />
             <div class="sid-collar-fold" id="sid-collar-fold" aria-hidden="true"></div>
-            <div class="sid-card-tilt-wrap" id="sid-card-flip" role="button" tabindex="0" aria-label="Student Identification Card — Tap card to flip">
+            <div class="sid-card-tilt-wrap" id="sid-card-flip" aria-label="Student Identification Card">
               <div class="sid-card-3d" id="sid-card-3d">
                 <div class="sid-card-face sid-card-face--front">
                   <img src="%%IMG_ID_FRONT%%" alt="ACLC College Student Identification Card — Juan Dela Cruz" />
@@ -2805,7 +2802,7 @@ template = r"""<!DOCTYPE html>
           </div>
 
           <div class="sid-footer-meta">
-            <p class="sid-flip-hint">Drag to swing · Tap card to flip</p>
+            <p class="sid-flip-hint">Drag to swing</p>
             <p class="sid-enrolled-status">2nd Sem 2026-2027, Enrolled</p>
             <button type="button" class="sid-qr-outline-btn" id="open-qr-popup">Show QR full screen</button>
           </div>
@@ -2819,20 +2816,20 @@ template = r"""<!DOCTYPE html>
          TAB 4: REQUIREMENTS (Starts 0 of 5, All Missing!)
          ======================================================== -->
     <section class="phone-screen" id="screen-requirements" aria-label="Requirements screen">
-      <header class="screen-header">
-        <div class="app-topbar">
-          <button type="button" class="user-greet" data-goto="screen-profile">
-            <img class="user-greet__avatar" src="%%IMG_AVATAR%%" alt="Juan Dela Cruz" />
-            <div class="user-greet__text">
-              <span class="user-greet__hello">Hello,</span>
-              <span class="user-greet__name js-student-first">Juan</span>
-            </div>
-          </button>
-          %%BELL_BTN%%
-        </div>
-      </header>
-
       <div class="screen-scroll">
+        <header class="screen-header">
+          <div class="app-topbar">
+            <button type="button" class="user-greet" data-goto="screen-profile">
+              <img class="user-greet__avatar" src="%%IMG_AVATAR%%" alt="Juan Dela Cruz" />
+              <div class="user-greet__text">
+                <span class="user-greet__hello">Hello,</span>
+                <span class="user-greet__name js-student-first">Juan</span>
+              </div>
+            </button>
+            %%BELL_BTN%%
+          </div>
+        </header>
+
         <div class="screen-body">
           <h2 class="page-heading">Your<br/>Requirements</h2>
 
@@ -2873,20 +2870,20 @@ template = r"""<!DOCTYPE html>
          TAB 5: YOUR COUNCIL DUES (Peso entity + Official GCash SVG + 0 Receipts at start)
          ======================================================== -->
     <section class="phone-screen" id="screen-dues" aria-label="Council Dues screen">
-      <header class="screen-header">
-        <div class="app-topbar">
-          <button type="button" class="user-greet" data-goto="screen-profile">
-            <img class="user-greet__avatar" src="%%IMG_AVATAR%%" alt="Juan Dela Cruz" />
-            <div class="user-greet__text">
-              <span class="user-greet__hello">Hello,</span>
-              <span class="user-greet__name js-student-first">Juan</span>
-            </div>
-          </button>
-          %%BELL_BTN%%
-        </div>
-      </header>
-
       <div class="screen-scroll">
+        <header class="screen-header">
+          <div class="app-topbar">
+            <button type="button" class="user-greet" data-goto="screen-profile">
+              <img class="user-greet__avatar" src="%%IMG_AVATAR%%" alt="Juan Dela Cruz" />
+              <div class="user-greet__text">
+                <span class="user-greet__hello">Hello,</span>
+                <span class="user-greet__name js-student-first">Juan</span>
+              </div>
+            </button>
+            %%BELL_BTN%%
+          </div>
+        </header>
+
         <div class="screen-body">
           <h2 class="page-heading">Your Council<br/>Dues</h2>
 
@@ -2936,14 +2933,14 @@ template = r"""<!DOCTYPE html>
          TAB 6: PROFILE (Change photo + Dedicated Settings Panels)
          ======================================================== -->
     <section class="phone-screen" id="screen-profile" aria-label="Profile screen">
-      <header class="screen-header">
-        <div class="app-topbar">
-          %%LOGO_PROFILE%%
-          %%BELL_BTN%%
-        </div>
-      </header>
-
       <div class="screen-scroll">
+        <header class="screen-header">
+          <div class="app-topbar">
+            %%LOGO_PROFILE%%
+            %%BELL_BTN%%
+          </div>
+        </header>
+
         <div class="screen-body">
           <h2 class="page-heading">Your Profile</h2>
           <p class="page-submeta"><span>BSIT · 2nd Year</span></p>
@@ -4124,7 +4121,6 @@ template = r"""<!DOCTYPE html>
 
           const end = (e) => {
             if (!this.drag.active) return;
-            const wasCardTap = e && e.type === 'pointerup' && this.drag.onCard && this.drag.moved <= 8;
             this.drag.active = false;
             this.drag.onCard = false;
             // Clear accumulated constraint velocity on rope & hardware before imparting clean throw
@@ -4134,35 +4130,19 @@ template = r"""<!DOCTYPE html>
             }
             this.clipPt.ox = this.clipPt.x; this.clipPt.oy = this.clipPt.y;
             this.holePt.ox = this.holePt.x; this.holePt.oy = this.holePt.y;
-            if (wasCardTap) {
-              this.comPt.ox = this.comPt.x; this.comPt.oy = this.comPt.y;
-              this.toggleFlip();
-            } else {
-              // Impart bounded smooth throw velocity from pointer drag
-              const tvx = Math.max(-6, Math.min(6, this.drag.vx * this.fixedDt * 0.65));
-              const tvy = Math.max(-6, Math.min(6, this.drag.vy * this.fixedDt * 0.65));
-              this.comPt.ox = this.comPt.x - tvx;
-              this.comPt.oy = this.comPt.y - tvy;
-            }
+            // Impart bounded smooth throw velocity from pointer drag
+            const tvx = Math.max(-6, Math.min(6, this.drag.vx * this.fixedDt * 0.65));
+            const tvy = Math.max(-6, Math.min(6, this.drag.vy * this.fixedDt * 0.65));
+            this.comPt.ox = this.comPt.x - tvx;
+            this.comPt.oy = this.comPt.y - tvy;
           };
           this.rigEl.addEventListener('pointerup', end);
           this.rigEl.addEventListener('pointercancel', end);
-
-          if (this.cardWrap) {
-            this.cardWrap.addEventListener('keydown', (e) => {
-              if (e.key === 'Enter' || e.key === ' ') {
-                e.preventDefault();
-                this.toggleFlip();
-              }
-            });
-          }
         }
 
         toggleFlip() {
-          this.flipTarget = this.flipTarget === 0 ? 180 : 0;
-          if (this.cardWrap) {
-            this.cardWrap.classList.toggle('is-flipped', this.flipTarget === 180);
-          }
+          // Tap-to-flip removed per user request; card stays front-facing.
+          this.flipTarget = 0;
         }
 
         stepPhysics(dt) {
