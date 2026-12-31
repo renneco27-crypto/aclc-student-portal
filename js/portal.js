@@ -139,10 +139,12 @@
       function openPopup(title, chipText, htmlContent, onMount, opts) {
         const isSheet = opts && opts.sheet;
         const isSheetClean = opts && opts.sheetClean;
+        const isSheetNotif = opts && opts.sheetNotif;
         const isAlert = opts && opts.alert;
         vpopupCard.classList.toggle('is-sheet', !!(isSheet || isSheetClean));
         vpopupCard.classList.toggle('is-sheet-300', !!(isSheet || isSheetClean));
         vpopupCard.classList.toggle('is-sheet-clean', !!isSheetClean);
+        vpopupCard.classList.toggle('is-sheet-notif', !!isSheetNotif);
         vpopupCard.classList.toggle('is-alert', !!isAlert);
         vpopupCard.classList.remove('is-closing');
         vpopupTitle.textContent = title;
@@ -167,11 +169,11 @@
           vpopupCard.classList.add('is-closing');
           setTimeout(() => {
             vpopupBackdrop.classList.remove('is-open');
-            vpopupCard.classList.remove('is-closing', 'is-sheet', 'is-sheet-300', 'is-sheet-clean', 'is-alert');
+            vpopupCard.classList.remove('is-closing', 'is-sheet', 'is-sheet-300', 'is-sheet-clean', 'is-sheet-notif', 'is-alert');
           }, 240);
         } else {
           vpopupBackdrop.classList.remove('is-open');
-          vpopupCard.classList.remove('is-sheet-300', 'is-sheet-clean', 'is-alert');
+          vpopupCard.classList.remove('is-sheet-300', 'is-sheet-clean', 'is-sheet-notif', 'is-alert');
         }
       }
       document.getElementById('vpopup-close-btn').addEventListener('click', closePopup);
@@ -189,7 +191,7 @@
       document.getElementById('subpanel-close-btn').addEventListener('click', closeSubpanel);
       subpanelOverlay.addEventListener('click', (e) => { if (e.target === subpanelOverlay) closeSubpanel(); });
 
-      /* Bell Notification Bottom Sheet (unified white sheet, 300ms slide up, dimmed background) */
+      /* Bell Notification Bottom Sheet (as big as sign-in card; private until logged in before, Midterm always visible when Midterm mode is ON) */
       const notifDropdown = document.getElementById('notif-dropdown');
       const notifBackdrop = document.getElementById('notif-dropdown-backdrop');
       let activeBellBtn = null;
@@ -206,12 +208,37 @@
         }
       }
 
+      function getVisibleNotifications() {
+        const onLoginScreen = document.getElementById('screen-signin')?.classList.contains('is-current');
+        const hasLoggedInBefore = localStorage.getItem('aclc_has_logged_in') === '1';
+        const isMidterm = !!state.isMidterm;
+        const midtermNotice = {
+          id: 'midterm-public',
+          time: 'Midterm',
+          title: 'Midterm Examinations',
+          detail: 'Exams start January 18. Review your modules and bring your exam permit.',
+          unread: true,
+        };
+
+        // Before first login: keep private notifications (dues, requirements) hidden; show only Midterm when active
+        if (onLoginScreen && !hasLoggedInBefore) {
+          return isMidterm ? [midtermNotice] : [];
+        }
+
+        const list = (state.notifications || []).slice();
+        if (isMidterm && !list.some((n) => /midterm/i.test(n.title || ''))) {
+          list.unshift(midtermNotice);
+        }
+        return list;
+      }
+
       function renderNotifRows(animateStagger) {
-        const unread = state.notifications.filter((n) => n.unread);
-        const read = state.notifications.filter((n) => !n.unread);
+        const visible = getVisibleNotifications();
+        const unread = visible.filter((n) => n.unread);
+        const read = visible.filter((n) => !n.unread);
         const ordered = unread.concat(read);
 
-        // Update red dot visibility on all bell buttons (login + dashboard)
+        // Update red dot visibility on all bell buttons (respects login privacy + midterm mode)
         document.querySelectorAll('.bell-dot, .notif-dot').forEach((d) => {
           d.style.display = unread.length > 0 ? '' : 'none';
         });
@@ -221,12 +248,18 @@
         const sheetClearEl = vpopupBody.querySelector('#notif-sheet-clear');
         if (!sheetListEl || !sheetCountEl) return;
 
+        const onLoginScreen = document.getElementById('screen-signin')?.classList.contains('is-current');
+        const hasLoggedInBefore = localStorage.getItem('aclc_has_logged_in') === '1';
+
         sheetCountEl.textContent = unread.length > 0 ? `${unread.length} new` : 'All caught up';
-        if (sheetClearEl) sheetClearEl.hidden = state.notifications.length === 0;
+        if (sheetClearEl) sheetClearEl.hidden = (onLoginScreen && !hasLoggedInBefore) || visible.length === 0;
 
         sheetListEl.innerHTML = '';
         if (ordered.length === 0) {
-          sheetListEl.innerHTML = '<div class="inline-cal-empty" style="padding:0.75rem 0 0.25rem;">You have no notifications right now.</div>';
+          const emptyMsg = (onLoginScreen && !hasLoggedInBefore)
+            ? 'Sign in to view your personal notifications.'
+            : 'You have no notifications right now.';
+          sheetListEl.innerHTML = `<div class="inline-cal-empty" style="padding:1rem 0 0.25rem;">${emptyMsg}</div>`;
           return;
         }
         let firstReadSeen = false;
@@ -276,7 +309,7 @@
               if (typeof apiPost === 'function') await apiPost('/api/notifications/clear', {});
             });
           }
-        }, { sheet: true, sheetClean: true });
+        }, { sheet: true, sheetClean: true, sheetNotif: true });
       }
 
       document.querySelectorAll('.js-bell-btn').forEach((btn) => {
@@ -2031,18 +2064,22 @@
         return a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate();
       }
 
+      const CAL_COL_MAP = { 1: 0, 3: 1, 4: 2, 6: 3, 0: 4 };
+      const CAL_DOW_LABELS = { 1: 'M', 3: 'W', 4: 'Th', 6: 'S', 0: 'Su' };
+
       function renderWeekStrip() {
         if (!weekStripEl) return;
         weekStripEl.innerHTML = '';
         const dow = todayReal.getDay();
         const mondayOffset = dow === 0 ? -6 : 1 - dow;
-        const dows = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
         for (let i = 0; i < 7; i++) {
           const d = new Date(todayReal.getFullYear(), todayReal.getMonth(), todayReal.getDate() + mondayOffset + i);
+          const dayOfWeek = d.getDay();
+          if (dayOfWeek === 2 || dayOfWeek === 5) continue; // Exclude Tuesdays & Fridays
           const btn = document.createElement('button');
           btn.type = 'button';
           btn.className = `week-day ${sameDay(d, selectedCalDate) ? 'is-today' : ''}`;
-          btn.innerHTML = `<span class="week-day__dow">${dows[i]}</span><span class="week-day__num">${d.getDate()}</span>`;
+          btn.innerHTML = `<span class="week-day__dow">${CAL_DOW_LABELS[dayOfWeek]}</span><span class="week-day__num">${d.getDate()}</span>`;
           btn.addEventListener('click', () => {
             selectedCalDate = d;
             renderWeekStrip();
@@ -2098,7 +2135,7 @@
             <button type="button" class="inline-cal-close" id="sheet-cal-close">Done</button>
           </div>
           <div class="inline-cal-dows" aria-hidden="true">
-            <span>M</span><span>T</span><span>W</span><span>T</span><span>F</span><span>S</span><span>S</span>
+            <span>M</span><span>W</span><span>Th</span><span>S</span><span>Su</span>
           </div>
           <div class="inline-cal-grid-wrap" id="sheet-cal-grid-wrap">
             <span class="cal-active-pill" id="sheet-cal-pill" aria-hidden="true"></span>
@@ -2144,18 +2181,23 @@
             `;
           }
 
-          const firstDay = new Date(y, m, 1);
-          const startOffset = firstDay.getDay() === 0 ? 6 : firstDay.getDay() - 1;
           const daysInMonth = new Date(y, m + 1, 0).getDate();
           let selectedCell = null;
+          let started = false;
 
-          for (let i = 0; i < startOffset; i++) {
-            const pad = document.createElement('span');
-            pad.className = 'cal-cell is-muted';
-            grid.appendChild(pad);
-          }
           for (let day = 1; day <= daysInMonth; day++) {
             const d = new Date(y, m, day);
+            const dw = d.getDay();
+            if (dw === 2 || dw === 5) continue; // Exclude Tuesdays & Fridays
+            if (!started) {
+              const offset = CAL_COL_MAP[dw] || 0;
+              for (let i = 0; i < offset; i++) {
+                const pad = document.createElement('span');
+                pad.className = 'cal-cell is-muted';
+                grid.appendChild(pad);
+              }
+              started = true;
+            }
             const cell = document.createElement('button');
             cell.type = 'button';
             cell.className = 'cal-cell';
@@ -2181,7 +2223,50 @@
       }
 
       function openInlineCalendar(targetDate) {
-        openCalendarSheet(targetDate);
+        const y = targetDate.getFullYear();
+        const m = targetDate.getMonth();
+        inlineCalMonth.textContent = targetDate.toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
+        inlineCalGrid.innerHTML = '';
+
+        const daysInMonth = new Date(y, m + 1, 0).getDate();
+        let selectedCell = null;
+        let started = false;
+
+        for (let day = 1; day <= daysInMonth; day++) {
+          const d = new Date(y, m, day);
+          const dw = d.getDay();
+          if (dw === 2 || dw === 5) continue; // Exclude Tuesdays & Fridays
+          if (!started) {
+            const offset = CAL_COL_MAP[dw] || 0;
+            for (let i = 0; i < offset; i++) {
+              const pad = document.createElement('span');
+              pad.className = 'cal-cell is-muted';
+              inlineCalGrid.appendChild(pad);
+            }
+            started = true;
+          }
+          const cell = document.createElement('button');
+          cell.type = 'button';
+          cell.className = 'cal-cell';
+          if (getScheduleRowsForDate(d).length > 0) cell.classList.add('has-events');
+          if (sameDay(d, todayReal)) cell.classList.add('is-today-ring');
+          if (sameDay(d, targetDate)) { cell.classList.add('is-selected'); selectedCell = cell; }
+          cell.textContent = String(day);
+          cell.addEventListener('click', () => {
+            selectedCalDate = d;
+            renderWeekStrip();
+            inlineCalGrid.querySelectorAll('.cal-cell').forEach((c) => c.classList.remove('is-selected'));
+            cell.classList.add('is-selected');
+            moveCalPillToCell(cell);
+            renderInlineSchedule(d);
+          });
+          inlineCalGrid.appendChild(cell);
+        }
+
+        calShell.classList.add('is-expanded');
+        inlineCalPanel.setAttribute('aria-hidden', 'false');
+        renderInlineSchedule(targetDate);
+        setTimeout(() => { if (selectedCell) moveCalPillToCell(selectedCell); }, 60);
       }
 
       document.querySelectorAll('.js-calendar-sheet-btn').forEach((btn) => {
@@ -2262,6 +2347,26 @@
       /* ==========================================================
          PROFILE: INLINE EDIT CONFIRM (14, 15, H, I) & PHOTO FLY-IN (16, N)
          ========================================================== */
+      function makeInitialsAvatarSvg(fullName) {
+        const parts = String(fullName || 'Juan Dela Cruz').trim().split(/\s+/).filter(Boolean);
+        const initials = (parts.length >= 2 ? parts[0][0] + parts[1][0] : (parts[0] || 'JD').slice(0, 2)).toUpperCase();
+        return 'data:image/svg+xml;base64,' + btoa(
+          `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">` +
+          `<circle cx="50" cy="50" r="50" fill="#0a1f44"/>` +
+          `<text x="50" y="54" text-anchor="middle" dominant-baseline="middle" font-family="Plus Jakarta Sans,system-ui,sans-serif" font-weight="800" font-size="38" letter-spacing="1" fill="#ffffff">${initials}</text>` +
+          `</svg>`
+        );
+      }
+
+      function applyAvatarToImg(img, src) {
+        const fallback = makeInitialsAvatarSvg(state.student.full || 'Juan Dela Cruz');
+        img.onerror = () => {
+          img.onerror = null;
+          img.src = fallback;
+        };
+        img.src = src || fallback;
+      }
+
       function syncProfileDOM() {
         document.querySelectorAll('.js-student-first').forEach((el) => { el.textContent = state.student.first; });
         document.querySelectorAll('.js-student-full').forEach((el) => { el.textContent = state.student.full; });
@@ -2269,15 +2374,17 @@
         document.querySelectorAll('.js-phone-val').forEach((el) => { el.textContent = state.student.phone; });
         document.querySelectorAll('.js-address-val').forEach((el) => { el.textContent = state.student.address; });
         document.querySelectorAll('.js-guardian-val').forEach((el) => { el.textContent = state.student.guardian; });
-        document.querySelectorAll('.user-greet__avatar, .profile-hero-card__avatar, .sid-id-avatar-overlay').forEach((img) => { img.src = state.student.avatar; });
+        document.querySelectorAll('.user-greet__avatar, .profile-hero-card__avatar, .sid-id-avatar-overlay').forEach((img) => {
+          applyAvatarToImg(img, state.student.avatar);
+        });
       }
 
-      // Item 16: Person silhouette clipped cleanly inside circle (never spills out)
+      // Neat navy circle with white initials ("JD") replacing blue person icon
       const PRESET_AVATARS = [
         { label: 'Default', src: ORIGINAL_AVATAR_SRC },
-        { label: 'Blue', src: 'data:image/svg+xml;base64,' + btoa('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><defs><clipPath id="c"><circle cx="50" cy="50" r="49"/></clipPath></defs><g clip-path="url(#c)"><circle cx="50" cy="50" r="50" fill="#0c58d3"/><circle cx="50" cy="39" r="15" fill="#dbeafe"/><path d="M24 88c2-16 12-24 26-24s24 8 26 24" fill="#dbeafe"/></g></svg>') },
-        { label: 'Gold', src: 'data:image/svg+xml;base64,' + btoa('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><defs><clipPath id="c"><circle cx="50" cy="50" r="49"/></clipPath></defs><g clip-path="url(#c)"><circle cx="50" cy="50" r="50" fill="#e6a800"/><circle cx="50" cy="39" r="15" fill="#fff8dc"/><path d="M24 88c2-16 12-24 26-24s24 8 26 24" fill="#fff8dc"/></g></svg>') },
-        { label: 'Navy', src: 'data:image/svg+xml;base64,' + btoa('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><defs><clipPath id="c"><circle cx="50" cy="50" r="49"/></clipPath></defs><g clip-path="url(#c)"><circle cx="50" cy="50" r="50" fill="#0a1f44"/><circle cx="50" cy="39" r="15" fill="#c8f94b"/><path d="M24 88c2-16 12-24 26-24s24 8 26 24" fill="#c8f94b"/></g></svg>') }
+        { label: 'JD', src: makeInitialsAvatarSvg('Juan Dela Cruz') },
+        { label: 'Gold', src: 'data:image/svg+xml;base64,' + btoa('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><circle cx="50" cy="50" r="50" fill="#e6a800"/><text x="50" y="54" text-anchor="middle" dominant-baseline="middle" font-family="Plus Jakarta Sans,system-ui,sans-serif" font-weight="800" font-size="38" fill="#0a1f44">JD</text></svg>') },
+        { label: 'Slate', src: 'data:image/svg+xml;base64,' + btoa('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><circle cx="50" cy="50" r="50" fill="#1e293b"/><text x="50" y="54" text-anchor="middle" dominant-baseline="middle" font-family="Plus Jakarta Sans,system-ui,sans-serif" font-weight="800" font-size="38" fill="#ffffff">JD</text></svg>') }
       ];
 
       const photoInput = document.getElementById('profile-photo-input');
@@ -3049,6 +3156,7 @@
         state.cashTokens = sv.cashTokens || [];
         state.banners = Array.isArray(sv.banners) ? sv.banners : [];
         state.supabaseConnected = !!sv.supabaseConnected;
+        state.isMidterm = !!sv.isMidterm;
         if (typeof window.syncDashboardBanners === 'function') {
           window.syncDashboardBanners(state.banners);
         }
@@ -3371,9 +3479,12 @@
             return;
           }
           if (resp && resp.ok === false && resp.error) {
-            openOkConfirm('Sign In', resp.error, '');
+            const styledErr = String(resp.error).replace(/not found/gi, '<span style="color:#dc2626;font-weight:800;">not found</span>');
+            openOkConfirm('Sign In', styledErr, '');
             return;
           }
+          localStorage.setItem('aclc_has_logged_in', '1');
+          renderNotifRows(false);
           showScreen('screen-home', true);
         });
       }
@@ -3484,7 +3595,7 @@
             container.innerHTML = `
               <button type="button" class="inline-mini-btn inline-mini-btn--ghost" id="exam-back-list" style="align-self:flex-start;">← All Exams</button>
               <div style="font-size:0.88rem;font-weight:800;color:var(--ink-navy);">${ex.subject} — ${ex.title}</div>
-              ${locked ? `<div class="bento-tile bento-tile--lime" style="cursor:default;"><div class="bento-tile__title">Score: ${ex.submission.score} / ${ex.submission.total}</div><div class="bento-tile__sub">Sent to Admin · Retakes disabled</div></div>` : ''}
+              ${locked ? `<div class="exam-score-box"><div class="exam-score-box__title">Score: ${ex.submission.score} / ${ex.submission.total}</div><div class="exam-score-box__sub">Sent to Admin · Retakes disabled</div></div>` : ''}
               ${ex.questions.map((q, qi) => {
                 const isMissing = !locked && flaggedMissingIdx === qi && pickedAnswers[qi] < 0;
                 return `
@@ -3493,13 +3604,23 @@
                       <div class="exam-q-text">${qi + 1}. ${q.q}</div>
                       ${q.options.map((opt, oi) => {
                         let cls = 'exam-opt-btn';
+                        let metaHtml = '';
                         if (locked) {
-                          if (oi === q.answer) cls += ' is-correct';
-                          else if (pickedAnswers[qi] === oi && oi !== q.answer) cls += ' is-wrong';
+                          const isStudent = pickedAnswers[qi] === oi;
+                          const isRight = oi === q.answer;
+                          if (isStudent) cls += ' is-student-choice';
+                          if (isRight) cls += ' is-correct-opt';
+                          if (isStudent && isRight) {
+                            metaHtml = '<span class="exam-opt-meta"><span class="exam-opt-tag">Your answer · Correct answer</span><span class="exam-opt-icon exam-opt-icon--ok" aria-label="Correct">✓</span></span>';
+                          } else if (isStudent && !isRight) {
+                            metaHtml = '<span class="exam-opt-meta"><span class="exam-opt-tag">Your answer</span><span class="exam-opt-icon exam-opt-icon--bad" aria-label="Incorrect">✗</span></span>';
+                          } else if (isRight) {
+                            metaHtml = '<span class="exam-opt-meta"><span class="exam-opt-tag">Correct answer</span><span class="exam-opt-icon exam-opt-icon--ok" aria-label="Correct">✓</span></span>';
+                          }
                         } else if (pickedAnswers[qi] === oi) {
                           cls += ' is-picked';
                         }
-                        return `<button type="button" class="${cls}" data-q="${qi}" data-o="${oi}" ${locked ? 'disabled' : ''}>${opt}</button>`;
+                        return `<button type="button" class="${cls}" data-q="${qi}" data-o="${oi}" ${locked ? 'disabled' : ''}><span>${opt}</span>${metaHtml}</button>`;
                       }).join('')}
                     </div>
                     ${isMissing ? '<div class="exam-q-error">Choose an answer</div>' : ''}

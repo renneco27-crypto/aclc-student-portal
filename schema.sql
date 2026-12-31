@@ -156,3 +156,10 @@ CREATE TABLE IF NOT EXISTS banners (
     created_at  TEXT    NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 
+-- 12. PORTAL SETTINGS (Midterm mode toggle, etc.)
+CREATE TABLE IF NOT EXISTS portal_settings (
+    key         TEXT    PRIMARY KEY,
+    value       TEXT    NOT NULL DEFAULT ''
+);
+
+

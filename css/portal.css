@@ -364,6 +364,10 @@
         rgba(15, 62, 132, 0.34) 44%,
         rgba(15, 62, 132, 0.0) 72%
       );
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      mask-image: linear-gradient(90deg, #000000 0%, #000000 32%, transparent 60%);
+      -webkit-mask-image: linear-gradient(90deg, #000000 0%, #000000 32%, transparent 60%);
       pointer-events: none;
     }
 
@@ -914,7 +918,7 @@
     .week-strip {
       margin-block-start: 24px;
       display: grid;
-      grid-template-columns: repeat(7, minmax(0, 1fr));
+      grid-template-columns: repeat(5, minmax(0, 1fr));
       gap: 0.2rem;
       background: #ffffff;
       border-radius: 0.9rem;
@@ -2639,7 +2643,7 @@
     }
     .inline-cal-dows {
       display: grid;
-      grid-template-columns: repeat(7, 1fr);
+      grid-template-columns: repeat(5, 1fr);
       text-align: center;
       font-size: 0.62rem;
       font-weight: 700;
@@ -2661,7 +2665,7 @@
       position: relative;
       z-index: 1;
       display: grid;
-      grid-template-columns: repeat(7, 1fr);
+      grid-template-columns: repeat(5, 1fr);
       gap: 0.14rem;
     }
     .cal-cell {
@@ -3387,21 +3391,63 @@
       padding-inline-start: 0.1rem;
     }
     .exam-q-text { font-size: 0.78rem; font-weight: 800; color: var(--ink-navy); line-height: 1.35; }
+    .exam-score-box {
+      background: #E5E7EB;
+      color: #0a1f44;
+      border-radius: 0.9rem;
+      padding: 0.85rem 1rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.16rem;
+    }
+    .exam-score-box__title { font-size: 0.95rem; font-weight: 800; color: #0a1f44; }
+    .exam-score-box__sub { font-size: 0.72rem; font-weight: 600; color: #374151; }
     .exam-opt-btn {
       appearance: none;
       border: 1.5px solid var(--border-soft);
-      background: transparent;
+      background: #ffffff;
       color: var(--ink-navy);
-      border-radius: 0.62rem;
-      padding: 0.52rem 0.72rem;
+      border-radius: 0.68rem;
+      padding: 0.58rem 0.75rem;
       text-align: start;
-      font-size: 0.74rem;
+      font-size: 0.75rem;
       font-weight: 600;
       cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.5rem;
     }
-    .exam-opt-btn.is-picked { border-color: #0d5bd9; background: rgba(13, 91, 217, 0.1); font-weight: 800; }
-    .exam-opt-btn.is-correct { border-color: #16a34a; background: rgba(22, 163, 74, 0.14); color: #15803d; font-weight: 800; }
-    .exam-opt-btn.is-wrong { border-color: #dc2626; background: rgba(220, 38, 38, 0.12); color: #b91c1c; font-weight: 800; }
+    .exam-opt-btn.is-picked { border-color: #0a1f44; background: #ffffff; font-weight: 700; }
+    .exam-opt-btn.is-student-choice {
+      border: 2px solid #0a1f44;
+      background: #ffffff;
+      color: var(--ink-navy);
+      font-weight: 700;
+    }
+    .exam-opt-btn.is-correct-opt {
+      background: #ffffff;
+      color: var(--ink-navy);
+    }
+    .exam-opt-meta {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
+      flex-shrink: 0;
+    }
+    .exam-opt-tag {
+      font-size: 0.62rem;
+      font-weight: 700;
+      color: #4b5563;
+      white-space: nowrap;
+    }
+    .exam-opt-icon {
+      font-size: 0.85rem;
+      font-weight: 800;
+      line-height: 1;
+    }
+    .exam-opt-icon--ok { color: #16a34a; }
+    .exam-opt-icon--bad { color: #dc2626; }
 
     /* Requirement uploaded thumbnail */
     .req-thumb {
@@ -3426,10 +3472,13 @@
     .vpopup-card.is-sheet-clean {
       background: #ffffff;
       border: 0;
-      border-radius: 1.45rem 1.45rem 0 0;
-      padding: 0.75rem 1.35rem 1.6rem;
+      border-radius: 2.25rem 2.25rem 0 0;
+      padding: 0.85rem 1.35rem 1.75rem;
       box-shadow: 0 -10px 36px rgba(10, 22, 46, 0.16);
       gap: 0.55rem;
+    }
+    .vpopup-card.is-sheet-notif {
+      min-block-size: 52dvh;
     }
     body.theme-dark .vpopup-card.is-sheet-clean {
       background: #141c2c;
@@ -3455,15 +3504,18 @@
     .sid-card-face--front {
       position: relative;
     }
-    .sid-id-avatar-overlay {
+    .sid-card-face--front img.sid-id-avatar-overlay {
       position: absolute;
-      left: 26.5%;
-      top: 27.6%;
-      width: 47%;
-      height: 28.6%;
+      left: 26.8%;
+      top: 27.8%;
+      inline-size: 46.4%;
+      block-size: 28.2%;
+      max-inline-size: 46.4%;
+      max-block-size: 28.2%;
       object-fit: cover;
       object-position: center top;
-      border-radius: 7px;
+      border-radius: 6px;
+      overflow: hidden;
       pointer-events: none;
       z-index: 2;
       background: #eef2f7;

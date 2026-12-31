@@ -398,6 +398,9 @@ def build_portal_state(conn, student_id_no=None):
 
     banners_list, sb_ok = list_banners(conn)
     all_students = [dict(r) for r in conn.execute("SELECT * FROM students ORDER BY id ASC").fetchall()]
+    conn.execute("CREATE TABLE IF NOT EXISTS portal_settings (key TEXT PRIMARY KEY, value TEXT NOT NULL DEFAULT '')")
+    mt_row = conn.execute("SELECT value FROM portal_settings WHERE key = 'is_midterm'").fetchone()
+    is_midterm = True if (mt_row is None) else (mt_row["value"] == "1")
 
     return {
         "student": dict(row),
@@ -416,6 +419,7 @@ def build_portal_state(conn, student_id_no=None):
         "cashTokens": active_cash_tokens,
         "banners": banners_list,
         "supabaseConnected": sb_ok,
+        "isMidterm": is_midterm,
     }
 
 
@@ -924,8 +928,26 @@ class PortalHandler(SimpleHTTPRequestHandler):
                     conn.execute(f"DELETE FROM {tbl}")
                 conn.execute("UPDATE requirements SET status = 'missing', image_data = '', note = 'Required for exam permit'")
                 conn.execute("UPDATE dues_months SET status = CASE WHEN month_key = 'Oct' THEN 'due' ELSE 'upcoming' END, ref_no = '', paid_at = ''")
+                conn.execute("CREATE TABLE IF NOT EXISTS portal_settings (key TEXT PRIMARY KEY, value TEXT NOT NULL DEFAULT '')")
+                conn.execute("INSERT INTO portal_settings (key, value) VALUES ('is_midterm', '0') ON CONFLICT(key) DO UPDATE SET value = '0'")
                 conn.commit()
                 self._send_json({"ok": True, "mode": "blank", "state": build_portal_state(conn)})
+                return
+
+            if path == "/api/admin/midterm/toggle":
+                conn.execute("CREATE TABLE IF NOT EXISTS portal_settings (key TEXT PRIMARY KEY, value TEXT NOT NULL DEFAULT '')")
+                if "is_midterm" in data:
+                    next_val = "1" if bool(data.get("is_midterm")) else "0"
+                else:
+                    cur_row = conn.execute("SELECT value FROM portal_settings WHERE key = 'is_midterm'").fetchone()
+                    cur_on = True if (cur_row is None) else (cur_row["value"] == "1")
+                    next_val = "0" if cur_on else "1"
+                conn.execute(
+                    "INSERT INTO portal_settings (key, value) VALUES ('is_midterm', ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value",
+                    (next_val,),
+                )
+                conn.commit()
+                self._send_json({"ok": True, "isMidterm": next_val == "1", "state": build_portal_state(conn)})
                 return
 
             if path == "/api/admin/simulation/load":
@@ -1004,6 +1026,8 @@ class PortalHandler(SimpleHTTPRequestHandler):
                         (sid, "2d", "Requirements needed", "Upload Permit, Receipt & Promissory Note.", 0),
                     ],
                 )
+                conn.execute("CREATE TABLE IF NOT EXISTS portal_settings (key TEXT PRIMARY KEY, value TEXT NOT NULL DEFAULT '')")
+                conn.execute("INSERT INTO portal_settings (key, value) VALUES ('is_midterm', '1') ON CONFLICT(key) DO UPDATE SET value = '1'")
                 conn.commit()
                 self._send_json({"ok": True, "mode": "sample", "state": build_portal_state(conn)})
                 return

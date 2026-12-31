@@ -53,6 +53,12 @@
       pill.textContent = sbLive ? 'Supabase Live · Synced' : 'SQLite Live · Synced';
       pill.classList.toggle('is-live', sbLive);
     }
+    const mtBtn = $('midterm-toggle');
+    if (mtBtn) {
+      const on = !!portalState.isMidterm;
+      mtBtn.classList.toggle('is-on', on);
+      mtBtn.setAttribute('aria-checked', on ? 'true' : 'false');
+    }
 
     const courses = (portalState.courseRequests || [])
       .filter((r) => r.status === 'pending')
@@ -150,7 +156,7 @@
   function focusPanel(animate) {
     const open = document.querySelector('details[open]');
     document
-      .querySelectorAll('main>h2:not(:first-of-type),main>.card,main>.btn,#lists>details')
+      .querySelectorAll('main>h2:not(:first-of-type),main>.card,main>.toggle-card,main>.btn,#lists>details')
       .forEach((el) => {
         el.getAnimations().forEach((a) => a.cancel());
         const away = !!open && el !== open;
@@ -568,6 +574,15 @@
   });
 
   // Simulation controls — hooked to BOTH Admin AND Student Dashboard!
+  if ($('midterm-toggle')) {
+    $('midterm-toggle').onclick = async () => {
+      const nextVal = !(portalState && portalState.isMidterm);
+      const resp = await apiPost('/api/admin/midterm/toggle', { is_midterm: nextVal });
+      if (resp.state) hydrateFromState(resp.state);
+      toast(nextVal ? 'Midterm mode ON — notifications visible' : 'Midterm mode OFF');
+    };
+  }
+
   $('fill').onclick = async () => {
     const resp = await apiPost('/api/admin/simulation/load', {});
     if (resp.state) hydrateFromState(resp.state);
