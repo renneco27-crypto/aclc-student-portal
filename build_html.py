@@ -73,33 +73,15 @@ gauge_svg = make_wide_gauge_svg(0, 5)
 NAV_ITEMS = [
     (
         "home",
-        "Home",
+        "Dashboard",
         "screen-home",
         '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5"/><path d="M5.2 9.5V20h13.6V9.5"/><path d="M9.5 20v-5.8h5V20"/></svg>',
-    ),
-    (
-        "academics",
-        "Academics",
-        "screen-grades",
-        '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="M2.2 8.8 12 3.8l9.8 5-9.8 5-9.8-5Z"/><path d="M6.2 11.2v4.8c0 1.7 2.6 3.2 5.8 3.2s5.8-1.5 5.8-3.2v-4.8"/><path d="M21.8 8.8v5.8"/></svg>',
     ),
     (
         "student-id",
         "Student ID",
         "screen-student-id",
         '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5.2" width="18" height="13.6" rx="2.3"/><circle cx="8.7" cy="10.8" r="1.8"/><path d="M6.1 15.4c.5-1.4 1.4-2.1 2.6-2.1s2.1.7 2.6 2.1"/><path d="M13.8 10.2h4.2M13.8 13.6h3.4"/></svg>',
-    ),
-    (
-        "requirements",
-        "Requirements",
-        "screen-requirements",
-        '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="4.2" width="14" height="16.8" rx="2.2"/><path d="M9 4.2a3 3 0 0 1 6 0"/><path d="m9.3 13 2 2 3.6-3.8"/></svg>',
-    ),
-    (
-        "dues",
-        "Dues",
-        "screen-dues",
-        '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><rect x="3.2" y="5.5" width="17.6" height="13.2" rx="2.3"/><path d="M15.8 12.1h5"/><circle cx="17.2" cy="12.1" r="0.9" fill="currentColor"/></svg>',
     ),
     (
         "profile",
@@ -123,18 +105,20 @@ def bottom_nav(active_tab):
             f'</button>'
         )
     return (
-        f'<nav class="bottom-nav" style="--active-idx: {active_idx};" aria-label="Bottom Navigation">'
+        f'<nav class="bottom-nav" id="app-bottom-nav" style="--active-idx: {active_idx};" aria-label="Bottom Navigation">'
         f'<svg class="bottom-nav__arch" viewBox="0 0 120 28" preserveAspectRatio="none" aria-hidden="true">'
-        f'<path d="M0,28 C22,28 30,2 60,2 C90,2 98,28 120,28 Z" fill="#ffffff"/>'
-        f'</svg>{"".join(btns)}</nav>'
+        f'<path d="M0,28 C22,28 30,2 60,2 C90,2 98,28 120,28 Z" fill="var(--nav-bg, #ffffff)"/>'
+        f'</svg>'
+        f'<span class="bottom-nav__orb" aria-hidden="true"></span>'
+        f'{"".join(btns)}</nav>'
     )
 
 
 bell_btn = (
-    '<button type="button" class="icon-circle-btn js-open-subpanel" data-subpanel="notifications" aria-label="Notifications">'
+    '<button type="button" class="icon-circle-btn js-bell-btn" aria-label="Notifications" aria-expanded="false">'
     '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">'
     '<path d="M18 8a6 6 0 1 0-12 0c0 7-3 8.5-3 8.5h18S18 15 18 8"/>'
-    '<path d="M13.73 20a2 2 0 0 1-3.46 0"/></svg></button>'
+    '<path d="M13.73 20a2 2 0 0 1-3.46 0"/></svg><span class="bell-dot" aria-hidden="true"></span></button>'
 )
 
 qr_svg = """<svg viewBox="0 0 120 120" fill="#0a1f44" aria-label="Student ID QR Code">
@@ -1479,36 +1463,8 @@ template = r"""<!DOCTYPE html>
       z-index: 4;
       filter: drop-shadow(0 3px 5px rgba(10, 26, 62, 0.2));
     }
-    .sid-dring-img { clip-path: inset(0 0 59.5% 0); }
-    .sid-hook-img { clip-path: inset(38.5% 0 0 0); }
-
-    /* Permanent stitched fabric loop over the strap-end / D-ring top bar joint (zero gap at any angle) */
-    .sid-collar-loop {
-      position: absolute;
-      inset-block-start: 0;
-      inset-inline-start: 0;
-      inline-size: 38px;
-      block-size: 20px;
-      border-radius: 3px 3px 5px 5px;
-      background:
-        repeating-linear-gradient(
-          45deg,
-          rgba(255, 255, 255, 0.06) 0px,
-          rgba(255, 255, 255, 0.06) 1.5px,
-          rgba(8, 20, 54, 0.08) 1.5px,
-          rgba(8, 20, 54, 0.08) 3px
-        ),
-        linear-gradient(90deg, #173f88 0%, #245ec4 28%, #2e6fd9 50%, #245ec4 72%, #173f88 100%);
-      box-shadow:
-        inset 0 5px 0 -3.5px rgba(8, 22, 54, 0.55),
-        inset 0 7px 0 -5.5px rgba(190, 218, 255, 0.25),
-        inset 0 -2px 4px rgba(8, 22, 54, 0.35),
-        0 2px 4px rgba(10, 28, 68, 0.22);
-      transform-origin: 50% 60%;
-      pointer-events: none;
-      will-change: transform;
-      z-index: 5;
-    }
+    .sid-dring-img { clip-path: inset(0 0 59.5% 0); z-index: 3; }
+    .sid-hook-img { clip-path: inset(38.5% 0 0 0); z-index: 5; }
 
     .sid-card-tilt-wrap {
       position: absolute;
@@ -2380,6 +2336,863 @@ template = r"""<!DOCTYPE html>
     }
     .pill-switch.is-on { background: #1463e0; }
     .pill-switch.is-on::after { transform: translateX(1.1rem); }
+
+    /* ==========================================================
+       FRONT-END FIXES, DARK THEME & MICRO-ANIMATIONS (A–O)
+       ========================================================== */
+    :root {
+      --ease: cubic-bezier(0.4, 0, 0.2, 1);
+      --nav-bg: #ffffff;
+      --surface-bg: #f4f7fc;
+      --card-bg: #ffffff;
+      --border-soft: #e4ecf7;
+    }
+
+    /* Full-bleed single-app viewport (no top preview toolbar) */
+    .preview-toolbar { display: none !important; }
+    .screens-stage {
+      position: relative;
+      padding-block: 0 !important;
+      min-block-size: 100dvh;
+    }
+
+    /* Micro-animation A: Any button shrinks to 96% on press (100ms) */
+    button {
+      transition: transform 100ms var(--ease);
+    }
+    button:active:not(:disabled) {
+      transform: scale(0.96);
+    }
+
+    /* Item 21: Light dim backdrop instead of heavy blur */
+    .vpopup-backdrop {
+      background: rgba(10, 22, 46, 0.28) !important;
+      backdrop-filter: none !important;
+      -webkit-backdrop-filter: none !important;
+      transition: opacity 200ms var(--ease);
+    }
+    .subpanel-overlay {
+      background: rgba(10, 22, 46, 0.28) !important;
+      backdrop-filter: none !important;
+      -webkit-backdrop-filter: none !important;
+    }
+    .vpopup-card.is-sheet {
+      align-self: flex-end;
+      border-radius: 1.45rem 1.45rem 0 0;
+      max-inline-size: 26rem;
+      margin-block-end: -1rem;
+      padding-block-end: 1.5rem;
+      animation: sheetSlideUp 350ms var(--ease) forwards;
+    }
+    .vpopup-card.is-sheet.is-closing {
+      animation: sheetSlideDown 260ms var(--ease) forwards;
+    }
+    @keyframes sheetSlideUp {
+      from { opacity: 0; transform: translateY(100%); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    @keyframes sheetSlideDown {
+      from { opacity: 1; transform: translateY(0); }
+      to { opacity: 0; transform: translateY(100%); }
+    }
+
+    /* Item 1 & Micro-animation M: Sign In fits screen + sticky scroll logo in topbar */
+    .phone-screen--signin .signin-topbar {
+      position: sticky;
+      top: 0;
+      z-index: 12;
+      min-block-size: 3.45rem;
+      padding-block: 0.5rem;
+    }
+    .signin-topbar__logo {
+      position: absolute;
+      inset-inline-start: 50%;
+      inset-block-start: 50%;
+      transform: translate(-50%, -50%) scale(0.72);
+      opacity: 0;
+      pointer-events: none;
+      will-change: transform, opacity;
+    }
+    .phone-screen--signin .signin-hero {
+      block-size: clamp(12.2rem, 31dvh, 16.2rem) !important;
+      min-block-size: 12rem !important;
+    }
+    .phone-screen--signin .signin-card {
+      padding: 0.85rem 1.05rem 1rem !important;
+      gap: 0.48rem !important;
+    }
+    .phone-screen--signin .signin-black-notch {
+      transform-origin: 50% 0%;
+      will-change: transform, opacity;
+    }
+
+    /* Item 7 & Micro-animation B: 3-item shared Bottom Nav with sliding blue circle & notch */
+    .bottom-nav {
+      --active-idx: 0;
+      position: fixed;
+      inset-block-end: 0;
+      inset-inline-start: 50%;
+      transform: translateX(-50%);
+      inline-size: 100%;
+      max-inline-size: 430px;
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      align-items: end;
+      background: var(--nav-bg);
+      padding: 0.46rem 0 calc(0.5rem + env(safe-area-inset-bottom, 0px));
+      box-shadow: 0 -4px 18px rgba(13, 35, 74, 0.08);
+      z-index: 30;
+      overflow: visible;
+      transition: transform 240ms var(--ease), opacity 200ms var(--ease), background-color 280ms var(--ease);
+    }
+    .bottom-nav.is-hidden,
+    body.is-keyboard-open .bottom-nav {
+      transform: translate(-50%, 135%);
+      opacity: 0;
+      pointer-events: none;
+    }
+    .bottom-nav__arch {
+      position: absolute;
+      inset-block-start: -1.12rem;
+      inset-inline-start: calc((var(--active-idx) + 0.5) * (100% / 3));
+      transform: translateX(-50%);
+      inline-size: 5.4rem;
+      block-size: 1.18rem;
+      pointer-events: none;
+      filter: drop-shadow(0 -3px 5px rgba(13, 35, 74, 0.045));
+      transition: inset-inline-start 300ms var(--ease);
+    }
+    .bottom-nav__orb {
+      position: absolute;
+      inset-block-start: -0.92rem;
+      inset-inline-start: calc((var(--active-idx) + 0.5) * (100% / 3));
+      transform: translateX(-50%);
+      inline-size: 2.68rem;
+      block-size: 2.68rem;
+      border-radius: 50%;
+      background: linear-gradient(180deg, #1364e2 0%, #094ec2 100%);
+      box-shadow: 0 6px 14px rgba(11, 82, 205, 0.34);
+      pointer-events: none;
+      z-index: 1;
+      transition: inset-inline-start 300ms var(--ease);
+    }
+    .bottom-nav__item {
+      z-index: 2;
+      padding: 0.1rem 0;
+      inline-size: 100%;
+      justify-self: center;
+    }
+    .bottom-nav__icon {
+      position: relative;
+      inline-size: 1.5rem;
+      block-size: 1.5rem;
+      background: transparent !important;
+      box-shadow: none !important;
+      margin: 0 !important;
+      transform: translateY(0);
+      transition: transform 300ms var(--ease), color 220ms var(--ease);
+    }
+    .bottom-nav__item.is-active .bottom-nav__icon {
+      inline-size: 1.5rem !important;
+      block-size: 1.5rem !important;
+      margin: 0 !important;
+      background: transparent !important;
+      box-shadow: none !important;
+      color: #ffffff !important;
+      transform: translateY(-0.86rem);
+    }
+    .bottom-nav__label {
+      font-size: 0.68rem !important;
+      margin-block-start: 0.14rem;
+    }
+    /* Reserve space at bottom of 3 main screens for shared fixed bottom nav */
+    #screen-home .screen-scroll,
+    #screen-student-id .screen-scroll,
+    #screen-profile .screen-scroll {
+      padding-block-end: 4.8rem;
+    }
+
+    /* Subpage Back button (Academics, Requirements, Council Dues) */
+    .subpage-back-btn {
+      appearance: none;
+      border: 0;
+      background: rgba(13, 91, 217, 0.09);
+      color: var(--ink-navy);
+      border-radius: 999px;
+      padding: 0.42rem 0.78rem 0.42rem 0.56rem;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.34rem;
+      font-size: 0.78rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .subpage-back-btn svg { inline-size: 1.05rem; block-size: 1.05rem; }
+
+    /* Micro-animation C: Shortcut to page circular expansion */
+    .shortcut-morph-layer {
+      position: fixed;
+      inset: 0;
+      z-index: 55;
+      pointer-events: none;
+      opacity: 0;
+      background: var(--surface-bg);
+      clip-path: circle(0px at 50% 50%);
+      transition: clip-path 350ms var(--ease), opacity 180ms var(--ease);
+    }
+    .shortcut-morph-layer.is-active {
+      opacity: 1;
+    }
+    @keyframes pageContentSlideUp {
+      from { opacity: 0; transform: translateY(16px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .phone-screen.is-entering .screen-body {
+      animation: pageContentSlideUp 260ms var(--ease) both;
+    }
+
+    /* Micro-animation D: Bell Notification Dropdown */
+    .icon-circle-btn.js-bell-btn { position: relative; }
+    .bell-dot {
+      position: absolute;
+      inset-block-start: 0.42rem;
+      inset-inline-end: 0.46rem;
+      inline-size: 0.44rem;
+      block-size: 0.44rem;
+      border-radius: 50%;
+      background: #e3242b;
+      border: 1.5px solid #ffffff;
+    }
+    .notif-dropdown-backdrop {
+      display: none;
+      position: fixed;
+      inset: 0;
+      z-index: 64;
+      background: rgba(10, 22, 46, 0.16);
+    }
+    .notif-dropdown-backdrop.is-open { display: block; }
+    .notif-dropdown {
+      position: fixed;
+      z-index: 65;
+      inline-size: min(20.5rem, calc(100vw - 1.5rem));
+      background: var(--card-bg);
+      border-radius: 1.15rem;
+      border: 1px solid var(--border-soft);
+      box-shadow: 0 18px 42px rgba(10, 24, 56, 0.18);
+      padding: 0.8rem;
+      transform-origin: top right;
+      opacity: 0;
+      transform: scale(0.6);
+      pointer-events: none;
+      transition: transform 180ms var(--ease), opacity 180ms var(--ease);
+    }
+    .notif-dropdown.is-open {
+      opacity: 1;
+      transform: scale(1);
+      pointer-events: auto;
+      transition: transform 250ms var(--ease), opacity 250ms var(--ease);
+    }
+    .notif-dropdown__head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-block-end: 0.55rem;
+      font-size: 0.88rem;
+      color: var(--ink-navy);
+    }
+    .notif-dropdown__close {
+      appearance: none;
+      border: 0;
+      background: rgba(13, 91, 217, 0.08);
+      color: var(--ink-navy);
+      inline-size: 1.65rem;
+      block-size: 1.65rem;
+      border-radius: 50%;
+      font-size: 0.78rem;
+      font-weight: 800;
+      cursor: pointer;
+    }
+    .notif-dropdown__list {
+      display: flex;
+      flex-direction: column;
+      gap: 0.45rem;
+    }
+    .notif-card-item {
+      border-radius: 0.8rem;
+      padding: 0.62rem 0.72rem;
+      background: #f3f7fd;
+      border: 1px solid #e3ecf8;
+      opacity: 0;
+      transform: translateY(-8px);
+      transition: transform 220ms var(--ease), opacity 220ms var(--ease);
+    }
+    .notif-dropdown.is-open .notif-card-item.is-shown {
+      opacity: 1;
+      transform: translateY(0);
+    }
+    .notif-card-item__meta {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.6rem;
+      font-weight: 700;
+      color: var(--ink-muted);
+      margin-block-end: 0.16rem;
+    }
+    .notif-card-item__title { font-size: 0.76rem; font-weight: 800; color: var(--ink-navy); }
+    .notif-card-item__sub { font-size: 0.66rem; color: var(--ink-body); margin-block-start: 0.12rem; line-height: 1.32; }
+
+    /* Item 3 & Micro-animation E: Inline expandable Calendar + Schedule under it */
+    .home-cal-shell {
+      display: flex;
+      flex-direction: column;
+      background: var(--card-bg);
+      border-radius: 1.05rem;
+      padding: 0.52rem 0.55rem;
+      box-shadow: var(--shadow-card);
+      transition: background-color 280ms var(--ease);
+    }
+    .home-cal-shell .week-strip {
+      margin-block-start: 0 !important;
+      padding: 0 !important;
+      background: transparent !important;
+      box-shadow: none !important;
+    }
+    .inline-cal-panel {
+      display: grid;
+      grid-template-rows: 0fr;
+      opacity: 0;
+      transition: grid-template-rows 350ms var(--ease), opacity 250ms var(--ease), margin-block-start 350ms var(--ease);
+    }
+    .inline-cal-panel > * { overflow: hidden; }
+    .home-cal-shell.is-expanded .inline-cal-panel {
+      grid-template-rows: 1fr;
+      opacity: 1;
+      margin-block-start: 0.5rem;
+    }
+    .inline-cal-inner {
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      gap: 0.45rem;
+    }
+    .inline-cal-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding-inline: 0.25rem;
+    }
+    .inline-cal-month { font-size: 0.8rem; font-weight: 800; color: var(--ink-navy); }
+    .inline-cal-close {
+      appearance: none;
+      border: 0;
+      background: rgba(13, 91, 217, 0.09);
+      color: #0d5bd9;
+      border-radius: 999px;
+      padding: 0.22rem 0.58rem;
+      font-size: 0.66rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .inline-cal-dows {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      text-align: center;
+      font-size: 0.62rem;
+      font-weight: 700;
+      color: var(--ink-muted);
+    }
+    .inline-cal-grid-wrap { position: relative; }
+    .cal-active-pill {
+      position: absolute;
+      inline-size: 2rem;
+      block-size: 2rem;
+      border-radius: 50%;
+      background: #0a1f44;
+      pointer-events: none;
+      z-index: 0;
+      transition: transform 280ms var(--ease), opacity 200ms var(--ease);
+      opacity: 0;
+    }
+    .inline-cal-grid {
+      position: relative;
+      z-index: 1;
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      gap: 0.14rem;
+    }
+    .cal-cell {
+      appearance: none;
+      border: 0;
+      background: transparent;
+      block-size: 2rem;
+      border-radius: 50%;
+      font-size: 0.72rem;
+      font-weight: 700;
+      color: var(--ink-navy);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      transition: color 200ms var(--ease);
+    }
+    .cal-cell.is-muted { opacity: 0.32; }
+    .cal-cell.is-today-ring { box-shadow: inset 0 0 0 1.5px #0d5bd9; }
+    .cal-cell.is-selected { color: #ffffff; }
+    .inline-cal-sched {
+      border-block-start: 1px solid var(--border-soft);
+      padding-block-start: 0.5rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.34rem;
+    }
+    .inline-cal-sched__title { font-size: 0.72rem; font-weight: 800; color: var(--ink-navy); }
+    .inline-cal-sched__item {
+      font-size: 0.7rem;
+      font-weight: 600;
+      color: var(--ink-body);
+      background: #f3f7fd;
+      border-radius: 0.55rem;
+      padding: 0.42rem 0.6rem;
+      animation: schedSlideUp 200ms var(--ease) both;
+    }
+    @keyframes schedSlideUp {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* Item 5: Inline Search Results Box */
+    .search-results-box {
+      display: none;
+      flex-direction: column;
+      gap: 0.32rem;
+      background: var(--card-bg);
+      border: 1px solid var(--border-soft);
+      border-radius: 0.9rem;
+      padding: 0.5rem;
+      box-shadow: 0 10px 24px rgba(10, 24, 56, 0.1);
+      margin-block-start: -0.25rem;
+    }
+    .search-results-box.is-open { display: flex; }
+    .search-result-item {
+      appearance: none;
+      border: 0;
+      background: #f5f8fd;
+      border-radius: 0.62rem;
+      padding: 0.5rem 0.68rem;
+      text-align: start;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.5rem;
+      color: var(--ink-navy);
+      font-size: 0.74rem;
+      font-weight: 700;
+    }
+    .search-result-item small { font-size: 0.64rem; font-weight: 600; color: var(--ink-muted); }
+    .search-no-results {
+      text-align: center;
+      padding: 0.68rem 0.4rem;
+      font-size: 0.76rem;
+      font-weight: 700;
+      color: var(--ink-muted);
+    }
+
+    /* Item 4 & Micro-animation F: Promo dots stretching pill indicator (4 distinct dots, dead-center pill) */
+    .promo-dots {
+      position: relative;
+      display: inline-flex !important;
+      align-items: center;
+      justify-content: center;
+      gap: 0.72rem !important;
+      margin-inline: auto;
+      padding-inline: 0.4rem;
+    }
+    .promo-dot-btn {
+      inline-size: 0.42rem !important;
+      block-size: 0.42rem !important;
+      border-radius: 50% !important;
+      background: rgba(13, 91, 217, 0.24) !important;
+      padding: 0 !important;
+      flex: 0 0 auto;
+    }
+    .promo-dots__pill {
+      position: absolute;
+      inset-block-start: 50%;
+      inset-inline-start: 0;
+      block-size: 0.44rem;
+      inline-size: 0.95rem;
+      border-radius: 999px;
+      background: #0d5bd9;
+      transform: translate(-50%, -50%);
+      pointer-events: none;
+      transition: left 420ms var(--ease), inline-size 240ms var(--ease);
+      z-index: 2;
+    }
+
+    /* Item 10 & Micro-animation G: Student ID Tap-to-Focus upright with QR */
+    .sid-lanyard-rig .sid-ribbon-canvas,
+    .sid-lanyard-rig .sid-dring-img,
+    .sid-lanyard-rig .sid-hook-img,
+    .sid-lanyard-rig .sid-collar-loop {
+      transition: opacity 250ms var(--ease);
+    }
+    .sid-lanyard-rig.is-focused .sid-ribbon-canvas,
+    .sid-lanyard-rig.is-focused .sid-dring-img,
+    .sid-lanyard-rig.is-focused .sid-hook-img,
+    .sid-lanyard-rig.is-focused .sid-collar-loop {
+      opacity: 0;
+      pointer-events: none;
+    }
+    .sid-card-tilt-wrap.is-focus-anim {
+      transition: transform 400ms var(--ease) !important;
+    }
+    .sid-card-3d.is-focus-anim {
+      transition: transform 400ms var(--ease) !important;
+    }
+
+    /* Items 11, 12, 13 & Micro-animations J, K: Dues green sweep + GCash InstaPay + Check circle */
+    .dues-step__seg {
+      position: relative;
+      overflow: hidden;
+      background: #d7dfe9;
+    }
+    .dues-step__seg-fill {
+      position: absolute;
+      inset: 0;
+      background: #0d2142;
+      transform-origin: left center;
+      transform: scaleX(0);
+      transition: transform 400ms var(--ease), background-color 450ms var(--ease);
+    }
+    .dues-step__seg.is-paid .dues-step__seg-fill { transform: scaleX(1); }
+    .dues-stepper.is-all-paid .dues-step__seg-fill { background: #16a34a; }
+    .dues-stepper.is-all-paid .dues-step.is-paid .dues-step__node {
+      background: #16a34a;
+      border-color: #16a34a;
+      transition: background-color 400ms var(--ease), border-color 400ms var(--ease);
+    }
+    .dues-stepper.is-all-paid .dues-step.is-paid .dues-step__label { color: #15803d; }
+
+    .gcash-instapay-box {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 0.42rem;
+      background: #f5f8fd;
+      border: 1px solid #dce6f5;
+      border-radius: 1rem;
+      padding: 0.85rem 0.9rem 0.72rem;
+      position: relative;
+    }
+    .gcash-instapay-badge {
+      font-size: 0.64rem;
+      font-weight: 800;
+      letter-spacing: 0.04em;
+      color: #0b51c9;
+      background: #e5f0ff;
+      padding: 0.16rem 0.55rem;
+      border-radius: 999px;
+    }
+    .gcash-instapay-qr {
+      inline-size: 8.6rem;
+      block-size: 8.6rem;
+      padding: 0.4rem;
+      background: #ffffff;
+      border-radius: 0.72rem;
+      border: 1px solid #dce6f5;
+      position: relative;
+    }
+    .gcash-instapay-qr svg { inline-size: 100%; block-size: 100%; opacity: 0.88; }
+    .gcash-instapay-amt {
+      position: absolute;
+      inset-inline-end: 0.72rem;
+      inset-block-end: 0.52rem;
+      font-size: 0.74rem;
+      font-weight: 800;
+      color: var(--ink-navy);
+    }
+
+    /* Circle-check morphing button (Micro-animations I & J) */
+    .btn-morph-circle {
+      transition: inline-size 300ms var(--ease), border-radius 300ms var(--ease), background-color 250ms var(--ease), padding 300ms var(--ease) !important;
+      margin-inline: auto;
+    }
+    .btn-morph-circle.is-checking {
+      inline-size: 2.7rem !important;
+      min-inline-size: 2.7rem !important;
+      block-size: 2.7rem !important;
+      padding: 0 !important;
+      border-radius: 50% !important;
+      background: #16a34a !important;
+      color: #ffffff !important;
+    }
+    .check-draw-svg { inline-size: 1.35rem; block-size: 1.35rem; }
+    .check-draw-path {
+      stroke-dasharray: 28;
+      stroke-dashoffset: 28;
+      animation: drawCheckStroke 360ms var(--ease) 80ms forwards;
+    }
+    @keyframes drawCheckStroke {
+      to { stroke-dashoffset: 0; }
+    }
+    .pay-success-fade {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 0.45rem;
+      text-align: center;
+      animation: pageContentSlideUp 280ms var(--ease) both;
+    }
+
+    /* Items 14, 15 & Micro-animations H, I: Inline Profile Confirm + Inline Edit */
+    .inline-row-drawer {
+      background: #f5f8fd;
+      border-block-end: 1px solid var(--border-soft);
+      padding: 0.62rem 0.78rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.48rem;
+      transform-origin: top center;
+      animation: inlineGrowIn 200ms var(--ease) both;
+    }
+    @keyframes inlineGrowIn {
+      from { opacity: 0; transform: scaleY(0.82) translateY(-4px); }
+      to { opacity: 1; transform: scaleY(1) translateY(0); }
+    }
+    .inline-row-drawer.is-shrinking {
+      animation: inlineShrinkOut 170ms var(--ease) forwards;
+    }
+    @keyframes inlineShrinkOut {
+      from { opacity: 1; transform: scaleY(1); }
+      to { opacity: 0; transform: scaleY(0.75); }
+    }
+    .inline-row-drawer__q { font-size: 0.74rem; font-weight: 700; color: var(--ink-navy); }
+    .inline-row-drawer__actions {
+      display: flex;
+      gap: 0.45rem;
+      animation: schedSlideUp 250ms var(--ease) both;
+    }
+    .inline-mini-btn {
+      appearance: none;
+      border: 0;
+      border-radius: 0.52rem;
+      padding: 0.42rem 0.85rem;
+      font-size: 0.72rem;
+      font-weight: 800;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .inline-mini-btn--primary { background: #0d5bd9; color: #ffffff; }
+    .inline-mini-btn--ghost { background: #e6eef9; color: var(--ink-navy); }
+
+    /* Item 16 & Micro-animation N: Avatar strictly clipped inside circle + flying clone */
+    .avatar-swatch img,
+    .profile-hero-card__avatar,
+    .user-greet__avatar {
+      border-radius: 50%;
+      overflow: hidden;
+      clip-path: circle(50% at 50% 50%);
+      object-fit: cover;
+    }
+    .flying-avatar-clone {
+      position: fixed;
+      z-index: 95;
+      border-radius: 50%;
+      object-fit: cover;
+      pointer-events: none;
+      box-shadow: 0 10px 24px rgba(10, 24, 56, 0.28);
+      transition: transform 400ms var(--ease), inline-size 400ms var(--ease), block-size 400ms var(--ease);
+    }
+
+    /* Item 17 & Micro-animation L: Light / Dark Sun-Moon Switch & Circular Theme Reveal */
+    .theme-toggle-card {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+      padding: 0.85rem 0.95rem;
+      background: var(--card-bg);
+      border: 1px solid var(--border-soft);
+      border-radius: 0.95rem;
+    }
+    .theme-sunmoon-btn {
+      appearance: none;
+      border: 0;
+      inline-size: 4.1rem;
+      block-size: 2.15rem;
+      border-radius: 999px;
+      background: #e4eefc;
+      position: relative;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 0.48rem;
+      transition: background-color 300ms var(--ease);
+    }
+    .theme-sunmoon-btn.is-dark { background: #162447; }
+    .theme-sunmoon-btn__thumb {
+      position: absolute;
+      inset-block-start: 0.2rem;
+      inset-inline-start: 0.22rem;
+      inline-size: 1.75rem;
+      block-size: 1.75rem;
+      border-radius: 50%;
+      background: #ffffff;
+      box-shadow: 0 2px 6px rgba(10, 24, 56, 0.18);
+      transition: transform 300ms var(--ease), background-color 300ms var(--ease);
+    }
+    .theme-sunmoon-btn.is-dark .theme-sunmoon-btn__thumb {
+      transform: translateX(1.92rem);
+      background: #0d5bd9;
+    }
+    .theme-icon-sun,
+    .theme-icon-moon {
+      position: relative;
+      z-index: 1;
+      inline-size: 1rem;
+      block-size: 1rem;
+      transition: transform 300ms var(--ease), opacity 300ms var(--ease);
+    }
+    .theme-icon-sun { color: #e59d00; transform: rotate(0deg) scale(1); opacity: 1; }
+    .theme-icon-moon { color: #8fb4ff; transform: rotate(-40deg) scale(0.65); opacity: 0.45; }
+    .theme-sunmoon-btn.is-dark .theme-icon-sun { transform: rotate(90deg) scale(0.55); opacity: 0.35; }
+    .theme-sunmoon-btn.is-dark .theme-icon-moon { color: #ffffff; transform: rotate(0deg) scale(1.05); opacity: 1; }
+
+    .theme-reveal-layer {
+      position: fixed;
+      inset: 0;
+      z-index: 90;
+      pointer-events: none;
+      opacity: 0;
+      clip-path: circle(0px at 50% 50%);
+      transition: clip-path 500ms var(--ease), opacity 220ms var(--ease);
+    }
+
+    /* Micro-animation O: Requirement upload green sweep left-to-right */
+    .checklist-row { position: relative; overflow: hidden; }
+    .checklist-row.is-just-uploaded::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: rgba(22, 163, 74, 0.16);
+      transform-origin: left center;
+      animation: reqSweepGreen 450ms var(--ease) forwards;
+      pointer-events: none;
+    }
+    @keyframes reqSweepGreen {
+      0% { transform: scaleX(0); opacity: 1; }
+      70% { transform: scaleX(1); opacity: 1; }
+      100% { transform: scaleX(1); opacity: 0; }
+    }
+
+    /* ==========================================================
+       DARK THEME (body.theme-dark — changes the whole app)
+       ========================================================== */
+    body.theme-dark {
+      --ink-navy: #edf3ff;
+      --ink-body: #c4d1e8;
+      --ink-muted: #8a9bb8;
+      --nav-bg: #11192b;
+      --surface-bg: #0c1322;
+      --card-bg: #151f33;
+      --border-soft: #24324d;
+      background: #090f1c;
+      color: #edf3ff;
+    }
+    body.theme-dark .phone-screen {
+      background: linear-gradient(180deg, #0d1424 0%, #0a101d 100%) !important;
+      color: #edf3ff;
+    }
+    body.theme-dark .screen-header,
+    body.theme-dark .home-cal-shell,
+    body.theme-dark .list-group-card,
+    body.theme-dark .checklist-card,
+    body.theme-dark .gauge-card,
+    body.theme-dark .dues-stepper-card,
+    body.theme-dark .profile-hero-card,
+    body.theme-dark .schedule-group-card,
+    body.theme-dark .bento-form-card,
+    body.theme-dark .vpopup-card,
+    body.theme-dark .subpanel-sheet,
+    body.theme-dark .subpanel-header,
+    body.theme-dark .signin-card,
+    body.theme-dark .search-results-box,
+    body.theme-dark .notif-dropdown,
+    body.theme-dark .theme-toggle-card {
+      background: #151f33 !important;
+      border-color: #24324d !important;
+      color: #edf3ff !important;
+    }
+    body.theme-dark .search-pill,
+    body.theme-dark .input-shell,
+    body.theme-dark .bento-input,
+    body.theme-dark .inline-row-drawer,
+    body.theme-dark .inline-cal-sched__item,
+    body.theme-dark .notif-card-item,
+    body.theme-dark .search-result-item,
+    body.theme-dark .gcash-instapay-box,
+    body.theme-dark .action-banner-card {
+      background: #1c2942 !important;
+      border-color: #2b3c5e !important;
+      color: #edf3ff !important;
+    }
+    body.theme-dark input,
+    body.theme-dark .bento-input {
+      color: #edf3ff !important;
+    }
+    body.theme-dark .quick-action__circle,
+    body.theme-dark .icon-circle-btn,
+    body.theme-dark .list-item__icon,
+    body.theme-dark .receipt-row__icon,
+    body.theme-dark .action-banner-card__go {
+      background: #1e2d4a !important;
+      color: #9ec0ff !important;
+    }
+    body.theme-dark .bottom-nav {
+      background: #11192b !important;
+      box-shadow: 0 -4px 20px rgba(0, 0, 0, 0.45);
+    }
+    body.theme-dark .bottom-nav__label,
+    body.theme-dark .bottom-nav__item {
+      color: #94a7c6 !important;
+    }
+    body.theme-dark .bottom-nav__item.is-active .bottom-nav__label {
+      color: #63a0ff !important;
+    }
+    body.theme-dark .list-item,
+    body.theme-dark .checklist-row,
+    body.theme-dark .receipt-row,
+    body.theme-dark .toggle-row {
+      border-color: #23314c !important;
+    }
+    body.theme-dark .mini-stat-card--blue { background: #16294a !important; }
+    body.theme-dark .mini-stat-card--peach { background: #2d2120 !important; }
+    body.theme-dark .cal-active-pill { background: #1b6cf2; }
+    body.theme-dark .subpage-back-btn,
+    body.theme-dark .vpopup-close,
+    body.theme-dark .inline-mini-btn--ghost {
+      background: #223252 !important;
+      color: #edf3ff !important;
+    }
+    body.theme-dark .sid-qr-outline-btn {
+      border-color: #4f8dff;
+      color: #8bb5ff;
+    }
+
+    /* Reduce Motion Accessibility Rule */
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+      }
+    }
+
   </style>
 </head>
 <body data-view-mode="single">
@@ -2391,31 +3204,23 @@ template = r"""<!DOCTYPE html>
     <button type="button" class="admin-floating-bar__btn" id="reopen-teacher-panel">Open Teacher Panel</button>
   </div>
 
-  <header class="preview-toolbar" aria-label="View Mode Switcher">
-    <button type="button" class="preview-toolbar__btn is-selected" data-screen="screen-home">Home</button>
-    <button type="button" class="preview-toolbar__btn" data-screen="screen-grades">Academics</button>
-    <button type="button" class="preview-toolbar__btn" data-screen="screen-student-id">Student ID</button>
-    <button type="button" class="preview-toolbar__btn" data-screen="screen-requirements">Requirements</button>
-    <button type="button" class="preview-toolbar__btn" data-screen="screen-dues">Council Dues</button>
-    <button type="button" class="preview-toolbar__btn" data-screen="screen-profile">Profile</button>
-    <button type="button" class="preview-toolbar__btn" data-screen="screen-signin">Sign In</button>
-    <button type="button" class="preview-toolbar__btn" data-mode="all">All Screens</button>
-  </header>
+
 
   <main class="screens-stage" id="screens-stage">
     <!-- ========================================================
          SCREEN 1: SIGN IN (Only change: black top bar 24% taller)
          ======================================================== -->
     <section class="phone-screen phone-screen--signin" id="screen-signin" aria-label="Sign in screen">
-      <div class="signin-topbar">
+      <div class="signin-topbar" id="signin-topbar">
         <button type="button" class="signin-burger" id="signin-menu-btn" aria-label="Open campus menu">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
             <path d="M4 7h16M4 12h16M4 17h12"/>
           </svg>
         </button>
+        <div class="signin-topbar__logo" id="signin-topbar-logo" aria-hidden="true">%%LOGO_SIGNIN%%</div>
         <div class="signin-sem">
           <div class="signin-sem__title">2nd Sem</div>
-          <div class="signin-sem__meta">2026–2027<br/>Dec 30, 2026</div>
+          <div class="signin-sem__meta">2026–2027<br/><span class="js-real-date-short">Dec 31, 2026</span></div>
         </div>
       </div>
 
@@ -2427,7 +3232,7 @@ template = r"""<!DOCTYPE html>
             <path d="M24 18 L155 245 H-20 Z"/>
             <path d="M36 56 L138 245 H-10 Z"/>
           </svg>
-          <div class="signin-black-notch">%%LOGO_SIGNIN%%</div>
+          <div class="signin-black-notch" id="signin-black-notch">%%LOGO_SIGNIN%%</div>
           <p class="signin-hero__slogan" aria-hidden="true">
             <span>LEARN.</span>
             <span>LEAD.</span>
@@ -2451,7 +3256,7 @@ template = r"""<!DOCTYPE html>
                   <path d="M8 2.8v3.4M16 2.8v3.4M3.5 9.5h17"/>
                 </svg>
               </button>
-              <button type="button" class="signin-mini-icon js-open-subpanel" data-subpanel="notifications" aria-label="Campus announcements">
+              <button type="button" class="signin-mini-icon js-bell-btn" aria-label="Campus announcements" aria-expanded="false">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
                   <path d="M18 8a6 6 0 1 0-12 0c0 7-3 8.5-3 8.5h18S18 15 18 8"/>
                   <path d="M13.73 20a2 2 0 0 1-3.46 0"/>
@@ -2532,7 +3337,7 @@ template = r"""<!DOCTYPE html>
               <circle cx="12" cy="12" r="4.2"/>
               <path d="M12 2.5v2.2M12 19.3v2.2M4.9 4.9l1.6 1.6M17.5 17.5l1.6 1.6M2.5 12h2.2M19.3 12h2.2M4.9 19.1l1.6-1.6M17.5 6.5l1.6-1.6"/>
             </svg>
-            <span>Ormoc City · Wed, Dec 30</span>
+            <span>Ormoc City · <span id="home-real-date">Thu, Dec 31</span></span>
           </p>
 
           <form class="search-pill" id="portal-search-form" aria-label="Search portal">
@@ -2544,6 +3349,7 @@ template = r"""<!DOCTYPE html>
               </svg>
             </button>
           </form>
+          <div class="search-results-box" id="search-results-box" aria-live="polite"></div>
 
           <div class="quick-actions">
             <button type="button" class="quick-action" data-goto="screen-grades">
@@ -2642,20 +3448,29 @@ template = r"""<!DOCTYPE html>
           </div>
 
           <div class="promo-dots" id="promo-dots" role="tablist" aria-label="Announcement slides">
+            <span class="promo-dots__pill" id="promo-dots-pill" aria-hidden="true"></span>
             <button type="button" class="promo-dot-btn is-active" data-slide="0" aria-label="Slide 1"></button>
             <button type="button" class="promo-dot-btn" data-slide="1" aria-label="Slide 2"></button>
             <button type="button" class="promo-dot-btn" data-slide="2" aria-label="Slide 3"></button>
             <button type="button" class="promo-dot-btn" data-slide="3" aria-label="Slide 4"></button>
           </div>
 
-          <div class="week-strip" id="home-week-strip" aria-label="Current week">
-            <button type="button" class="week-day" data-day="Mon, Dec 28"><span class="week-day__dow">M</span><span class="week-day__num">28</span></button>
-            <button type="button" class="week-day" data-day="Tue, Dec 29"><span class="week-day__dow">T</span><span class="week-day__num">29</span></button>
-            <button type="button" class="week-day is-today" data-day="Wed, Dec 30"><span class="week-day__dow">W</span><span class="week-day__num">30</span></button>
-            <button type="button" class="week-day" data-day="Thu, Dec 31"><span class="week-day__dow">T</span><span class="week-day__num">31</span></button>
-            <button type="button" class="week-day" data-day="Fri, Jan 1"><span class="week-day__dow">F</span><span class="week-day__num">1</span></button>
-            <button type="button" class="week-day" data-day="Sat, Jan 2"><span class="week-day__dow">S</span><span class="week-day__num">2</span></button>
-            <button type="button" class="week-day" data-day="Sun, Jan 3"><span class="week-day__dow">S</span><span class="week-day__num">3</span></button>
+          <div class="home-cal-shell" id="home-cal-shell">
+            <div class="week-strip" id="home-week-strip" aria-label="Current week"></div>
+            <div class="inline-cal-panel" id="inline-cal-panel" aria-hidden="true">
+              <div class="inline-cal-header">
+                <span class="inline-cal-month" id="inline-cal-month">December 2026</span>
+                <button type="button" class="inline-cal-close" id="inline-cal-close" aria-label="Collapse calendar">Collapse</button>
+              </div>
+              <div class="inline-cal-dows" aria-hidden="true">
+                <span>M</span><span>T</span><span>W</span><span>T</span><span>F</span><span>S</span><span>S</span>
+              </div>
+              <div class="inline-cal-grid-wrap" id="inline-cal-grid-wrap">
+                <span class="cal-active-pill" id="cal-active-pill" aria-hidden="true"></span>
+                <div class="inline-cal-grid" id="inline-cal-grid"></div>
+              </div>
+              <div class="inline-cal-sched" id="inline-cal-sched"></div>
+            </div>
           </div>
 
           <div class="dual-mini-cards">
@@ -2690,7 +3505,6 @@ template = r"""<!DOCTYPE html>
         </div>
       </div>
 
-      %%NAV_HOME%%
     </section>
 
     <!-- ========================================================
@@ -2700,12 +3514,9 @@ template = r"""<!DOCTYPE html>
       <div class="screen-scroll">
         <header class="screen-header">
           <div class="app-topbar">
-            <button type="button" class="user-greet" data-goto="screen-profile">
-              <img class="user-greet__avatar" src="%%IMG_AVATAR%%" alt="Juan Dela Cruz" />
-              <div class="user-greet__text">
-                <span class="user-greet__hello">Hello,</span>
-                <span class="user-greet__name js-student-first">Juan</span>
-              </div>
+            <button type="button" class="subpage-back-btn" data-back-home aria-label="Back to Dashboard">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5m6-6-6 6 6 6"/></svg>
+              <span>Back</span>
             </button>
             %%BELL_BTN%%
           </div>
@@ -2775,7 +3586,6 @@ template = r"""<!DOCTYPE html>
         </div>
       </div>
 
-      %%NAV_ACADEMICS%%
     </section>
 
     <!-- ========================================================
@@ -2797,7 +3607,6 @@ template = r"""<!DOCTYPE html>
             <canvas class="sid-ribbon-canvas" id="sid-ribbon-canvas" data-strap-src="%%IMG_LANYARD_STRAP%%" aria-hidden="true"></canvas>
             <img class="sid-dring-img" id="sid-dring-img" src="%%IMG_LANYARD_HOOK_CLEAN%%" alt="" aria-hidden="true" />
             <img class="sid-hook-img" id="sid-hook-img" src="%%IMG_LANYARD_HOOK_CLEAN%%" alt="" aria-hidden="true" />
-            <div class="sid-collar-loop" id="sid-collar-loop" aria-hidden="true"></div>
             <div class="sid-card-tilt-wrap" id="sid-card-flip" aria-label="Student Identification Card">
               <div class="sid-card-3d" id="sid-card-3d">
                 <div class="sid-card-face sid-card-face--front">
@@ -2825,14 +3634,13 @@ template = r"""<!DOCTYPE html>
           </div>
 
           <div class="sid-footer-meta">
-            <p class="sid-flip-hint">Drag to swing</p>
+            <p class="sid-flip-hint" id="sid-flip-hint">Drag to swing · Tap card to inspect</p>
             <p class="sid-enrolled-status">2nd Sem 2026-2027, Enrolled</p>
             <button type="button" class="sid-qr-outline-btn" id="open-qr-popup">Show QR full screen</button>
           </div>
         </div>
       </div>
 
-      %%NAV_STUDENT_ID%%
     </section>
 
     <!-- ========================================================
@@ -2842,12 +3650,9 @@ template = r"""<!DOCTYPE html>
       <div class="screen-scroll">
         <header class="screen-header">
           <div class="app-topbar">
-            <button type="button" class="user-greet" data-goto="screen-profile">
-              <img class="user-greet__avatar" src="%%IMG_AVATAR%%" alt="Juan Dela Cruz" />
-              <div class="user-greet__text">
-                <span class="user-greet__hello">Hello,</span>
-                <span class="user-greet__name js-student-first">Juan</span>
-              </div>
+            <button type="button" class="subpage-back-btn" data-back-home aria-label="Back to Dashboard">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5m6-6-6 6 6 6"/></svg>
+              <span>Back</span>
             </button>
             %%BELL_BTN%%
           </div>
@@ -2886,7 +3691,6 @@ template = r"""<!DOCTYPE html>
         </div>
       </div>
 
-      %%NAV_REQUIREMENTS%%
     </section>
 
     <!-- ========================================================
@@ -2896,12 +3700,9 @@ template = r"""<!DOCTYPE html>
       <div class="screen-scroll">
         <header class="screen-header">
           <div class="app-topbar">
-            <button type="button" class="user-greet" data-goto="screen-profile">
-              <img class="user-greet__avatar" src="%%IMG_AVATAR%%" alt="Juan Dela Cruz" />
-              <div class="user-greet__text">
-                <span class="user-greet__hello">Hello,</span>
-                <span class="user-greet__name js-student-first">Juan</span>
-              </div>
+            <button type="button" class="subpage-back-btn" data-back-home aria-label="Back to Dashboard">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5m6-6-6 6 6 6"/></svg>
+              <span>Back</span>
             </button>
             %%BELL_BTN%%
           </div>
@@ -2949,7 +3750,6 @@ template = r"""<!DOCTYPE html>
         </div>
       </div>
 
-      %%NAV_DUES%%
     </section>
 
     <!-- ========================================================
@@ -2986,7 +3786,7 @@ template = r"""<!DOCTYPE html>
 
           <h3 class="group-label">Student info</h3>
 
-          <div class="list-group-card">
+          <div class="list-group-card" id="profile-student-info-card">
             <button type="button" class="list-item js-edit-info" data-field="email" data-label="Email">
               <span class="list-item__icon" aria-hidden="true">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
@@ -3095,9 +3895,25 @@ template = r"""<!DOCTYPE html>
         </div>
       </div>
 
-      %%NAV_PROFILE%%
     </section>
+    %%SHARED_BOTTOM_NAV%%
   </main>
+
+  <!-- Bell Notification Dropdown (Micro-animation D) -->
+  <div class="notif-dropdown-backdrop" id="notif-dropdown-backdrop"></div>
+  <div class="notif-dropdown" id="notif-dropdown" role="dialog" aria-label="Notifications" aria-hidden="true">
+    <div class="notif-dropdown__head">
+      <strong>Notifications</strong>
+      <button type="button" class="notif-dropdown__close" id="notif-dropdown-close" aria-label="Close notifications">✕</button>
+    </div>
+    <div class="notif-dropdown__list" id="notif-dropdown-list"></div>
+  </div>
+
+  <!-- Shortcut-to-page circular expansion layer (Micro-animation C) -->
+  <div class="shortcut-morph-layer" id="shortcut-morph-layer" aria-hidden="true"></div>
+
+  <!-- Circular Theme Reveal Layer (Micro-animation L) -->
+  <div class="theme-reveal-layer" id="theme-reveal-layer" aria-hidden="true"></div>
 
   <div class="subpanel-overlay" id="subpanel-overlay" role="dialog" aria-modal="true" aria-labelledby="subpanel-title">
     <div class="subpanel-sheet">
@@ -3118,7 +3934,7 @@ template = r"""<!DOCTYPE html>
       <div class="vpopup-top">
         <div class="vpopup-brand" id="vpopup-title">ACLC Action</div>
         <div style="display:flex;align-items:center;gap:0.4rem;">
-          <span class="vpopup-pill-badge"><span id="vpopup-chip">LIVE</span> Portal</span>
+          <span id="vpopup-chip" hidden></span>
           <button type="button" class="vpopup-close" id="vpopup-close-btn" aria-label="Close pop-up">✕</button>
         </div>
       </div>
@@ -3222,7 +4038,7 @@ template = r"""<!DOCTYPE html>
         },
         notifications: [
           { title: 'Midterm Permit Cleared', time: '2h ago', detail: 'You are cleared to take the January 18 Midterm Examinations.' },
-          { title: `January Council Dues (${PESO}50.00)`, time: '1d ago', detail: 'Pay via GCash demo or present cash pass to your BSIT Council officer.' },
+          { title: `January Council Dues (${PESO}50.00)`, time: '1d ago', detail: 'Pay via GCash or present cash pass to your BSIT Council officer.' },
           { title: 'Requirements Needed', time: '2d ago', detail: 'Submit your enrollment requirements in the Requirements tab.' }
         ],
         prefs: {
@@ -3245,17 +4061,18 @@ template = r"""<!DOCTYPE html>
 
       const SCREEN_TO_TAB = {
         'screen-home': 0,
-        'screen-grades': 1,
-        'screen-student-id': 2,
-        'screen-requirements': 3,
-        'screen-dues': 4,
-        'screen-profile': 5
+        'screen-student-id': 1,
+        'screen-profile': 2
       };
+      const sharedBottomNav = document.getElementById('app-bottom-nav');
+      const shortcutMorphLayer = document.getElementById('shortcut-morph-layer');
+      let lastShortcutOrigin = null;
 
       /* ==========================================================
-         POP-UP, OK CONFIRMATION & SUB-PANEL CONTROLLERS
+         POP-UP, OK CONFIRMATION, SUB-PANEL & BELL DROPDOWN
          ========================================================== */
       const vpopupBackdrop = document.getElementById('vpopup-backdrop');
+      const vpopupCard = document.getElementById('vpopup-card');
       const vpopupTitle = document.getElementById('vpopup-title');
       const vpopupChip = document.getElementById('vpopup-chip');
       const vpopupBody = document.getElementById('vpopup-body');
@@ -3264,19 +4081,21 @@ template = r"""<!DOCTYPE html>
       const subpanelTag = document.getElementById('subpanel-tag');
       const subpanelContent = document.getElementById('subpanel-content');
 
-      function openPopup(title, chipText, htmlContent, onMount) {
+      function openPopup(title, chipText, htmlContent, onMount, opts) {
+        const isSheet = opts && opts.sheet;
+        vpopupCard.classList.toggle('is-sheet', !!isSheet);
+        vpopupCard.classList.remove('is-closing');
         vpopupTitle.textContent = title;
-        vpopupChip.textContent = chipText || 'LIVE';
+        if (vpopupChip) vpopupChip.textContent = chipText || '';
         vpopupBody.innerHTML = htmlContent;
         vpopupBackdrop.classList.add('is-open');
         if (typeof onMount === 'function') onMount(vpopupBody);
       }
 
       function openOkConfirm(title, message, badgeText) {
-        openPopup(title, badgeText || 'INFO', `
+        openPopup(title, badgeText || '', `
           <div class="bento-tile bento-tile--sky" style="cursor:default;">
-            <div class="bento-tile__title">${title}</div>
-            <div class="bento-tile__sub" style="font-size:0.74rem;opacity:0.92;line-height:1.4;">${message}</div>
+            <div class="bento-tile__sub" style="font-size:0.76rem;opacity:0.95;line-height:1.45;">${message}</div>
           </div>
           <button type="button" class="bento-action-btn bento-action-btn--blue" id="ok-confirm-dismiss">OK</button>
         `, (root) => {
@@ -3284,7 +4103,17 @@ template = r"""<!DOCTYPE html>
         });
       }
 
-      function closePopup() { vpopupBackdrop.classList.remove('is-open'); }
+      function closePopup() {
+        if (vpopupCard.classList.contains('is-sheet') && vpopupBackdrop.classList.contains('is-open')) {
+          vpopupCard.classList.add('is-closing');
+          setTimeout(() => {
+            vpopupBackdrop.classList.remove('is-open');
+            vpopupCard.classList.remove('is-closing', 'is-sheet');
+          }, 240);
+        } else {
+          vpopupBackdrop.classList.remove('is-open');
+        }
+      }
       document.getElementById('vpopup-close-btn').addEventListener('click', closePopup);
       vpopupBackdrop.addEventListener('click', (e) => { if (e.target === vpopupBackdrop) closePopup(); });
 
@@ -3300,102 +4129,254 @@ template = r"""<!DOCTYPE html>
       document.getElementById('subpanel-close-btn').addEventListener('click', closeSubpanel);
       subpanelOverlay.addEventListener('click', (e) => { if (e.target === subpanelOverlay) closeSubpanel(); });
 
+      /* Item 19 & Micro-animation D: Bell Notification Dropdown */
+      const notifDropdown = document.getElementById('notif-dropdown');
+      const notifBackdrop = document.getElementById('notif-dropdown-backdrop');
+      const notifList = document.getElementById('notif-dropdown-list');
+      let activeBellBtn = null;
+
+      function closeNotifDropdown() {
+        if (!notifDropdown.classList.contains('is-open')) return;
+        notifDropdown.classList.remove('is-open');
+        notifDropdown.setAttribute('aria-hidden', 'true');
+        notifBackdrop.classList.remove('is-open');
+        if (activeBellBtn) {
+          activeBellBtn.setAttribute('aria-expanded', 'false');
+          activeBellBtn = null;
+        }
+      }
+
+      function openNotifDropdown(bellEl) {
+        if (notifDropdown.classList.contains('is-open') && activeBellBtn === bellEl) {
+          closeNotifDropdown();
+          return;
+        }
+        activeBellBtn = bellEl;
+        bellEl.setAttribute('aria-expanded', 'true');
+        const r = bellEl.getBoundingClientRect();
+        const topPx = Math.min(window.innerHeight - 280, r.bottom + 8);
+        const rightPx = Math.max(12, window.innerWidth - r.right);
+        notifDropdown.style.top = `${topPx}px`;
+        notifDropdown.style.right = `${rightPx}px`;
+        notifDropdown.style.transformOrigin = 'top right';
+
+        notifList.innerHTML = state.notifications.map((n) => `
+          <div class="notif-card-item">
+            <div class="notif-card-item__meta"><span>ACLC</span><span>${n.time}</span></div>
+            <div class="notif-card-item__title">${n.title}</div>
+            <div class="notif-card-item__sub">${n.detail}</div>
+          </div>
+        `).join('');
+
+        notifBackdrop.classList.add('is-open');
+        requestAnimationFrame(() => {
+          notifDropdown.classList.add('is-open');
+          notifDropdown.setAttribute('aria-hidden', 'false');
+          notifList.querySelectorAll('.notif-card-item').forEach((card, idx) => {
+            setTimeout(() => card.classList.add('is-shown'), 50 + idx * 50);
+          });
+        });
+      }
+
+      document.querySelectorAll('.js-bell-btn').forEach((btn) => {
+        btn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          openNotifDropdown(btn);
+        });
+      });
+      document.getElementById('notif-dropdown-close').addEventListener('click', closeNotifDropdown);
+      notifBackdrop.addEventListener('click', closeNotifDropdown);
+
       document.addEventListener('keydown', (e) => {
-        if (e.key === 'Escape') { closePopup(); closeSubpanel(); }
+        if (e.key === 'Escape') { closePopup(); closeSubpanel(); closeNotifDropdown(); }
       });
 
       /* ==========================================================
-         6-BUTTON NAVIGATION & VIEW SWITCHING
+         3-TAB BOTTOM NAV, SHORTCUT MORPH (C), KEYBOARD HIDE (6)
          ========================================================== */
-      function syncNavHighlight(navEl, activeIdx) {
-        navEl.style.setProperty('--active-idx', String(activeIdx));
-        navEl.querySelectorAll('.bottom-nav__item').forEach((item, idx) => {
+      function syncNavHighlight(activeIdx) {
+        if (!sharedBottomNav) return;
+        sharedBottomNav.style.setProperty('--active-idx', String(activeIdx));
+        sharedBottomNav.querySelectorAll('.bottom-nav__item').forEach((item, idx) => {
           const active = idx === activeIdx;
           item.classList.toggle('is-active', active);
           item.setAttribute('aria-current', active ? 'page' : 'false');
         });
       }
 
-      function showScreen(screenId) {
+      function showScreen(screenId, withEnterAnim) {
+        closeNotifDropdown();
         document.body.setAttribute('data-view-mode', 'single');
         screens.forEach((s) => {
           const match = s.id === screenId;
           s.classList.toggle('is-current', match);
-          if (match && screenId in SCREEN_TO_TAB) {
-            const nav = s.querySelector('.bottom-nav');
-            if (nav) syncNavHighlight(nav, SCREEN_TO_TAB[screenId]);
+          s.classList.remove('is-entering');
+          if (match && withEnterAnim) {
+            void s.offsetWidth;
+            s.classList.add('is-entering');
           }
         });
-        toolbarBtns.forEach((b) => {
-          b.classList.toggle('is-selected', b.getAttribute('data-screen') === screenId);
-        });
+        if (sharedBottomNav) {
+          const isMainTab = screenId in SCREEN_TO_TAB;
+          sharedBottomNav.classList.toggle('is-hidden', !isMainTab);
+          if (isMainTab) syncNavHighlight(SCREEN_TO_TAB[screenId]);
+        }
         if (screenId === 'screen-student-id' && typeof window.__aclcLanyardSync === 'function') {
           window.__aclcLanyardSync(true);
         }
       }
 
-      function showAll() {
-        document.body.setAttribute('data-view-mode', 'all');
-        toolbarBtns.forEach((b) => {
-          b.classList.toggle('is-selected', b.getAttribute('data-mode') === 'all');
-        });
-        if (typeof window.__aclcLanyardSync === 'function') {
-          window.__aclcLanyardSync(false);
+      /* Micro-animation C: Shortcut round button expands into page, Back shrinks into button */
+      function openFromShortcut(targetScreenId, triggerEl) {
+        const reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        if (!triggerEl || !shortcutMorphLayer || reduced) {
+          showScreen(targetScreenId, true);
+          return;
         }
+        const circle = triggerEl.querySelector('.quick-action__circle') || triggerEl;
+        const r = circle.getBoundingClientRect();
+        const cx = r.left + r.width / 2;
+        const cy = r.top + r.height / 2;
+        const maxR = Math.hypot(Math.max(cx, window.innerWidth - cx), Math.max(cy, window.innerHeight - cy));
+        lastShortcutOrigin = { cx, cy, startR: Math.max(20, r.width / 2), maxR };
+
+        shortcutMorphLayer.style.transition = 'none';
+        shortcutMorphLayer.style.clipPath = `circle(${lastShortcutOrigin.startR}px at ${cx}px ${cy}px)`;
+        shortcutMorphLayer.classList.add('is-active');
+        void shortcutMorphLayer.offsetWidth;
+
+        shortcutMorphLayer.style.transition = 'clip-path 350ms cubic-bezier(0.4, 0, 0.2, 1), opacity 180ms cubic-bezier(0.4, 0, 0.2, 1)';
+        shortcutMorphLayer.style.clipPath = `circle(${maxR}px at ${cx}px ${cy}px)`;
+
+        setTimeout(() => {
+          showScreen(targetScreenId, true);
+          shortcutMorphLayer.style.opacity = '0';
+          setTimeout(() => {
+            shortcutMorphLayer.classList.remove('is-active');
+            shortcutMorphLayer.style.opacity = '';
+          }, 180);
+        }, 280);
       }
 
-      if (params.get('audit') === '1') document.body.classList.add('is-clean-audit');
-      if (params.get('mode') === 'all') showAll();
-      else showScreen(params.get('screen') || 'screen-home');
+      function returnToDashboardFromSubpage() {
+        const reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        if (!lastShortcutOrigin || !shortcutMorphLayer || reduced) {
+          showScreen('screen-home', false);
+          return;
+        }
+        const { cx, cy, startR, maxR } = lastShortcutOrigin;
+        shortcutMorphLayer.style.transition = 'none';
+        shortcutMorphLayer.style.clipPath = `circle(${maxR}px at ${cx}px ${cy}px)`;
+        shortcutMorphLayer.classList.add('is-active');
+        showScreen('screen-home', false);
+        void shortcutMorphLayer.offsetWidth;
+        shortcutMorphLayer.style.transition = 'clip-path 260ms cubic-bezier(0.4, 0, 0.2, 1), opacity 180ms cubic-bezier(0.4, 0, 0.2, 1)';
+        shortcutMorphLayer.style.clipPath = `circle(${startR}px at ${cx}px ${cy}px)`;
+        setTimeout(() => {
+          shortcutMorphLayer.classList.remove('is-active');
+          lastShortcutOrigin = null;
+        }, 260);
+      }
 
-      toolbarBtns.forEach((btn) => {
-        btn.addEventListener('click', () => {
-          if (btn.getAttribute('data-mode') === 'all') showAll();
-          else showScreen(btn.getAttribute('data-screen'));
-        });
-      });
+      showScreen(params.get('screen') || 'screen-home', false);
 
       document.querySelectorAll('.bottom-nav__item').forEach((btn) => {
         btn.addEventListener('click', (e) => {
           e.stopPropagation();
           const idx = Number(btn.getAttribute('data-nav-idx'));
           const target = btn.getAttribute('data-goto');
-          const parentNav = btn.closest('.bottom-nav');
-          if (parentNav) syncNavHighlight(parentNav, idx);
-          if (document.body.getAttribute('data-view-mode') === 'single') {
-            showScreen(target);
-          } else {
-            const targetScreen = document.getElementById(target);
-            if (targetScreen) targetScreen.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
-          }
+          syncNavHighlight(idx);
+          showScreen(target, false);
         });
       });
 
       document.querySelectorAll('[data-goto]:not(.bottom-nav__item)').forEach((el) => {
-        el.addEventListener('click', () => showScreen(el.getAttribute('data-goto')));
+        el.addEventListener('click', () => {
+          const target = el.getAttribute('data-goto');
+          if (el.classList.contains('quick-action')) openFromShortcut(target, el);
+          else showScreen(target, true);
+        });
       });
 
+      document.querySelectorAll('[data-back-home]').forEach((btn) => {
+        btn.addEventListener('click', returnToDashboardFromSubpage);
+      });
+
+      /* Item 6: Hide bottom nav while keyboard is open */
+      document.addEventListener('focusin', (e) => {
+        if (e.target && e.target.matches && e.target.matches('input, textarea, select')) {
+          document.body.classList.add('is-keyboard-open');
+        }
+      });
+      document.addEventListener('focusout', () => {
+        setTimeout(() => {
+          const ae = document.activeElement;
+          if (!ae || !ae.matches || !ae.matches('input, textarea, select')) {
+            document.body.classList.remove('is-keyboard-open');
+          }
+        }, 90);
+      });
+      if (window.visualViewport) {
+        let baseVh = window.visualViewport.height;
+        window.visualViewport.addEventListener('resize', () => {
+          const vh = window.visualViewport.height;
+          if (vh > baseVh) baseVh = vh;
+          const kbLikely = baseVh - vh > 140;
+          document.body.classList.toggle('is-keyboard-open', kbLikely);
+        });
+      }
+
+      /* Item 1 & Micro-animation M: Sign-In scroll shrinks ACLC logo into topbar following finger */
+      const signinScroll = document.querySelector('#screen-signin .screen-scroll');
+      const signinNotch = document.getElementById('signin-black-notch');
+      const signinTopLogo = document.getElementById('signin-topbar-logo');
+      if (signinScroll && signinNotch && signinTopLogo) {
+        const updateSigninLogoScroll = () => {
+          const p = Math.max(0, Math.min(1, signinScroll.scrollTop / 110));
+          signinNotch.style.transform = `translateX(-50%) scale(${(1 - p * 0.34).toFixed(3)}) translateY(${(-p * 18).toFixed(1)}px)`;
+          signinNotch.style.opacity = String((1 - p * 1.15).toFixed(3));
+          signinTopLogo.style.opacity = String(Math.max(0, Math.min(1, (p - 0.32) / 0.55)).toFixed(3));
+          signinTopLogo.style.transform = `translate(-50%, -50%) scale(${(0.68 + p * 0.14).toFixed(3)})`;
+        };
+        signinScroll.addEventListener('scroll', updateSigninLogoScroll, { passive: true });
+        updateSigninLogoScroll();
+      }
+
       /* ==========================================================
-         HOME: 4-SLIDE SWIPEABLE CAROUSEL + DYNAMIC ARROW BUTTON
+         HOME: AUTO PING-PONG 4-SLIDE CAROUSEL + STRETCHING PILL DOT
          ========================================================== */
       const promoTrack = document.getElementById('promo-carousel-track');
       const promoArrowBtn = document.getElementById('promo-arrow-btn');
       const promoDotBtns = Array.from(document.querySelectorAll('#promo-dots .promo-dot-btn'));
+      const promoPill = document.getElementById('promo-dots-pill');
       const TOTAL_SLIDES = 4;
       let currentSlide = 0;
+      let slideDir = 1;
 
-      function updateCarouselUI(idx) {
+      function positionPromoPill(idx, stretch) {
+        if (!promoPill || !promoDotBtns[idx]) return;
+        const dot = promoDotBtns[idx];
+        const centerPx = dot.offsetLeft + dot.offsetWidth / 2;
+        if (stretch) {
+          promoPill.style.inlineSize = '1.4rem';
+          setTimeout(() => { promoPill.style.inlineSize = '0.95rem'; }, 220);
+        }
+        promoPill.style.left = `${centerPx.toFixed(1)}px`;
+      }
+
+      function updateCarouselUI(idx, animatePill) {
         currentSlide = Math.max(0, Math.min(TOTAL_SLIDES - 1, idx));
         promoDotBtns.forEach((d, i) => d.classList.toggle('is-active', i === currentSlide));
         const isLast = currentSlide === TOTAL_SLIDES - 1;
         promoArrowBtn.classList.toggle('is-on-left', isLast);
-        promoArrowBtn.setAttribute('aria-label', isLast ? 'Back to first slide' : 'Next slide');
+        promoArrowBtn.setAttribute('aria-label', isLast ? 'Previous slide' : 'Next slide');
+        positionPromoPill(currentSlide, !!animatePill);
       }
 
       function goToSlide(idx) {
         const target = Math.max(0, Math.min(TOTAL_SLIDES - 1, idx));
         promoTrack.scrollTo({ left: target * promoTrack.clientWidth, behavior: 'smooth' });
-        updateCarouselUI(target);
+        updateCarouselUI(target, true);
       }
 
       let promoScrollTimer = null;
@@ -3403,53 +4384,45 @@ template = r"""<!DOCTYPE html>
         clearTimeout(promoScrollTimer);
         promoScrollTimer = setTimeout(() => {
           if (promoTrack.clientWidth > 0) {
-            updateCarouselUI(Math.round(promoTrack.scrollLeft / promoTrack.clientWidth));
+            updateCarouselUI(Math.round(promoTrack.scrollLeft / promoTrack.clientWidth), false);
           }
-        }, 40);
+        }, 60);
       });
 
       promoArrowBtn.addEventListener('click', (e) => {
         e.stopPropagation();
-        if (currentSlide === TOTAL_SLIDES - 1) goToSlide(0);
-        else goToSlide(currentSlide + 1);
+        if (currentSlide === TOTAL_SLIDES - 1) { slideDir = -1; goToSlide(currentSlide - 1); }
+        else if (currentSlide === 0) { slideDir = 1; goToSlide(currentSlide + 1); }
+        else goToSlide(currentSlide + slideDir);
       });
 
-      promoDotBtns.forEach((dot) => {
-        dot.addEventListener('click', () => goToSlide(Number(dot.getAttribute('data-slide'))));
+      promoDotBtns.forEach((btn) => {
+        btn.addEventListener('click', () => goToSlide(Number(btn.getAttribute('data-slide'))));
       });
 
-      // Mouse drag-to-swipe + 10px tap guard on slides
-      let pDown = false, pStartX = 0, pStartScroll = 0, pMoved = 0;
-      promoTrack.addEventListener('pointerdown', (e) => {
-        if (e.pointerType === 'mouse' && e.button !== 0) return;
-        pDown = true; pStartX = e.clientX; pStartScroll = promoTrack.scrollLeft; pMoved = 0;
-      });
-      window.addEventListener('pointermove', (e) => {
-        if (!pDown) return;
-        const dx = e.clientX - pStartX;
-        pMoved = Math.max(pMoved, Math.abs(dx));
-        if (Math.abs(dx) > 4) promoTrack.scrollLeft = pStartScroll - dx;
-      });
-      window.addEventListener('pointerup', () => {
-        if (!pDown) return;
-        pDown = false;
-        if (pMoved > 10 && promoTrack.clientWidth > 0) {
-          goToSlide(Math.round(promoTrack.scrollLeft / promoTrack.clientWidth));
-        }
-      });
+      let bannerAutoPaused = false;
+      promoTrack.addEventListener('pointerdown', () => { bannerAutoPaused = true; });
+      promoTrack.addEventListener('pointerup', () => { setTimeout(() => { bannerAutoPaused = false; }, 1200); });
 
-      const SLIDE_META = [
-        null,
-        { title: 'BS Hospitality & Tourism', msg: 'Enrollment is open for A.Y. 2026-2027. Visit the Admissions Office at ACLC Ormoc Campus to reserve your slot.' },
-        { title: 'BS Criminology (New Course)', msg: 'Applications for our new BS Criminology program for A.Y. 2026-2027 are now open. Tap OK to close.' },
-        { title: 'BSIT & BS Computer Science', msg: 'Now enrolling for A.Y. 2026-2027. Visit Room 102 or the Admissions Desk for transferee and freshman details.' }
-      ];
+      setInterval(() => {
+        if (bannerAutoPaused) return;
+        const homeScreen = document.getElementById('screen-home');
+        if (!homeScreen || !homeScreen.classList.contains('is-current')) return;
+        if (currentSlide >= TOTAL_SLIDES - 1) slideDir = -1;
+        else if (currentSlide <= 0) slideDir = 1;
+        goToSlide(currentSlide + slideDir);
+      }, 4000);
+
+      requestAnimationFrame(() => positionPromoPill(0, false));
+      window.addEventListener('resize', () => positionPromoPill(currentSlide, false));
+
       promoTrack.querySelectorAll('.promo-slide').forEach((slide) => {
         slide.addEventListener('click', () => {
-          if (pMoved > 10) return;
           const idx = Number(slide.getAttribute('data-slide-idx'));
           if (idx === 0) launchSubpanelByKey('exams');
-          else openOkConfirm(SLIDE_META[idx].title, SLIDE_META[idx].msg, 'ENROLL');
+          else if (idx === 1) openOkConfirm('BS HM & BS TM Enrollment', 'Enroll now for A.Y. 2026–2027 at ACLC College of Ormoc Admissions Office.', '');
+          else if (idx === 2) openOkConfirm('BS Criminology — New Course', 'Now accepting freshmen and transferees for BS Criminology A.Y. 2026–2027.', '');
+          else openOkConfirm('BSIT & BSCS Enrollment', 'Enroll now in BS Information Technology or BS Computer Science at ACLC College of Ormoc.', '');
         });
       });
 
@@ -3715,6 +4688,8 @@ template = r"""<!DOCTYPE html>
           this.lastSlackRatio = 0;
           this.swivelAng = 0;
           this.swivelVel = 0;
+          this.focused = false;
+          this.hintEl = document.getElementById('sid-flip-hint');
 
           // Drag state
           this.drag = {
@@ -3787,10 +4762,11 @@ template = r"""<!DOCTYPE html>
         }
 
         softClampTarget(rawX, rawY) {
-          const minX = 74;
-          const maxX = this.rigW - 74;
-          const minY = 26; // Allows effortless upward lift near top of viewport
-          const maxY = this.rigH - 180;
+          // Keep card and lanyard strictly inside screen and never covering the "Student ID" title
+          const minX = Math.max(108, this.cardW * 0.54);
+          const maxX = this.rigW - Math.max(108, this.cardW * 0.54);
+          const minY = 26; // Full upward lift range
+          const maxY = this.rigH - 195;
 
           let tx = Math.max(minX, Math.min(maxX, rawX));
           let ty = Math.max(minY, Math.min(maxY, rawY));
@@ -3811,6 +4787,15 @@ template = r"""<!DOCTYPE html>
         bindEvents() {
           this.rigEl.addEventListener('pointerdown', (e) => {
             if (!this.measuredOnce) this.measure(false);
+            this.drag.startX = e.clientX;
+            this.drag.startY = e.clientY;
+            this.drag.moved = 0;
+            this.drag.onCard = !!(e.target && e.target.closest && e.target.closest('#sid-card-flip'));
+
+            if (this.focused) {
+              this.drag.active = true;
+              return;
+            }
             const r = this.rigEl.getBoundingClientRect();
             const px = e.clientX - r.left;
             const py = e.clientY - r.top;
@@ -3826,6 +4811,8 @@ template = r"""<!DOCTYPE html>
 
           this.rigEl.addEventListener('pointermove', (e) => {
             if (!this.drag.active) return;
+            this.drag.moved = Math.max(this.drag.moved, Math.hypot(e.clientX - this.drag.startX, e.clientY - this.drag.startY));
+            if (this.focused) return;
             const r = this.rigEl.getBoundingClientRect();
             const px = e.clientX - r.left;
             const py = e.clientY - r.top;
@@ -3834,11 +4821,15 @@ template = r"""<!DOCTYPE html>
             this.drag.targetY = clamped.y;
           });
 
-          const end = () => {
+          const end = (e) => {
             if (!this.drag.active) return;
             this.drag.active = false;
             this.drag.pointerId = null;
-            // Preserve smooth release velocity without zeroing or snapping
+            if (e && e.type === 'pointerup' && this.drag.moved <= 8 && (this.drag.onCard || this.focused)) {
+              this.toggleFocus();
+              return;
+            }
+            if (this.focused) return;
             this.vx = Math.max(-1100, Math.min(1100, this.vx));
             this.vy = Math.max(-1100, Math.min(1100, this.vy));
             this.swivelVel = Math.max(-3.6, Math.min(3.6, this.swivelVel - this.vx * 0.0032));
@@ -3847,7 +4838,58 @@ template = r"""<!DOCTYPE html>
           this.rigEl.addEventListener('pointercancel', end);
         }
 
+        toggleFocus() {
+          this.focused = !this.focused;
+          if (this.focused) {
+            // Micro-animation G: Lanyard slides up & out (250ms), then card straightens, centers, and grows (400ms)
+            this.rigEl.classList.add('is-focused');
+            if (this.hintEl) this.hintEl.textContent = 'Tap card to go back';
+            const slideUp = 'translate3d(0, -220px, 0)';
+            if (this.canvas) { this.canvas.style.transition = 'transform 250ms cubic-bezier(0.4,0,0.2,1), opacity 250ms cubic-bezier(0.4,0,0.2,1)'; this.canvas.style.transform = slideUp; }
+            if (this.dringEl) { this.dringEl.style.transition = 'transform 250ms cubic-bezier(0.4,0,0.2,1), opacity 250ms cubic-bezier(0.4,0,0.2,1)'; this.dringEl.style.transform = `translate3d(${(this.clipX - 23).toFixed(1)}px, -220px, 0)`; }
+            if (this.hookEl) { this.hookEl.style.transition = 'transform 250ms cubic-bezier(0.4,0,0.2,1), opacity 250ms cubic-bezier(0.4,0,0.2,1)'; this.hookEl.style.transform = `translate3d(${(this.clipX - 23).toFixed(1)}px, -220px, 0)`; }
+            if (this.collarEl) { this.collarEl.style.transition = 'transform 250ms cubic-bezier(0.4,0,0.2,1), opacity 250ms cubic-bezier(0.4,0,0.2,1)'; this.collarEl.style.transform = `translate3d(${(this.clipX - 19).toFixed(1)}px, -220px, 0)`; }
+
+            setTimeout(() => {
+              if (!this.focused) return;
+              const cx = (this.rigW - this.cardW) * 0.5;
+              const cy = Math.max(108, (this.rigH - this.cardH) * 0.48);
+              if (this.cardWrap) {
+                this.cardWrap.classList.add('is-focus-anim');
+                this.cardWrap.style.transform = `translate3d(${cx.toFixed(1)}px, ${cy.toFixed(1)}px, 0) rotate(0deg) scale(1.13)`;
+              }
+              if (this.card3d) {
+                this.card3d.classList.add('is-focus-anim');
+                this.card3d.style.transform = 'rotateX(0deg) rotateY(0deg)';
+              }
+            }, 130);
+          } else {
+            if (this.hintEl) this.hintEl.textContent = 'Drag to swing · Tap card to inspect';
+            this.vx = 0; this.vy = 0; this.cardAngVel = 0; this.swivelAng = 0; this.swivelVel = 0;
+            this.clipX = this.pinX; this.clipY = this.pinY + this.baseRopeLen;
+            const holeX = this.clipX;
+            const holeY = this.clipY + this.CLASP_LEN;
+            if (this.cardWrap) {
+              this.cardWrap.classList.add('is-focus-anim');
+              this.cardWrap.style.transform = `translate3d(${(holeX - 102).toFixed(1)}px, ${(holeY - this.holeOffset).toFixed(1)}px, 0) rotate(0deg) scale(1)`;
+            }
+            setTimeout(() => {
+              this.rigEl.classList.remove('is-focused');
+              if (this.canvas) this.canvas.style.transform = 'translate3d(0, 0, 0)';
+              setTimeout(() => {
+                if (this.canvas) this.canvas.style.transition = '';
+                if (this.dringEl) this.dringEl.style.transition = '';
+                if (this.hookEl) this.hookEl.style.transition = '';
+                if (this.collarEl) this.collarEl.style.transition = '';
+                if (this.cardWrap) this.cardWrap.classList.remove('is-focus-anim');
+                if (this.card3d) this.card3d.classList.remove('is-focus-anim');
+              }, 280);
+            }, 160);
+          }
+        }
+
         stepPhysics(dt) {
+          if (this.focused) return;
           this.prevVx = this.vx;
 
           if (this.drag.active) {
@@ -3904,8 +4946,8 @@ template = r"""<!DOCTYPE html>
                 this.vy -= (ndy / nd) * vOut * 0.85;
               }
             }
-            this.clipX = Math.max(36, Math.min(this.rigW - 36, this.clipX));
-            this.clipY = Math.max(20, Math.min(this.rigH - 170, this.clipY));
+            this.clipX = Math.max(106, Math.min(this.rigW - 106, this.clipX));
+            this.clipY = Math.max(20, Math.min(this.rigH - 175, this.clipY));
           }
 
           // Advance continuous sway clock
@@ -4108,7 +5150,7 @@ template = r"""<!DOCTYPE html>
           const dist = Math.hypot(p3x - p0x, p3y - p0y);
           const slack = Math.max(0, this.baseRopeLen - dist);
 
-          const steps = 28;
+          const steps = 64;
           const leftPts = new Array(steps + 1);
           const rightPts = new Array(steps + 1);
           const zVals = new Array(steps + 1);
@@ -4125,8 +5167,8 @@ template = r"""<!DOCTYPE html>
             const baseY = mt2 * mt * p0y + 3 * mt2 * t * p1y + 3 * mt * t2 * p2y + t2 * t * p3y;
 
             // Smooth 3D cloth arc in Y-Z plane: z(0)=0 and z(1)=0 so bottom collar width ALWAYS matches D-ring 1:1
-            const foldY = slack > 0.5 ? slack * 0.52 * Math.sin(Math.PI * t) : 0;
-            const z = slack > 0.5 ? slack * 0.55 * Math.sin(Math.PI * t) : 0;
+            const foldY = slack > 0.5 ? slack * 0.34 * Math.sin(Math.PI * t) : 0;
+            const z = slack > 0.5 ? slack * 0.42 * Math.sin(Math.PI * t) : 0;
             const by = baseY + foldY;
 
             // Width normal comes from monotonic base curve, smoothly welded to exact claspAng at bottom (t -> 1)
@@ -4254,6 +5296,7 @@ template = r"""<!DOCTYPE html>
         }
 
         render() {
+          if (this.focused) return;
           const radToDeg = 180 / Math.PI;
           const claspDeg = -this.claspAng * radToDeg;
           const cardDeg = -this.cardAng * radToDeg;
@@ -4406,7 +5449,7 @@ template = r"""<!DOCTYPE html>
         const ratio = subCount / Math.max(1, total);
 
         if (animate) {
-          animateGaugeTo(ratio, subCount, total);
+          setTimeout(() => animateGaugeTo(ratio, subCount, total), 220);
         } else {
           lastGaugeRatio = ratio;
           document.getElementById('req-gauge-count').innerHTML = `${subCount} <span>of</span> ${total}`;
@@ -4428,7 +5471,7 @@ template = r"""<!DOCTYPE html>
         state.requirements.forEach((req, idx) => {
           const btn = document.createElement('button');
           btn.type = 'button';
-          btn.className = `checklist-row ${req.id === justSubmittedId ? 'is-just-submitted' : ''}`;
+          btn.className = `checklist-row ${req.id === justSubmittedId ? 'is-just-submitted is-just-uploaded' : ''}`;
           btn.innerHTML = `
             <span class="checklist-row__icon" aria-hidden="true">${REQ_ICONS[idx % REQ_ICONS.length]}</span>
             <span class="checklist-row__name">${req.name}</span>
@@ -4462,7 +5505,7 @@ template = r"""<!DOCTYPE html>
       renderRequirements(false, null);
 
       /* ==========================================================
-         COUNCIL DUES (0 receipts at start, demo GCash number flow)
+         COUNCIL DUES (Items 11, 12, 13 & Micro-animations J, K)
          ========================================================== */
       function computePendingDues() {
         const monthDue = state.duesMonths.filter((m) => m.status === 'due');
@@ -4474,82 +5517,129 @@ template = r"""<!DOCTYPE html>
         return { total, headline, monthDue, extraDue };
       }
 
-      function openGcashDemoModal(singleMonth) {
+      const INSTAPAY_QR_PLACEHOLDER = `<svg viewBox="0 0 120 120" fill="#0a2351" aria-label="InstaPay QR Placeholder">
+        <rect width="120" height="120" rx="6" fill="#ffffff"/>
+        <rect x="10" y="10" width="28" height="28" rx="4" fill="none" stroke="#0a2351" stroke-width="5"/>
+        <rect x="18" y="18" width="12" height="12" rx="2" fill="#0d5bd9"/>
+        <rect x="82" y="10" width="28" height="28" rx="4" fill="none" stroke="#0a2351" stroke-width="5"/>
+        <rect x="90" y="18" width="12" height="12" rx="2" fill="#0d5bd9"/>
+        <rect x="10" y="82" width="28" height="28" rx="4" fill="none" stroke="#0a2351" stroke-width="5"/>
+        <rect x="18" y="90" width="12" height="12" rx="2" fill="#0d5bd9"/>
+        <rect x="48" y="14" width="8" height="8" rx="1.5" fill="#9fb2cf"/>
+        <rect x="62" y="14" width="10" height="8" rx="1.5" fill="#0a2351"/>
+        <rect x="48" y="30" width="18" height="7" rx="1.5" fill="#c5d4ea"/>
+        <rect x="16" y="50" width="18" height="8" rx="1.5" fill="#0a2351"/>
+        <rect x="44" y="48" width="32" height="24" rx="5" fill="#e8f1ff" stroke="#0d5bd9" stroke-width="2"/>
+        <text x="60" y="63" text-anchor="middle" font-size="8.5" font-weight="800" fill="#0b51c9" font-family="Plus Jakarta Sans, sans-serif">QR Ph</text>
+        <rect x="86" y="50" width="18" height="8" rx="1.5" fill="#9fb2cf"/>
+        <rect x="84" y="66" width="22" height="8" rx="1.5" fill="#0a2351"/>
+        <rect x="48" y="84" width="14" height="8" rx="1.5" fill="#0a2351"/>
+        <rect x="68" y="84" width="10" height="18" rx="1.5" fill="#9fb2cf"/>
+        <rect x="86" y="84" width="20" height="10" rx="1.5" fill="#0a2351"/>
+        <rect x="48" y="100" width="22" height="8" rx="1.5" fill="#c5d4ea"/>
+        <rect x="86" y="100" width="14" height="8" rx="1.5" fill="#0d5bd9"/>
+      </svg>`;
+
+      function formatRealDateShort(d) {
+        return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+      }
+
+      function openGcashCheckout(singleMonth) {
         const info = singleMonth
           ? { total: singleMonth.amount, headline: singleMonth.full }
           : computePendingDues();
         if (info.total <= 0) {
-          openOkConfirm('No Balance Due', 'All current Council Dues are already paid.', 'PAID');
+          openOkConfirm('No Balance Due', 'All Council Dues are already paid.', '');
           return;
         }
-        const digits = String(Math.round(info.total)).padStart(3, '0').split('');
-        openPopup('GCash Demo Checkout', 'DEMO', `
-          <div style="display:flex;align-items:center;justify-content:space-between;gap:0.5rem;">
-            <div>
-              <div style="font-size:0.65rem;font-weight:700;color:var(--ink-muted);text-transform:uppercase;">Amount Due (PHP)</div>
-              <div class="bento-digits" style="margin-block-start:0.2rem;">
-                ${digits.map((d) => `<span class="bento-digit">${d}</span>`).join('')}
-                <span style="font-size:0.8rem;font-weight:800;margin-inline-start:0.2rem;">.00 PHP</span>
-              </div>
-            </div>
-            <img src="%%IMG_GCASH%%" alt="GCash" style="block-size:1.3rem;inline-size:auto;" />
+        openPopup('GCash Checkout', '', `
+          <div class="gcash-instapay-box">
+            <span class="gcash-instapay-badge">InstaPay QR</span>
+            <div class="gcash-instapay-qr">${INSTAPAY_QR_PLACEHOLDER}</div>
+            <div style="font-size:0.66rem;color:var(--ink-muted);font-weight:600;">${info.headline}</div>
+            <span class="gcash-instapay-amt">${PESO}${Math.round(info.total)}</span>
           </div>
-          <div class="bento-dark-strip">
-            <span class="bento-dark-strip__orb">G</span>
-            <div class="bento-dark-strip__body">
-              <div class="bento-dark-strip__title">Demo only — no real payment</div>
-              <div class="bento-dark-strip__sub">${info.headline} · Generates a demo receipt below</div>
-            </div>
-            <span class="bento-dark-strip__tag">DEMO</span>
-          </div>
-          <form id="gcash-demo-form" style="display:flex;flex-direction:column;gap:0.5rem;">
+          <form id="gcash-pay-form" style="display:flex;flex-direction:column;gap:0.52rem;">
             <label class="bento-field-label" for="gcash-mobile-input">GCash Mobile Number</label>
             <input class="bento-input" id="gcash-mobile-input" type="tel" placeholder="09XX XXX XXXX" value="" required />
-            <div id="gcash-err" style="display:none;font-size:0.68rem;color:#c93d2b;font-weight:700;">Please enter at least 10 digits (demo number).</div>
-            <button type="submit" class="bento-action-btn bento-action-btn--blue">Submit Demo Payment (${PESO}${info.total.toFixed(2)})</button>
+            <div id="gcash-err" style="display:none;font-size:0.68rem;color:#c93d2b;font-weight:700;">Please enter at least 10 digits.</div>
+            <button type="submit" class="bento-action-btn bento-action-btn--blue btn-morph-circle" id="gcash-submit-btn">Pay ${PESO}${Math.round(info.total)}</button>
           </form>
         `, (root) => {
-          root.querySelector('#gcash-demo-form').addEventListener('submit', (e) => {
+          root.querySelector('#gcash-pay-form').addEventListener('submit', (e) => {
             e.preventDefault();
             const rawNum = (root.querySelector('#gcash-mobile-input').value || '').trim();
-            const digitCount = rawNum.replace(/\D/g, '').length;
-            if (digitCount < 10) {
+            if (rawNum.replace(/\D/g, '').length < 10) {
               root.querySelector('#gcash-err').style.display = 'block';
               return;
             }
+            const submitBtn = root.querySelector('#gcash-submit-btn');
+            submitBtn.disabled = true;
+            // Micro-animation J: button shrinks into circle & draws animated checkmark (400ms)
+            submitBtn.classList.add('is-checking');
+            submitBtn.innerHTML = `<svg class="check-draw-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path class="check-draw-path" d="M5 13l4 4L19 7"/></svg>`;
+
             const ref = '#0' + Math.floor(25000 + Math.random() * 7000);
-            if (singleMonth) {
-              singleMonth.status = 'paid';
-              singleMonth.date = 'Dec 30, 2026';
-              singleMonth.ref = ref;
-              const nextUp = state.duesMonths.find((x) => x.status === 'upcoming');
-              if (nextUp && !state.duesMonths.some((x) => x.status === 'due')) nextUp.status = 'due';
-            } else {
-              state.duesMonths.forEach((m) => {
-                if (m.status === 'due') { m.status = 'paid'; m.date = 'Dec 30, 2026'; m.ref = ref; }
+            const todayStr = formatRealDateShort(new Date());
+
+            setTimeout(() => {
+              // Item 13: check mark animation, amount, reference number and Done (no repeated title, no "demo")
+              vpopupTitle.textContent = 'Payment Complete';
+              vpopupBody.innerHTML = `
+                <div class="pay-success-fade">
+                  <div style="inline-size:3.1rem;block-size:3.1rem;border-radius:50%;background:#16a34a;color:#fff;display:inline-flex;align-items:center;justify-content:center;">
+                    <svg class="check-draw-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path class="check-draw-path" d="M5 13l4 4L19 7"/></svg>
+                  </div>
+                  <div style="font-size:1.55rem;font-weight:800;color:var(--ink-navy);margin-block-start:0.15rem;">${PESO}${info.total.toFixed(2)}</div>
+                  <div style="font-size:0.74rem;font-weight:700;color:var(--ink-muted);">Reference No. ${ref}</div>
+                  <button type="button" class="bento-action-btn bento-action-btn--blue" id="pay-done-btn" style="inline-size:100%;margin-block-start:0.5rem;">Done</button>
+                </div>
+              `;
+              vpopupBody.querySelector('#pay-done-btn').addEventListener('click', () => {
+                // Micro-animation K: sheet slides down, month fills, line draws left-to-right, Feb turns all green
+                closePopup();
+                setTimeout(() => {
+                  let newlyPaidIdx = -1;
+                  if (singleMonth) {
+                    singleMonth.status = 'paid';
+                    singleMonth.date = todayStr;
+                    singleMonth.ref = ref;
+                    newlyPaidIdx = state.duesMonths.indexOf(singleMonth);
+                    const nextUp = state.duesMonths.find((x) => x.status === 'upcoming');
+                    if (nextUp && !state.duesMonths.some((x) => x.status === 'due')) nextUp.status = 'due';
+                  } else {
+                    state.duesMonths.forEach((m, idx) => {
+                      if (m.status === 'due') { m.status = 'paid'; m.date = todayStr; m.ref = ref; newlyPaidIdx = idx; }
+                    });
+                    const nextUp = state.duesMonths.find((x) => x.status === 'upcoming');
+                    if (nextUp && !state.duesMonths.some((x) => x.status === 'due')) nextUp.status = 'due';
+                    state.extraDuesItems.forEach((x) => { x.paid = true; });
+                  }
+                  state.receipts.unshift({
+                    date: todayStr,
+                    ref,
+                    amount: info.total,
+                    label: info.headline,
+                    channel: `GCash · ${rawNum}`
+                  });
+                  renderDues(newlyPaidIdx);
+                }, 260);
               });
-              state.extraDuesItems.forEach((x) => { x.paid = true; });
-            }
-            state.receipts.unshift({
-              date: 'Dec 30, 2026',
-              ref,
-              amount: info.total,
-              label: info.headline,
-              channel: `GCash Demo · ${rawNum}`
-            });
-            renderDues();
-            openOkConfirm('Demo Payment Recorded', `Receipt <strong>${ref}</strong> for <strong>${PESO}${info.total.toFixed(2)}</strong> (${rawNum}) has been added.<br/>Demo only — no real payment was made.`, 'PAID');
+            }, 460);
           });
-        });
+        }, { sheet: true });
       }
 
-      function renderDues() {
+      function renderDues(animateIdx) {
         const info = computePendingDues();
         document.getElementById('dues-active-month').textContent = info.headline;
         document.getElementById('dues-total-amount').textContent = `${PESO}${info.total.toFixed(2)}`;
 
         const stepper = document.getElementById('dues-stepper');
+        const allPaid = state.duesMonths.every((m) => m.status === 'paid');
+        stepper.classList.toggle('is-all-paid', allPaid);
         stepper.innerHTML = '';
+
         state.duesMonths.forEach((m, idx) => {
           const btn = document.createElement('button');
           btn.type = 'button';
@@ -4562,24 +5652,32 @@ template = r"""<!DOCTYPE html>
           `;
           btn.addEventListener('click', () => {
             if (m.status === 'paid') {
-              openOkConfirm(`${m.full} Council Due`, `Status: Paid<br/>Amount: ${PESO}${m.amount.toFixed(2)} (${m.ref || 'Verified'})`, 'PAID');
+              openOkConfirm(`${m.full} Council Due`, `Status: Paid<br/>Amount: ${PESO}${m.amount.toFixed(2)} (${m.ref || 'Verified'})`, '');
             } else {
-              openGcashDemoModal(m);
+              openGcashCheckout(m);
             }
           });
           stepper.appendChild(btn);
           if (idx < state.duesMonths.length - 1) {
             const seg = document.createElement('span');
-            seg.className = `dues-step__seg ${m.status === 'paid' ? 'is-paid' : ''}`;
+            const isPaidSeg = m.status === 'paid';
+            seg.className = `dues-step__seg ${isPaidSeg && animateIdx !== idx ? 'is-paid' : ''}`;
             seg.setAttribute('aria-hidden', 'true');
+            const fill = document.createElement('span');
+            fill.className = 'dues-step__seg-fill';
+            if (allPaid) fill.style.transitionDelay = `${idx * 70}ms`;
+            seg.appendChild(fill);
             stepper.appendChild(seg);
+            if (isPaidSeg && animateIdx === idx) {
+              requestAnimationFrame(() => requestAnimationFrame(() => seg.classList.add('is-paid')));
+            }
           }
         });
 
         const rList = document.getElementById('dues-receipts-list');
         rList.innerHTML = '';
         if (state.receipts.length === 0) {
-          rList.innerHTML = '<div class="receipt-empty">No receipts yet.<br/>Tap <strong>Pay with GCash</strong> and enter a demo number to generate one.</div>';
+          rList.innerHTML = '<div class="receipt-empty">No receipts yet.<br/>Tap <strong>Pay with GCash</strong> to record a payment.</div>';
           return;
         }
         state.receipts.slice(0, 6).forEach((r) => {
@@ -4600,72 +5698,207 @@ template = r"""<!DOCTYPE html>
             <svg class="receipt-row__chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"/></svg>
           `;
           row.addEventListener('click', () => {
-            openOkConfirm('Official Demo Receipt', `${r.label}<br/><strong>${PESO}${r.amount.toFixed(2)}</strong> · ${r.channel}<br/>Ref: ${r.ref} · ${r.date}`, 'PAID');
+            openOkConfirm('Payment Receipt', `${r.label}<br/><strong>${PESO}${r.amount.toFixed(2)}</strong> · ${r.channel}<br/>Ref: ${r.ref} · ${r.date}`, '');
           });
           rList.appendChild(row);
         });
       }
 
-      document.getElementById('open-gcash-popup').addEventListener('click', () => openGcashDemoModal(null));
-      renderDues();
+      document.getElementById('open-gcash-popup').addEventListener('click', () => openGcashCheckout(null));
+      renderDues(-1);
 
       /* ==========================================================
-         HOME CALENDAR & SEARCH
+         HOME: REAL DATE (2), INLINE CALENDAR (3 & E), SEARCH (5)
          ========================================================== */
-      document.querySelectorAll('.week-day').forEach((dayBtn) => {
-        dayBtn.addEventListener('click', () => {
-          document.querySelectorAll('.week-day').forEach((b) => b.classList.remove('is-today'));
-          dayBtn.classList.add('is-today');
-          const dayKey = dayBtn.getAttribute('data-day');
-          const items = state.daySchedules[dayKey] || ['No scheduled classes'];
-          openPopup(dayKey, 'SCHEDULE', `
-            <div style="display:flex;flex-direction:column;gap:0.45rem;">
-              ${items.map((it, i) => `
-                <div class="bento-tile ${i % 2 === 0 ? 'bento-tile--sky' : 'bento-tile--lavender'}" style="cursor:default;padding:0.65rem 0.78rem;">
-                  <div class="bento-tile__title">${it}</div>
-                </div>
-              `).join('')}
-            </div>
-            <button type="button" class="bento-action-btn bento-action-btn--blue" id="day-ok-btn">OK</button>
-          `, (root) => root.querySelector('#day-ok-btn').addEventListener('click', closePopup));
-        });
+      const todayReal = new Date();
+      const homeDateEl = document.getElementById('home-real-date');
+      if (homeDateEl) {
+        homeDateEl.textContent = todayReal.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
+      }
+      document.querySelectorAll('.js-real-date-short').forEach((el) => {
+        el.textContent = formatRealDateShort(todayReal);
       });
 
+      function getScheduleForDate(dateObj) {
+        const dow = dateObj.getDay(); // 0=Sun..6=Sat
+        const classes = CLASS_SCHEDULE.filter((c) => c.days.includes(dow));
+        if (classes.length) return classes.map((c) => `${c.time} · ${c.subject} (${c.room})`);
+        if (dow === 0) return ['Rest Day · Module Review'];
+        return ['No scheduled classes'];
+      }
+
+      const calShell = document.getElementById('home-cal-shell');
+      const weekStripEl = document.getElementById('home-week-strip');
+      const inlineCalPanel = document.getElementById('inline-cal-panel');
+      const inlineCalMonth = document.getElementById('inline-cal-month');
+      const inlineCalGrid = document.getElementById('inline-cal-grid');
+      const inlineCalSched = document.getElementById('inline-cal-sched');
+      const calActivePill = document.getElementById('cal-active-pill');
+      let selectedCalDate = new Date(todayReal.getFullYear(), todayReal.getMonth(), todayReal.getDate());
+
+      // Wrap inline-cal-panel children in .inline-cal-inner for smooth CSS grid-template-rows stretch
+      if (inlineCalPanel && !inlineCalPanel.querySelector('.inline-cal-inner')) {
+        const inner = document.createElement('div');
+        inner.className = 'inline-cal-inner';
+        while (inlineCalPanel.firstChild) inner.appendChild(inlineCalPanel.firstChild);
+        inlineCalPanel.appendChild(inner);
+      }
+
+      function sameDay(a, b) {
+        return a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate();
+      }
+
+      function renderWeekStrip() {
+        if (!weekStripEl) return;
+        weekStripEl.innerHTML = '';
+        const dow = todayReal.getDay();
+        const mondayOffset = dow === 0 ? -6 : 1 - dow;
+        const dows = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
+        for (let i = 0; i < 7; i++) {
+          const d = new Date(todayReal.getFullYear(), todayReal.getMonth(), todayReal.getDate() + mondayOffset + i);
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = `week-day ${sameDay(d, selectedCalDate) ? 'is-today' : ''}`;
+          btn.innerHTML = `<span class="week-day__dow">${dows[i]}</span><span class="week-day__num">${d.getDate()}</span>`;
+          btn.addEventListener('click', () => {
+            selectedCalDate = d;
+            renderWeekStrip();
+            openInlineCalendar(d);
+          });
+          weekStripEl.appendChild(btn);
+        }
+      }
+
+      function moveCalPillToCell(cellBtn) {
+        if (!calActivePill || !cellBtn) return;
+        const wrapRect = document.getElementById('inline-cal-grid-wrap').getBoundingClientRect();
+        const cellRect = cellBtn.getBoundingClientRect();
+        const x = cellRect.left - wrapRect.left + (cellRect.width - 32) / 2;
+        const y = cellRect.top - wrapRect.top + (cellRect.height - 32) / 2;
+        calActivePill.style.opacity = '1';
+        calActivePill.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px)`;
+      }
+
+      function renderInlineSchedule(d) {
+        const label = d.toLocaleDateString('en-US', { weekday: 'long', month: 'short', day: 'numeric' });
+        const items = getScheduleForDate(d);
+        inlineCalSched.innerHTML = `
+          <div class="inline-cal-sched__title">${label}</div>
+          ${items.map((it, idx) => `<div class="inline-cal-sched__item" style="animation-delay:${idx * 35}ms;">${it}</div>`).join('')}
+        `;
+      }
+
+      function openInlineCalendar(targetDate) {
+        const y = targetDate.getFullYear();
+        const m = targetDate.getMonth();
+        inlineCalMonth.textContent = targetDate.toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
+        inlineCalGrid.innerHTML = '';
+
+        const firstDay = new Date(y, m, 1);
+        const startOffset = firstDay.getDay() === 0 ? 6 : firstDay.getDay() - 1;
+        const daysInMonth = new Date(y, m + 1, 0).getDate();
+        let selectedCell = null;
+
+        for (let i = 0; i < startOffset; i++) {
+          const pad = document.createElement('span');
+          pad.className = 'cal-cell is-muted';
+          inlineCalGrid.appendChild(pad);
+        }
+        for (let day = 1; day <= daysInMonth; day++) {
+          const d = new Date(y, m, day);
+          const cell = document.createElement('button');
+          cell.type = 'button';
+          cell.className = 'cal-cell';
+          if (sameDay(d, todayReal)) cell.classList.add('is-today-ring');
+          if (sameDay(d, targetDate)) { cell.classList.add('is-selected'); selectedCell = cell; }
+          cell.textContent = String(day);
+          cell.addEventListener('click', () => {
+            selectedCalDate = d;
+            renderWeekStrip();
+            inlineCalGrid.querySelectorAll('.cal-cell').forEach((c) => c.classList.remove('is-selected'));
+            cell.classList.add('is-selected');
+            moveCalPillToCell(cell);
+            renderInlineSchedule(d);
+          });
+          inlineCalGrid.appendChild(cell);
+        }
+
+        calShell.classList.add('is-expanded');
+        inlineCalPanel.setAttribute('aria-hidden', 'false');
+        renderInlineSchedule(targetDate);
+        setTimeout(() => { if (selectedCell) moveCalPillToCell(selectedCell); }, 60);
+      }
+
+      document.getElementById('inline-cal-close').addEventListener('click', () => {
+        calShell.classList.remove('is-expanded');
+        inlineCalPanel.setAttribute('aria-hidden', 'true');
+      });
+
+      renderWeekStrip();
+
+      /* Item 5: Working Search with "No results" */
+      const searchInput = document.getElementById('portal-search-input');
+      const searchResultsBox = document.getElementById('search-results-box');
+
+      function buildSearchIndex() {
+        const items = [
+          { title: 'Grades & Schedule', sub: 'Academics', action: () => showScreen('screen-grades', true) },
+          { title: 'Student ID & QR', sub: 'ID Card', action: () => showScreen('screen-student-id', true) },
+          { title: 'Requirements', sub: 'Upload documents', action: () => showScreen('screen-requirements', true) },
+          { title: 'Council Dues', sub: 'GCash & receipts', action: () => showScreen('screen-dues', true) },
+          { title: 'Profile & Appearance', sub: 'Settings & Theme', action: () => showScreen('screen-profile', true) },
+          { title: 'Quizzes & Practice', sub: 'Academics', action: () => launchSubpanelByKey('quizzes') },
+          { title: 'Attendance Record', sub: 'Academics', action: () => launchSubpanelByKey('attendance') },
+          { title: 'Midterm Examinations', sub: 'Jan 18', action: () => launchSubpanelByKey('exams') }
+        ];
+        CLASS_SCHEDULE.forEach((c) => {
+          items.push({ title: c.subject, sub: `${c.group} · ${c.time} · ${c.room}`, action: () => showScreen('screen-grades', true) });
+        });
+        state.requirements.forEach((r) => {
+          items.push({ title: r.name, sub: r.submitted ? 'Submitted' : 'Missing', action: () => showScreen('screen-requirements', true) });
+        });
+        return items;
+      }
+
+      function runPortalSearch(rawQuery) {
+        const q = (rawQuery || '').trim().toLowerCase();
+        if (!q) {
+          searchResultsBox.classList.remove('is-open');
+          searchResultsBox.innerHTML = '';
+          return;
+        }
+        const matches = buildSearchIndex().filter((it) =>
+          it.title.toLowerCase().includes(q) || it.sub.toLowerCase().includes(q)
+        ).slice(0, 6);
+
+        searchResultsBox.innerHTML = '';
+        if (matches.length === 0) {
+          searchResultsBox.innerHTML = '<div class="search-no-results">No results</div>';
+        } else {
+          matches.forEach((m) => {
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'search-result-item';
+            btn.innerHTML = `<span>${m.title}</span><small>${m.sub}</small>`;
+            btn.addEventListener('click', () => {
+              searchResultsBox.classList.remove('is-open');
+              searchInput.value = '';
+              m.action();
+            });
+            searchResultsBox.appendChild(btn);
+          });
+        }
+        searchResultsBox.classList.add('is-open');
+      }
+
+      searchInput.addEventListener('input', () => runPortalSearch(searchInput.value));
       document.getElementById('portal-search-form').addEventListener('submit', (e) => {
         e.preventDefault();
-        const q = (document.getElementById('portal-search-input').value || '').trim().toLowerCase();
-        openPopup(q ? `Search: "${q}"` : 'Quick Portal Jump', 'FIND', `
-          <div class="bento-grid">
-            <button type="button" class="bento-tile bento-tile--sky" data-jump="screen-grades">
-              <span class="bento-tile__icon">90</span>
-              <div class="bento-tile__title">Grades &amp; Schedule</div>
-              <div class="bento-tile__sub">Progress bars &amp; classes</div>
-            </button>
-            <button type="button" class="bento-tile bento-tile--lime" data-jump="screen-dues">
-              <span class="bento-tile__icon">${PESO}</span>
-              <div class="bento-tile__title">Council Dues</div>
-              <div class="bento-tile__sub">GCash demo &amp; receipts</div>
-            </button>
-            <button type="button" class="bento-tile bento-tile--peach" data-jump="screen-requirements">
-              <span class="bento-tile__icon">Req</span>
-              <div class="bento-tile__title">Requirements</div>
-              <div class="bento-tile__sub">Upload documents</div>
-            </button>
-            <button type="button" class="bento-tile bento-tile--lavender" data-jump="screen-student-id">
-              <span class="bento-tile__icon">ID</span>
-              <div class="bento-tile__title">Student ID</div>
-              <div class="bento-tile__sub">Lanyard &amp; gate QR</div>
-            </button>
-          </div>
-        `, (root) => {
-          root.querySelectorAll('[data-jump]').forEach((b) => {
-            b.addEventListener('click', () => { closePopup(); showScreen(b.getAttribute('data-jump')); });
-          });
-        });
+        runPortalSearch(searchInput.value);
       });
 
       /* ==========================================================
-         PROFILE: CHANGE PHOTO, SHORT RECTANGLE INPUTS, DEDICATED SETTINGS
+         PROFILE: INLINE EDIT CONFIRM (14, 15, H, I) & PHOTO FLY-IN (16, N)
          ========================================================== */
       function syncProfileDOM() {
         document.querySelectorAll('.js-student-first').forEach((el) => { el.textContent = state.student.first; });
@@ -4677,11 +5910,12 @@ template = r"""<!DOCTYPE html>
         document.querySelectorAll('.user-greet__avatar, .profile-hero-card__avatar').forEach((img) => { img.src = state.student.avatar; });
       }
 
+      // Item 16: Person silhouette clipped cleanly inside circle (never spills out)
       const PRESET_AVATARS = [
         { label: 'Default', src: ORIGINAL_AVATAR_SRC },
-        { label: 'Blue', src: 'data:image/svg+xml;base64,' + btoa('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><rect width="100" height="100" fill="#0c58d3"/><circle cx="50" cy="39" r="18" fill="#dbeafe"/><path d="M18 92c2-20 16-30 32-30s30 10 32 30" fill="#dbeafe"/></svg>') },
-        { label: 'Gold', src: 'data:image/svg+xml;base64,' + btoa('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><rect width="100" height="100" fill="#e6a800"/><circle cx="50" cy="39" r="18" fill="#fff8dc"/><path d="M18 92c2-20 16-30 32-30s30 10 32 30" fill="#fff8dc"/></svg>') },
-        { label: 'Navy', src: 'data:image/svg+xml;base64,' + btoa('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><rect width="100" height="100" fill="#0a1f44"/><circle cx="50" cy="39" r="18" fill="#c8f94b"/><path d="M18 92c2-20 16-30 32-30s30 10 32 30" fill="#c8f94b"/></svg>') }
+        { label: 'Blue', src: 'data:image/svg+xml;base64,' + btoa('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><defs><clipPath id="c"><circle cx="50" cy="50" r="49"/></clipPath></defs><g clip-path="url(#c)"><circle cx="50" cy="50" r="50" fill="#0c58d3"/><circle cx="50" cy="39" r="15" fill="#dbeafe"/><path d="M24 88c2-16 12-24 26-24s24 8 26 24" fill="#dbeafe"/></g></svg>') },
+        { label: 'Gold', src: 'data:image/svg+xml;base64,' + btoa('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><defs><clipPath id="c"><circle cx="50" cy="50" r="49"/></clipPath></defs><g clip-path="url(#c)"><circle cx="50" cy="50" r="50" fill="#e6a800"/><circle cx="50" cy="39" r="15" fill="#fff8dc"/><path d="M24 88c2-16 12-24 26-24s24 8 26 24" fill="#fff8dc"/></g></svg>') },
+        { label: 'Navy', src: 'data:image/svg+xml;base64,' + btoa('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><defs><clipPath id="c"><circle cx="50" cy="50" r="49"/></clipPath></defs><g clip-path="url(#c)"><circle cx="50" cy="50" r="50" fill="#0a1f44"/><circle cx="50" cy="39" r="15" fill="#c8f94b"/><path d="M24 88c2-16 12-24 26-24s24 8 26 24" fill="#c8f94b"/></g></svg>') }
       ];
 
       const photoInput = document.getElementById('profile-photo-input');
@@ -4692,14 +5926,45 @@ template = r"""<!DOCTYPE html>
         reader.onload = () => {
           state.student.avatar = String(reader.result);
           syncProfileDOM();
-          openOkConfirm('Photo Updated', 'Your new profile photo is now shown across all screens.', 'OK');
         };
         reader.readAsDataURL(file);
         e.target.value = '';
       });
 
+      function flyAvatarToProfile(sourceImg, newSrc) {
+        const targetImg = document.querySelector('#screen-profile .profile-hero-card__avatar');
+        const reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        if (!sourceImg || !targetImg || reduced) {
+          state.student.avatar = newSrc;
+          syncProfileDOM();
+          closePopup();
+          return;
+        }
+        const sRect = sourceImg.getBoundingClientRect();
+        const tRect = targetImg.getBoundingClientRect();
+        const clone = document.createElement('img');
+        clone.src = newSrc;
+        clone.className = 'flying-avatar-clone';
+        clone.style.left = `${sRect.left}px`;
+        clone.style.top = `${sRect.top}px`;
+        clone.style.width = `${sRect.width}px`;
+        clone.style.height = `${sRect.height}px`;
+        document.body.appendChild(clone);
+        closePopup();
+        requestAnimationFrame(() => {
+          clone.style.transform = `translate(${(tRect.left - sRect.left).toFixed(1)}px, ${(tRect.top - sRect.top).toFixed(1)}px)`;
+          clone.style.width = `${tRect.width}px`;
+          clone.style.height = `${tRect.height}px`;
+        });
+        setTimeout(() => {
+          state.student.avatar = newSrc;
+          syncProfileDOM();
+          clone.remove();
+        }, 410);
+      }
+
       function openChangePhotoModal() {
-        openPopup('Change Profile Photo', 'PHOTO', `
+        openPopup('Change Photo', '', `
           <div class="avatar-swatch-grid">
             ${PRESET_AVATARS.map((p, i) => `
               <button type="button" class="avatar-swatch" data-preset="${i}">
@@ -4717,73 +5982,124 @@ template = r"""<!DOCTYPE html>
           root.querySelectorAll('[data-preset]').forEach((b) => {
             b.addEventListener('click', () => {
               const p = PRESET_AVATARS[Number(b.getAttribute('data-preset'))];
-              state.student.avatar = p.src;
-              syncProfileDOM();
-              openOkConfirm('Photo Updated', `Profile avatar switched to <strong>${p.label}</strong>.`, 'OK');
+              flyAvatarToProfile(b.querySelector('img'), p.src);
             });
           });
-        });
+        }, { sheet: true });
       }
 
       document.querySelectorAll('.js-change-photo').forEach((el) => el.addEventListener('click', openChangePhotoModal));
 
-      document.getElementById('edit-profile-btn').addEventListener('click', () => {
-        openPopup('Edit Student Profile', 'PROFILE', `
-          <form id="edit-profile-form" style="display:flex;flex-direction:column;gap:0.5rem;">
-            <label class="bento-field-label" for="ep-full">Full Name</label>
-            <input class="bento-input" id="ep-full" name="full" value="${state.student.full}" placeholder="Full Name" />
-            <label class="bento-field-label" for="ep-email">Email</label>
-            <input class="bento-input" id="ep-email" name="email" value="${state.student.email}" placeholder="Email" />
-            <label class="bento-field-label" for="ep-phone">Phone</label>
-            <input class="bento-input" id="ep-phone" name="phone" value="${state.student.phone}" placeholder="Phone" />
-            <label class="bento-field-label" for="ep-address">Address</label>
-            <input class="bento-input" id="ep-address" name="address" value="${state.student.address}" placeholder="Address" />
-            <label class="bento-field-label" for="ep-guardian">Guardian</label>
-            <input class="bento-input" id="ep-guardian" name="guardian" value="${state.student.guardian}" placeholder="Guardian" />
-            <div style="display:flex;gap:0.45rem;margin-block-start:0.2rem;">
-              <button type="button" class="bento-action-btn" id="ep-change-photo-btn" style="flex:1;">Change photo</button>
-              <button type="submit" class="bento-action-btn bento-action-btn--lime" style="flex:1;">Save</button>
-            </div>
-          </form>
-        `, (root) => {
-          root.querySelector('#ep-change-photo-btn').addEventListener('click', openChangePhotoModal);
-          root.querySelector('#edit-profile-form').addEventListener('submit', (e) => {
-            e.preventDefault();
-            const fd = new FormData(e.target);
-            state.student.full = (fd.get('full') || state.student.full).trim();
-            state.student.first = state.student.full.split(' ')[0] || 'Juan';
-            state.student.email = (fd.get('email') || state.student.email).trim();
-            state.student.phone = (fd.get('phone') || state.student.phone).trim();
-            state.student.address = (fd.get('address') || state.student.address).trim();
-            state.student.guardian = (fd.get('guardian') || state.student.guardian).trim();
-            syncProfileDOM();
-            openOkConfirm('Profile Saved', 'Your student profile details have been updated.', 'OK');
+      /* Items 14 & 15 + Micro-animations H & I: Inline Confirm -> Inline Field -> Save Circle Check */
+      const infoCard = document.getElementById('profile-student-info-card');
+      function clearInlineDrawers() {
+        if (!infoCard) return;
+        infoCard.querySelectorAll('.inline-row-drawer').forEach((d) => d.remove());
+      }
+
+      function morphSaveAndFinish(saveBtn, onDone) {
+        saveBtn.disabled = true;
+        saveBtn.classList.add('btn-morph-circle', 'is-checking');
+        saveBtn.innerHTML = `<svg class="check-draw-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path class="check-draw-path" d="M5 13l4 4L19 7"/></svg>`;
+        setTimeout(onDone, 360);
+      }
+
+      function openInlineRowEdit(row) {
+        const field = row.getAttribute('data-field');
+        const label = row.getAttribute('data-label');
+        const drawer = document.createElement('div');
+        drawer.className = 'inline-row-drawer';
+        drawer.innerHTML = `
+          <label class="bento-field-label" style="margin:0;">${label}</label>
+          <input class="bento-input" type="text" value="${state.student[field] || ''}" />
+          <div class="inline-row-drawer__actions">
+            <button type="button" class="inline-mini-btn inline-mini-btn--primary js-inline-save">Save</button>
+            <button type="button" class="inline-mini-btn inline-mini-btn--ghost js-inline-cancel">Cancel</button>
+          </div>
+        `;
+        row.insertAdjacentElement('afterend', drawer);
+        const inp = drawer.querySelector('input');
+        inp.focus();
+        drawer.querySelector('.js-inline-cancel').addEventListener('click', () => {
+          drawer.classList.add('is-shrinking');
+          setTimeout(() => drawer.remove(), 170);
+        });
+        drawer.querySelector('.js-inline-save').addEventListener('click', (e) => {
+          const val = (inp.value || '').trim();
+          if (val) { state.student[field] = val; syncProfileDOM(); }
+          morphSaveAndFinish(e.currentTarget, () => {
+            drawer.classList.add('is-shrinking');
+            setTimeout(() => drawer.remove(), 170);
           });
         });
-      });
+      }
+
+      function openInlineAllRowsEdit() {
+        clearInlineDrawers();
+        const drawer = document.createElement('div');
+        drawer.className = 'inline-row-drawer';
+        drawer.innerHTML = `
+          <label class="bento-field-label" style="margin:0;">Email</label>
+          <input class="bento-input" data-f="email" value="${state.student.email}" />
+          <label class="bento-field-label" style="margin:0;">Phone</label>
+          <input class="bento-input" data-f="phone" value="${state.student.phone}" />
+          <label class="bento-field-label" style="margin:0;">Address</label>
+          <input class="bento-input" data-f="address" value="${state.student.address}" />
+          <label class="bento-field-label" style="margin:0;">Guardian</label>
+          <input class="bento-input" data-f="guardian" value="${state.student.guardian}" />
+          <div class="inline-row-drawer__actions">
+            <button type="button" class="inline-mini-btn inline-mini-btn--primary js-all-save">Save</button>
+            <button type="button" class="inline-mini-btn inline-mini-btn--ghost js-all-cancel">Cancel</button>
+          </div>
+        `;
+        infoCard.appendChild(drawer);
+        drawer.querySelector('.js-all-cancel').addEventListener('click', () => {
+          drawer.classList.add('is-shrinking');
+          setTimeout(() => drawer.remove(), 170);
+        });
+        drawer.querySelector('.js-all-save').addEventListener('click', (e) => {
+          drawer.querySelectorAll('input[data-f]').forEach((inp) => {
+            const v = (inp.value || '').trim();
+            if (v) state.student[inp.getAttribute('data-f')] = v;
+          });
+          syncProfileDOM();
+          morphSaveAndFinish(e.currentTarget, () => {
+            drawer.classList.add('is-shrinking');
+            setTimeout(() => drawer.remove(), 170);
+          });
+        });
+      }
+
+      function askInlineEditConfirm(anchorEl, onYes) {
+        clearInlineDrawers();
+        const drawer = document.createElement('div');
+        drawer.className = 'inline-row-drawer';
+        drawer.innerHTML = `
+          <div class="inline-row-drawer__q">Are you sure you want to edit?</div>
+          <div class="inline-row-drawer__actions">
+            <button type="button" class="inline-mini-btn inline-mini-btn--primary js-confirm-yes">Yes</button>
+            <button type="button" class="inline-mini-btn inline-mini-btn--ghost js-confirm-no">Cancel</button>
+          </div>
+        `;
+        if (anchorEl) anchorEl.insertAdjacentElement('afterend', drawer);
+        else infoCard.prepend(drawer);
+
+        drawer.querySelector('.js-confirm-no').addEventListener('click', () => {
+          drawer.classList.add('is-shrinking');
+          setTimeout(() => drawer.remove(), 170);
+        });
+        drawer.querySelector('.js-confirm-yes').addEventListener('click', () => {
+          drawer.classList.add('is-shrinking');
+          setTimeout(() => { drawer.remove(); onYes(); }, 165);
+        });
+      }
 
       document.querySelectorAll('.js-edit-info').forEach((row) => {
-        row.addEventListener('click', () => {
-          const field = row.getAttribute('data-field');
-          const label = row.getAttribute('data-label');
-          openPopup(`Update ${label}`, 'INFO', `
-            <form id="single-field-form" style="display:flex;flex-direction:column;gap:0.55rem;">
-              <label class="bento-field-label" for="sf-val">${label}</label>
-              <input class="bento-input" id="sf-val" name="val" value="${state.student[field] || ''}" />
-              <button type="submit" class="bento-action-btn bento-action-btn--blue">Save ${label}</button>
-            </form>
-          `, (root) => {
-            root.querySelector('#single-field-form').addEventListener('submit', (e) => {
-              e.preventDefault();
-              const v = new FormData(e.target).get('val');
-              if (v && String(v).trim()) {
-                state.student[field] = String(v).trim();
-                syncProfileDOM();
-              }
-              openOkConfirm(`${label} Updated`, `Saved new ${label.toLowerCase()}: <strong>${state.student[field]}</strong>`, 'OK');
-            });
-          });
-        });
+        row.addEventListener('click', () => askInlineEditConfirm(row, () => openInlineRowEdit(row)));
+      });
+
+      document.getElementById('edit-profile-btn').addEventListener('click', () => {
+        askInlineEditConfirm(null, openInlineAllRowsEdit);
       });
 
       /* Sign-In & admin1234 Teacher Simulation */
@@ -5098,29 +6414,57 @@ template = r"""<!DOCTYPE html>
           });
         } else if (key === 'settings-appearance') {
           openSubpanel('Appearance', 'THEME', '', (container) => {
+            const isDark = document.body.classList.contains('theme-dark');
             container.innerHTML = `
-              <div class="bento-form-card">
-                <strong style="font-size:0.84rem;">Color Accent</strong>
-                <div class="bento-grid">
-                  ${['ACLC Blue', 'Campus Navy', 'Royal Sky', 'Gold Crest'].map((t) => `<button type="button" class="bento-tile ${t === state.prefs.accentMode ? 'bento-tile--lime' : 'bento-tile--sky'}" data-accent="${t}" style="padding:0.62rem;"><div class="bento-tile__title">${t}</div></button>`).join('')}
+              <div class="theme-toggle-card">
+                <div>
+                  <strong style="font-size:0.86rem;display:block;color:var(--ink-navy);">Theme</strong>
+                  <span id="theme-mode-label" style="font-size:0.72rem;color:var(--ink-muted);">${isDark ? 'Dark mode' : 'Light mode'}</span>
                 </div>
+                <button type="button" class="theme-sunmoon-btn ${isDark ? 'is-dark' : ''}" id="theme-sunmoon-switch" aria-label="Toggle light and dark theme" aria-pressed="${isDark ? 'true' : 'false'}">
+                  <span class="theme-sunmoon-btn__thumb" aria-hidden="true"></span>
+                  <svg class="theme-icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+                    <circle cx="12" cy="12" r="4.2"/>
+                    <path d="M12 2.5v2.2M12 19.3v2.2M4.9 4.9l1.6 1.6M17.5 17.5l1.6 1.6M2.5 12h2.2M19.3 12h2.2M4.9 19.1l1.6-1.6M17.5 6.5l1.6-1.6"/>
+                  </svg>
+                  <svg class="theme-icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M21 12.8A8.5 8.5 0 1 1 11.2 3a6.8 6.8 0 0 0 9.8 9.8Z"/>
+                  </svg>
+                </button>
               </div>
-              <div class="bento-form-card">
-                <strong style="font-size:0.84rem;">Layout Density</strong>
-                <div class="toggle-row"><span>Compact Card Spacing</span><button type="button" class="pill-switch ${state.prefs.compactCards ? 'is-on' : ''}" id="compact-toggle"></button></div>
-              </div>
-              <button type="button" class="bento-action-btn" id="reset-appearance-btn">Reset to Default</button>
             `;
-            container.querySelectorAll('[data-accent]').forEach((b) => b.addEventListener('click', () => {
-              state.prefs.accentMode = b.getAttribute('data-accent');
-              openOkConfirm('Accent Selected', `Selected theme accent: <strong>${state.prefs.accentMode}</strong>.`, 'OK');
-            }));
-            container.querySelector('#compact-toggle').addEventListener('click', (e) => {
-              state.prefs.compactCards = !state.prefs.compactCards; e.currentTarget.classList.toggle('is-on', state.prefs.compactCards);
-            });
-            container.querySelector('#reset-appearance-btn').addEventListener('click', () => {
-              state.prefs.accentMode = 'ACLC Blue'; state.prefs.compactCards = false;
-              openOkConfirm('Appearance Reset', 'Display preferences restored to default ACLC styling.', 'OK');
+            const sw = container.querySelector('#theme-sunmoon-switch');
+            const lbl = container.querySelector('#theme-mode-label');
+            const revealLayer = document.getElementById('theme-reveal-layer');
+            sw.addEventListener('click', () => {
+              const nextDark = !document.body.classList.contains('theme-dark');
+              sw.classList.toggle('is-dark', nextDark);
+              sw.setAttribute('aria-pressed', nextDark ? 'true' : 'false');
+              lbl.textContent = nextDark ? 'Dark mode' : 'Light mode';
+
+              const reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+              if (!revealLayer || reduced) {
+                document.body.classList.toggle('theme-dark', nextDark);
+                return;
+              }
+              const r = sw.getBoundingClientRect();
+              const cx = r.left + r.width / 2;
+              const cy = r.top + r.height / 2;
+              const maxR = Math.hypot(Math.max(cx, window.innerWidth - cx), Math.max(cy, window.innerHeight - cy));
+
+              revealLayer.style.transition = 'none';
+              revealLayer.style.background = nextDark ? 'rgba(9, 15, 28, 0.92)' : 'rgba(244, 247, 252, 0.92)';
+              revealLayer.style.opacity = '1';
+              revealLayer.style.clipPath = `circle(18px at ${cx}px ${cy}px)`;
+              void revealLayer.offsetWidth;
+
+              revealLayer.style.transition = 'clip-path 500ms cubic-bezier(0.4, 0, 0.2, 1), opacity 220ms cubic-bezier(0.4, 0, 0.2, 1)';
+              revealLayer.style.clipPath = `circle(${maxR}px at ${cx}px ${cy}px)`;
+
+              setTimeout(() => {
+                document.body.classList.toggle('theme-dark', nextDark);
+                revealLayer.style.opacity = '0';
+              }, 260);
             });
           });
         } else if (key === 'settings-privacy') {
@@ -5181,12 +6525,7 @@ replacements = {
     "%%BELL_BTN%%": bell_btn,
     "%%GAUGE_SVG%%": gauge_svg,
     "%%QR_SVG%%": qr_svg,
-    "%%NAV_HOME%%": bottom_nav("home"),
-    "%%NAV_ACADEMICS%%": bottom_nav("academics"),
-    "%%NAV_STUDENT_ID%%": bottom_nav("student-id"),
-    "%%NAV_REQUIREMENTS%%": bottom_nav("requirements"),
-    "%%NAV_DUES%%": bottom_nav("dues"),
-    "%%NAV_PROFILE%%": bottom_nav("profile"),
+    "%%SHARED_BOTTOM_NAV%%": bottom_nav("home"),
     "%%IMG_LOGIN_HERO%%": b64["images"]["login_hero_hi"],
     "%%IMG_AVATAR%%": b64["images"]["student_avatar"],
     "%%IMG_MIDTERM%%": b64["images"]["midterm_full"],
