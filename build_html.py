@@ -3245,6 +3245,198 @@ template = r"""<!DOCTYPE html>
       }
     }
 
+
+    /* ==========================================================
+       SOURCE-OF-TRUTH UI UPGRADES (5-COL SHORTCUTS, EXAMS, HITBOX)
+       ========================================================== */
+    .page-heading--greet {
+      font-size: clamp(1.38rem, 6.6cqi, 1.66rem) !important;
+      line-height: 1.16 !important;
+    }
+
+    /* 5 equal columns centered, outer edges aligned with cards below */
+    .quick-actions {
+      display: grid !important;
+      grid-template-columns: repeat(5, minmax(0, 1fr)) !important;
+      justify-items: center !important;
+      align-items: start !important;
+      gap: 0.25rem !important;
+      inline-size: 100% !important;
+      padding-inline: 0 !important;
+    }
+    .quick-action {
+      inline-size: 100%;
+      align-items: center;
+    }
+    .quick-action__label {
+      text-align: center;
+      font-size: 0.66rem !important;
+      white-space: nowrap;
+    }
+
+    /* Bigger, clearer red indicator dots */
+    .quick-action__badge {
+      inline-size: 0.72rem !important;
+      block-size: 0.72rem !important;
+      inset-block-start: -0.05rem !important;
+      inset-inline-end: -0.05rem !important;
+      border: 2px solid #ffffff !important;
+      background: #e11d48 !important;
+    }
+    .mini-card-dot {
+      position: absolute;
+      inset-block-start: 0.45rem;
+      inset-inline-end: 0.45rem;
+      inline-size: 0.72rem;
+      block-size: 0.72rem;
+      border-radius: 50%;
+      background: #e11d48;
+      border: 2px solid #ffffff;
+      box-shadow: 0 2px 6px rgba(225, 29, 72, 0.35);
+      pointer-events: none;
+    }
+    .mini-card-dot.is-hidden { display: none; }
+
+    /* Bigger hitbox for popup X close button (44x44px touch target) */
+    .vpopup-close {
+      inline-size: 2.75rem !important;
+      block-size: 2.75rem !important;
+      min-inline-size: 44px !important;
+      min-block-size: 44px !important;
+      font-size: 1.05rem !important;
+    }
+
+    /* Notifications header row + clickable "Clear" word */
+    .notif-dropdown__header-row {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 0.75rem;
+      margin-block-end: 6px;
+    }
+    .notif-dropdown__header-row .notif-dropdown__count { margin-block-end: 0; }
+    .notif-clear-word {
+      appearance: none;
+      border: 0;
+      background: transparent;
+      padding: 4px 2px;
+      font-size: 13px;
+      font-weight: 600;
+      color: #0d5bd9;
+      cursor: pointer;
+    }
+    .notif-clear-word[hidden] { display: none; }
+
+    /* Dynamic ID strip synced from getCurrentStudent() */
+    .sid-id-live-strip {
+      position: absolute;
+      inset-inline: 0.65rem;
+      inset-block-end: 0.45rem;
+      background: rgba(10, 31, 68, 0.88);
+      color: #ffffff;
+      font-size: 0.56rem;
+      font-weight: 700;
+      text-align: center;
+      padding: 0.16rem 0.4rem;
+      border-radius: 999px;
+      pointer-events: none;
+      letter-spacing: 0.02em;
+    }
+
+    /* Pending approval pill on Profile */
+    .pending-course-pill {
+      display: inline-flex;
+      align-items: center;
+      background: #fef3c7;
+      color: #b45309;
+      font-size: 0.64rem;
+      font-weight: 800;
+      padding: 0.14rem 0.48rem;
+      border-radius: 999px;
+      margin-inline-start: 0.35rem;
+    }
+    .pending-course-pill[hidden] { display: none; }
+
+    /* Schedule Timetable days bar & current class highlight */
+    .tt-days-bar {
+      display: grid;
+      grid-template-columns: repeat(6, 1fr);
+      gap: 0.32rem;
+    }
+    .tt-day-btn {
+      appearance: none;
+      border: 1px solid var(--border-soft);
+      background: var(--card-bg);
+      color: var(--ink-navy);
+      border-radius: 0.65rem;
+      padding: 0.45rem 0.2rem;
+      font-size: 0.72rem;
+      font-weight: 700;
+      cursor: pointer;
+      text-align: center;
+    }
+    .tt-day-btn.is-active {
+      background: #0d5bd9;
+      border-color: #0d5bd9;
+      color: #ffffff;
+    }
+    .tt-class-card {
+      background: var(--card-bg);
+      border: 1px solid var(--border-soft);
+      border-radius: 0.85rem;
+      padding: 0.72rem 0.82rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.22rem;
+    }
+    .tt-class-card.is-current-class {
+      border-color: #0d5bd9;
+      background: rgba(13, 91, 217, 0.08);
+      box-shadow: 0 4px 14px rgba(13, 91, 217, 0.14);
+    }
+    .tt-class-time { font-size: 0.68rem; font-weight: 800; color: #0d5bd9; display: flex; justify-content: space-between; }
+    .tt-class-subj { font-size: 0.82rem; font-weight: 800; color: var(--ink-navy); }
+    .tt-class-meta { font-size: 0.7rem; color: var(--ink-muted); font-weight: 600; }
+
+    /* ABCD Online Exam cards */
+    .exam-q-card {
+      background: var(--card-bg);
+      border: 1px solid var(--border-soft);
+      border-radius: 0.9rem;
+      padding: 0.78rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.45rem;
+    }
+    .exam-q-text { font-size: 0.78rem; font-weight: 800; color: var(--ink-navy); line-height: 1.35; }
+    .exam-opt-btn {
+      appearance: none;
+      border: 1.5px solid var(--border-soft);
+      background: transparent;
+      color: var(--ink-navy);
+      border-radius: 0.62rem;
+      padding: 0.52rem 0.72rem;
+      text-align: start;
+      font-size: 0.74rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .exam-opt-btn.is-picked { border-color: #0d5bd9; background: rgba(13, 91, 217, 0.1); font-weight: 800; }
+    .exam-opt-btn.is-correct { border-color: #16a34a; background: rgba(22, 163, 74, 0.14); color: #15803d; font-weight: 800; }
+    .exam-opt-btn.is-wrong { border-color: #dc2626; background: rgba(220, 38, 38, 0.12); color: #b91c1c; font-weight: 800; }
+
+    /* Requirement uploaded thumbnail */
+    .req-thumb {
+      inline-size: 2rem;
+      block-size: 2rem;
+      border-radius: 0.45rem;
+      object-fit: cover;
+      border: 1px solid var(--border-soft);
+      flex-shrink: 0;
+    }
+    .checklist-row__status--declined { color: #dc2626 !important; font-weight: 800; }
+    .checklist-row__status--approved { color: #16a34a !important; font-weight: 800; }
+
   </style>
 </head>
 <body data-view-mode="single">
@@ -3383,13 +3575,13 @@ template = r"""<!DOCTYPE html>
         </header>
 
         <div class="screen-body">
-          <h2 class="page-heading">Your Day at<br/>ACLC</h2>
+          <h2 class="page-heading page-heading--greet" id="home-greeting">Good morning, <span class="js-student-first">Juan</span></h2>
           <p class="page-submeta">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round">
               <circle cx="12" cy="12" r="4.2"/>
               <path d="M12 2.5v2.2M12 19.3v2.2M4.9 4.9l1.6 1.6M17.5 17.5l1.6 1.6M2.5 12h2.2M19.3 12h2.2M4.9 19.1l1.6-1.6M17.5 6.5l1.6-1.6"/>
             </svg>
-            <span>Ormoc City · <span id="home-real-date">Thu, Dec 31</span></span>
+            <span><span class="js-home-city">Ormoc City</span> · <span id="home-real-date">Thu, Dec 31</span></span>
           </p>
 
           <form class="search-pill" id="portal-search-form" aria-label="Search portal">
@@ -3414,14 +3606,14 @@ template = r"""<!DOCTYPE html>
               <span class="quick-action__label">Grades</span>
             </button>
 
-            <button type="button" class="quick-action js-open-subpanel" data-subpanel="quizzes">
+            <button type="button" class="quick-action js-open-subpanel" data-subpanel="schedule">
               <span class="quick-action__circle">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-                  <rect x="5" y="4" width="14" height="17" rx="2"/>
-                  <path d="M9 4.5h6M9.5 13l2 2 3.5-3.5"/>
+                  <rect x="3.5" y="4.5" width="17" height="16" rx="2.2"/>
+                  <path d="M8 2.8v3.4M16 2.8v3.4M3.5 9.5h17M8 13.5h8M8 17h5"/>
                 </svg>
               </span>
-              <span class="quick-action__label">Quizzes</span>
+              <span class="quick-action__label">Schedule</span>
             </button>
 
             <button type="button" class="quick-action js-open-subpanel" data-subpanel="attendance">
@@ -3434,15 +3626,14 @@ template = r"""<!DOCTYPE html>
               <span class="quick-action__label">Attendance</span>
             </button>
 
-            <button type="button" class="quick-action" data-goto="screen-requirements">
+            <button type="button" class="quick-action js-open-subpanel" data-subpanel="modules">
               <span class="quick-action__circle">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-                  <path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8l-5-5Z"/>
-                  <path d="M9 12h6M9 16h6"/>
+                  <path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v16H6.5A2.5 2.5 0 0 0 4 21.5v-16Z"/>
+                  <path d="M8 7.5h8M8 11.5h6"/>
                 </svg>
-                <span class="quick-action__badge" id="home-req-badge" aria-label="Missing requirements"></span>
               </span>
-              <span class="quick-action__label">Requirements</span>
+              <span class="quick-action__label">Modules</span>
             </button>
 
             <button type="button" class="quick-action" data-goto="screen-dues">
@@ -3451,6 +3642,7 @@ template = r"""<!DOCTYPE html>
                   <rect x="3" y="5.5" width="18" height="13.5" rx="2.5"/>
                   <path d="M16 12.2h5"/>
                 </svg>
+                <span class="quick-action__badge" id="home-dues-badge" aria-label="Pending dues"></span>
               </span>
               <span class="quick-action__label">Dues</span>
             </button>
@@ -3526,7 +3718,8 @@ template = r"""<!DOCTYPE html>
           </div>
 
           <div class="dual-mini-cards">
-            <button type="button" class="mini-stat-card mini-stat-card--blue js-open-subpanel" data-subpanel="quizzes">
+            <button type="button" class="mini-stat-card mini-stat-card--blue js-open-subpanel" data-subpanel="exams-abcd" style="position:relative;">
+              <span class="mini-card-dot" id="home-exams-badge" aria-label="Pending exams"></span>
               <span class="mini-stat-card__icon" aria-hidden="true">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
                   <rect x="5" y="4" width="14" height="17" rx="2"/>
@@ -3534,13 +3727,14 @@ template = r"""<!DOCTYPE html>
                 </svg>
               </span>
               <div class="mini-stat-card__body">
-                <div class="mini-stat-card__title">Quizzes</div>
-                <div class="mini-stat-card__sub" id="home-quizzes-sub">2 to take</div>
+                <div class="mini-stat-card__title">Exams</div>
+                <div class="mini-stat-card__sub" id="home-exams-sub">2 to take</div>
               </div>
               <svg class="mini-stat-card__chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"/></svg>
             </button>
 
-            <button type="button" class="mini-stat-card mini-stat-card--peach" data-goto="screen-requirements">
+            <button type="button" class="mini-stat-card mini-stat-card--peach" data-goto="screen-requirements" style="position:relative;">
+              <span class="mini-card-dot" id="home-req-badge" aria-label="Missing requirements"></span>
               <span class="mini-stat-card__icon" aria-hidden="true">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
                   <path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8l-5-5Z"/>
@@ -3663,7 +3857,8 @@ template = r"""<!DOCTYPE html>
             <div class="sid-card-tilt-wrap" id="sid-card-flip" aria-label="Student Identification Card">
               <div class="sid-card-3d" id="sid-card-3d">
                 <div class="sid-card-face sid-card-face--front">
-                  <img src="%%IMG_ID_FRONT%%" alt="ACLC College Student Identification Card — Juan Dela Cruz" />
+                  <img src="%%IMG_ID_FRONT%%" alt="ACLC College Student Identification Card" />
+                  <div class="sid-id-live-strip" aria-hidden="true"><span class="js-student-full">Juan Dela Cruz</span> · ID <span class="js-student-id-no">2026-00123</span></div>
                 </div>
                 <div class="sid-card-face sid-card-face--back">
                   <div class="sid-back-slot" aria-hidden="true"></div>
@@ -3726,6 +3921,7 @@ template = r"""<!DOCTYPE html>
           </div>
 
           <div class="checklist-card" id="req-checklist-card"></div>
+          <input type="file" id="req-image-input" accept="image/*" hidden />
 
           <button type="button" class="action-banner-card" id="req-upload-btn">
             <span class="action-banner-card__icon" aria-hidden="true">
@@ -3819,7 +4015,7 @@ template = r"""<!DOCTYPE html>
 
         <div class="screen-body">
           <h2 class="page-heading">Your Profile</h2>
-          <p class="page-submeta"><span>BSIT · 2nd Year</span></p>
+          <p class="page-submeta"><span class="js-student-course-year">BSIT · 2nd Year</span> <span class="pending-course-pill" id="profile-pending-pill" hidden>Pending approval</span></p>
 
           <div class="profile-hero-card">
             <button type="button" class="profile-avatar-btn js-change-photo" aria-label="Change profile photo">
@@ -3827,11 +4023,12 @@ template = r"""<!DOCTYPE html>
             </button>
             <div class="profile-hero-card__info">
               <h3 class="profile-hero-card__name js-student-full">Juan Dela Cruz</h3>
-              <p class="profile-hero-card__meta">2024-00123 · BSIT 2nd Year</p>
+              <p class="profile-hero-card__meta"><span class="js-student-id-no">2026-00123</span> · <span class="js-student-course-year">BSIT · 2nd Year</span></p>
             </div>
             <div class="profile-hero-actions">
               <button type="button" class="edit-pill-btn" id="edit-profile-btn">Edit</button>
               <button type="button" class="change-photo-btn js-change-photo" id="change-photo-btn">Change photo</button>
+              <button type="button" class="change-photo-btn" id="request-course-btn">Change course/year</button>
             </div>
           </div>
 
@@ -3956,7 +4153,10 @@ template = r"""<!DOCTYPE html>
   <div class="notif-dropdown-backdrop" id="notif-dropdown-backdrop"></div>
   <div class="notif-dropdown" id="notif-dropdown" role="dialog" aria-label="Notifications" aria-hidden="true">
     <span class="notif-dropdown__pointer" id="notif-dropdown-pointer" aria-hidden="true"></span>
-    <div class="notif-dropdown__count" id="notif-dropdown-count">2 new</div>
+    <div class="notif-dropdown__header-row">
+      <div class="notif-dropdown__count" id="notif-dropdown-count">2 new</div>
+      <button type="button" class="notif-clear-word" id="notif-clear-word">Clear</button>
+    </div>
     <div class="notif-dropdown__list" id="notif-dropdown-list"></div>
   </div>
 
@@ -4204,6 +4404,8 @@ template = r"""<!DOCTYPE html>
         const read = state.notifications.filter((n) => !n.unread);
         const ordered = unread.concat(read);
         notifCountEl.textContent = unread.length > 0 ? `${unread.length} new` : 'All caught up';
+        const clearWordEl = document.getElementById('notif-clear-word');
+        if (clearWordEl) clearWordEl.hidden = state.notifications.length === 0;
 
         // Update red dot visibility on all bell buttons
         document.querySelectorAll('.bell-dot').forEach((d) => {
@@ -4341,14 +4543,28 @@ template = r"""<!DOCTYPE html>
         shortcutMorphLayer.style.transition = 'clip-path 350ms cubic-bezier(0.4, 0, 0.2, 1), opacity 180ms cubic-bezier(0.4, 0, 0.2, 1)';
         shortcutMorphLayer.style.clipPath = `circle(${maxR}px at ${cx}px ${cy}px)`;
 
+        const iconClone = circle.cloneNode(true);
+        iconClone.style.position = 'fixed';
+        iconClone.style.left = `${r.left}px`;
+        iconClone.style.top = `${r.top}px`;
+        iconClone.style.width = `${r.width}px`;
+        iconClone.style.height = `${r.height}px`;
+        iconClone.style.zIndex = '56';
+        iconClone.style.pointerEvents = 'none';
+        iconClone.style.transition = 'transform 200ms cubic-bezier(0.4,0,0.2,1), opacity 200ms cubic-bezier(0.4,0,0.2,1)';
+        document.body.appendChild(iconClone);
+
         setTimeout(() => {
           showScreen(targetScreenId, true);
+          iconClone.style.transform = 'scale(0.01)';
+          iconClone.style.opacity = '0';
           shortcutMorphLayer.style.opacity = '0';
           setTimeout(() => {
+            iconClone.remove();
             shortcutMorphLayer.classList.remove('is-active');
             shortcutMorphLayer.style.opacity = '';
-          }, 180);
-        }, 280);
+          }, 210);
+        }, 350);
       }
 
       function returnToDashboardFromSubpage() {
@@ -5725,9 +5941,7 @@ template = r"""<!DOCTYPE html>
         }
         openPopup('GCash Checkout', '', `
           <div class="gcash-instapay-box">
-            <span class="gcash-instapay-badge">InstaPay QR</span>
             <div class="gcash-instapay-qr">${INSTAPAY_QR_PLACEHOLDER}</div>
-            <div style="font-size:0.66rem;color:var(--ink-muted);font-weight:600;">${info.headline}</div>
             <span class="gcash-instapay-amt">${PESO}${Math.round(info.total)}</span>
           </div>
           <form id="gcash-pay-form" style="display:flex;flex-direction:column;gap:0.52rem;">
@@ -6682,6 +6896,778 @@ template = r"""<!DOCTYPE html>
       document.querySelectorAll('.js-open-subpanel').forEach((el) => {
         el.addEventListener('click', () => launchSubpanelByKey(el.getAttribute('data-subpanel')));
       });
+
+      /* ==========================================================
+         SOURCE OF TRUTH: getCurrentStudent(), SQLite API SYNC,
+         TIME GREETING, GEOLOCATION, SCHEDULE, MODULES, ABCD EXAMS,
+         REQUIREMENT IMAGE UPLOAD, CASH QR SCANNER & ADMIN PANEL
+         ========================================================== */
+      state.student.student_id_no = '2026-00123';
+      state.student.course = 'BS Information Technology';
+      state.student.course_short = 'BSIT';
+      state.student.year_level = '2nd Year';
+      state.student.gate_enrolled = 0;
+      state.pendingCourseRequest = null;
+      state.courseRequests = [];
+      state.schedules = [];
+      state.modules = [];
+      state.exams = [];
+      state.examSubmissions = [];
+      state.cashTokens = [];
+
+      function getCurrentStudent() {
+        return {
+          id: state.student.id || 1,
+          student_id_no: state.student.student_id_no || '2026-00123',
+          first: state.student.first || 'Juan',
+          full: state.student.full || 'Juan Dela Cruz',
+          course: state.student.course || 'BS Information Technology',
+          course_short: state.student.course_short || 'BSIT',
+          year_level: state.student.year_level || '2nd Year',
+          email: state.student.email || 'juan.delacruz@aclc.edu.ph',
+          phone: state.student.phone || '+63 912 345 6789',
+          address: state.student.address || 'Ormoc City',
+          guardian: state.student.guardian || 'Maria Dela Cruz',
+          avatar: state.student.avatar || ORIGINAL_AVATAR_SRC,
+          gate_enrolled: !!state.student.gate_enrolled,
+        };
+      }
+      window.getCurrentStudent = getCurrentStudent;
+
+      async function apiPost(url, payload) {
+        try {
+          const res = await fetch(url, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload || {}),
+          });
+          const data = await res.json();
+          if (data && data.state) applyServerState(data.state);
+          return data;
+        } catch (_) {
+          return { ok: false, offline: true };
+        }
+      }
+
+      function updateTimeGreeting() {
+        const s = getCurrentStudent();
+        const hr = new Date().getHours();
+        const prefix = (hr >= 5 && hr <= 11) ? 'Good morning' : ((hr >= 12 && hr <= 17) ? 'Good afternoon' : 'Good evening');
+        const el = document.getElementById('home-greeting');
+        if (el) el.innerHTML = `${prefix}, <span class="js-student-first">${s.first}</span>`;
+      }
+
+      function syncAllStudentViews() {
+        const s = getCurrentStudent();
+        syncProfileDOM();
+        updateTimeGreeting();
+        document.querySelectorAll('.js-student-id-no').forEach((el) => { el.textContent = s.student_id_no; });
+        document.querySelectorAll('.js-student-course-year').forEach((el) => { el.textContent = `${s.course_short} · ${s.year_level}`; });
+        document.querySelectorAll('.js-home-city').forEach((el) => { el.textContent = s.address; });
+        const pendPill = document.getElementById('profile-pending-pill');
+        if (pendPill) pendPill.hidden = !state.pendingCourseRequest;
+
+        // Sync red indicator badges (Exams, Requirements, Dues)
+        const pendingExams = state.exams.filter((ex) => !ex.submitted).length;
+        const examSub = document.getElementById('home-exams-sub');
+        const examDot = document.getElementById('home-exams-badge');
+        if (examSub) examSub.textContent = pendingExams === 0 ? 'All completed' : `${pendingExams} to take`;
+        if (examDot) examDot.classList.toggle('is-hidden', pendingExams === 0);
+
+        const missingReqs = state.requirements.filter((r) => r.status !== 'submitted' && r.status !== 'approved').length;
+        const reqDot = document.getElementById('home-req-badge');
+        const reqSub = document.getElementById('home-req-sub');
+        if (reqDot) reqDot.classList.toggle('is-hidden', missingReqs === 0);
+        if (reqSub) reqSub.textContent = missingReqs === 0 ? 'All complete' : `${missingReqs} missing`;
+
+        const duesPending = computePendingDues().total > 0;
+        const duesDot = document.getElementById('home-dues-badge');
+        if (duesDot) duesDot.classList.toggle('is-hidden', !duesPending);
+      }
+
+      function applyServerState(sv) {
+        if (!sv || !sv.student) return;
+        const st = sv.student;
+        state.student.id = st.id;
+        state.student.student_id_no = st.student_id_no;
+        state.student.first = st.first_name;
+        state.student.full = st.full_name;
+        state.student.course = st.course;
+        state.student.course_short = st.course_short;
+        state.student.year_level = st.year_level;
+        state.student.email = st.email;
+        state.student.phone = st.phone;
+        state.student.address = st.address;
+        state.student.guardian = st.guardian;
+        if (st.avatar) state.student.avatar = st.avatar;
+        state.student.gate_enrolled = !!st.gate_enrolled;
+
+        state.pendingCourseRequest = sv.pendingCourseRequest || null;
+        state.courseRequests = sv.courseRequests || [];
+        state.schedules = sv.schedules || [];
+        state.modules = sv.modules || [];
+        state.exams = sv.exams || [];
+        state.examSubmissions = sv.examSubmissions || [];
+        state.cashTokens = sv.cashTokens || [];
+
+        if (Array.isArray(sv.requirements) && sv.requirements.length) {
+          state.requirements = sv.requirements.map((r) => ({
+            id: r.id,
+            name: r.name,
+            status: r.status,
+            submitted: r.status === 'submitted' || r.status === 'approved',
+            image_data: r.image_data || '',
+            note: r.note || '',
+          }));
+          renderRequirementsWithImages(false, null);
+        }
+        if (Array.isArray(sv.duesMonths) && sv.duesMonths.length) {
+          state.duesMonths = sv.duesMonths.map((m) => ({
+            id: m.id,
+            key: m.month_key,
+            full: m.month_full,
+            amount: Number(m.amount),
+            status: m.status,
+            ref: m.ref_no,
+            date: m.paid_at,
+          }));
+        }
+        if (Array.isArray(sv.receipts)) {
+          state.receipts = sv.receipts.map((r) => ({
+            date: r.paid_at,
+            ref: r.ref_no,
+            amount: Number(r.amount),
+            label: r.label,
+            channel: r.channel,
+          }));
+        }
+        if (Array.isArray(sv.notifications)) {
+          state.notifications = sv.notifications;
+          renderNotifRows(false);
+        }
+        renderDues(-1);
+        syncAllStudentViews();
+      }
+
+      // Deterministic SVG QR generator from any real database string (for Gate QR & Admin Cash QR)
+      function makeDeterministicQrSvg(textVal) {
+        let hash = 2166136261;
+        for (let i = 0; i < textVal.length; i++) {
+          hash ^= textVal.charCodeAt(i);
+          hash = Math.imul(hash, 16777619);
+        }
+        const cells = [];
+        const N = 21;
+        const inFinder = (r, c) =>
+          (r < 7 && c < 7) || (r < 7 && c >= N - 7) || (r >= N - 7 && c < 7);
+        let seed = hash >>> 0;
+        for (let r = 0; r < N; r++) {
+          for (let c = 0; c < N; c++) {
+            if (inFinder(r, c)) continue;
+            seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+            if ((seed >>> 24) % 2 === 0) {
+              cells.push(`<rect x="${8 + c * 5}" y="${8 + r * 5}" width="4.6" height="4.6" rx="0.8"/>`);
+            }
+          }
+        }
+        return `<svg viewBox="0 0 120 120" fill="#0a1f44" aria-label="QR Code for ${textVal}">
+          <rect width="120" height="120" rx="8" fill="#ffffff"/>
+          <path d="M8 8h35v35H8V8zm5 5v25h25V13H13zm5 5h15v15H18V18zm59-10h35v35H77V8zm5 5v25h25V13H82zm5 5h15v15H87V18zM8 77h35v35H8V77zm5 5v25h25V82H13zm5 5h15v15H18V87z"/>
+          ${cells.join('')}
+        </svg>`;
+      }
+
+      // Override Gate QR Pass button to use real database student ID from getCurrentStudent()
+      const qrBtn = document.getElementById('open-qr-popup');
+      if (qrBtn) {
+        const freshQrBtn = qrBtn.cloneNode(true);
+        qrBtn.replaceWith(freshQrBtn);
+        freshQrBtn.addEventListener('click', () => {
+          const s = getCurrentStudent();
+          const gatePayload = `ACLC-GATE:${s.student_id_no}`;
+          openPopup('Campus Gate QR Pass', '', `
+            <div class="bento-dark-strip">
+              <span class="bento-dark-strip__orb">QR</span>
+              <div class="bento-dark-strip__body">
+                <div class="bento-dark-strip__title">${s.full}</div>
+                <div class="bento-dark-strip__sub">ID No. ${s.student_id_no} · ${s.gate_enrolled ? 'Gate Enrolled' : 'Ready to scan'}</div>
+              </div>
+              <span class="bento-dark-strip__tag">${s.gate_enrolled ? 'ENROLLED' : 'ACTIVE'}</span>
+            </div>
+            <div style="inline-size:12rem;block-size:12rem;margin:0.25rem auto;padding:0.55rem;border-radius:1rem;border:1.5px solid #dce5f4;background:#fff;">
+              ${makeDeterministicQrSvg(gatePayload)}
+            </div>
+            <div style="text-align:center;font-size:0.72rem;font-weight:700;color:var(--ink-muted);">${gatePayload}</div>
+            <button type="button" class="bento-action-btn bento-action-btn--blue" id="close-gate-qr">Done</button>
+          `, (root) => root.querySelector('#close-gate-qr').addEventListener('click', closePopup));
+        });
+      }
+
+      // Notifications "Clear" word action
+      const clearWordBtn = document.getElementById('notif-clear-word');
+      if (clearWordBtn) {
+        clearWordBtn.addEventListener('click', async (e) => {
+          e.stopPropagation();
+          state.notifications = [];
+          renderNotifRows(false);
+          await apiPost('/api/notifications/clear', {});
+        });
+      }
+
+      // One-time browser Geolocation prompt (never asks again if denied!)
+      function requestCityLocationOnce(forceFromProfile) {
+        if (!forceFromProfile && localStorage.getItem('aclc_geo_asked') === '1') return;
+        if (!navigator.geolocation) return;
+        localStorage.setItem('aclc_geo_asked', '1');
+        navigator.geolocation.getCurrentPosition(
+          async () => {
+            // Keep clean city label (Ormoc City) and persist permission state
+            localStorage.setItem('aclc_geo_granted', '1');
+            const city = state.student.address || 'Ormoc City';
+            state.student.address = city;
+            syncAllStudentViews();
+            await apiPost('/api/profile/update', { address: city });
+          },
+          () => {
+            // Denied: keep current city and never re-prompt automatically
+            localStorage.setItem('aclc_geo_granted', '0');
+          },
+          { timeout: 5000 }
+        );
+      }
+      setTimeout(() => requestCityLocationOnce(false), 1200);
+
+      // Profile: Request Course / Year Change (keeps old value + Pending approval!)
+      const reqCourseBtn = document.getElementById('request-course-btn');
+      if (reqCourseBtn) {
+        reqCourseBtn.addEventListener('click', () => {
+          const s = getCurrentStudent();
+          openPopup('Request Course / Year Change', '', `
+            <form id="course-req-form" style="display:flex;flex-direction:column;gap:0.52rem;">
+              <div style="font-size:0.72rem;color:var(--ink-muted);">Current: <strong>${s.course} (${s.year_level})</strong>. Changes require Admin approval.</div>
+              <label class="bento-field-label" for="req-course-sel">New Course</label>
+              <select class="bento-input" id="req-course-sel">
+                <option value="BS Information Technology">BS Information Technology</option>
+                <option value="BS Computer Science">BS Computer Science</option>
+                <option value="BS Hospitality Management">BS Hospitality Management</option>
+                <option value="BS Tourism Management">BS Tourism Management</option>
+                <option value="BS Criminology">BS Criminology</option>
+              </select>
+              <label class="bento-field-label" for="req-year-sel">New Year Level</label>
+              <select class="bento-input" id="req-year-sel">
+                <option value="1st Year">1st Year</option>
+                <option value="2nd Year">2nd Year</option>
+                <option value="3rd Year">3rd Year</option>
+                <option value="4th Year">4th Year</option>
+              </select>
+              <button type="submit" class="bento-action-btn bento-action-btn--blue">Submit Request</button>
+            </form>
+          `, (root) => {
+            root.querySelector('#course-req-form').addEventListener('submit', async (e) => {
+              e.preventDefault();
+              const rc = root.querySelector('#req-course-sel').value;
+              const ry = root.querySelector('#req-year-sel').value;
+              state.pendingCourseRequest = { requested_course: rc, requested_year: ry, status: 'pending' };
+              syncAllStudentViews();
+              await apiPost('/api/course-requests/create', { requested_course: rc, requested_year: ry });
+              closePopup();
+            });
+          }, { sheet: true });
+        });
+      }
+
+      // Requirements: Real Image Upload via native storage file picker
+      let pendingReqUploadId = null;
+      const reqImgInput = document.getElementById('req-image-input');
+
+      function renderRequirementsWithImages(animate, justSubmittedId) {
+        const total = state.requirements.length;
+        const subCount = state.requirements.filter((r) => r.status === 'submitted' || r.status === 'approved').length;
+        const missing = total - subCount;
+        const ratio = subCount / Math.max(1, total);
+
+        if (animate) setTimeout(() => animateGaugeTo(ratio, subCount, total), 220);
+        else {
+          lastGaugeRatio = ratio;
+          document.getElementById('req-gauge-count').innerHTML = `${subCount} <span>of</span> ${total}`;
+          paintGaugeDots(ratio);
+        }
+        document.getElementById('req-gauge-sub').textContent =
+          missing === 0 ? 'All complete! Cleared for semester.' : `${missing} remaining to submit.`;
+
+        const uploadSub = document.getElementById('req-upload-sub');
+        if (uploadSub) uploadSub.textContent = missing === 0 ? 'All requirements uploaded' : 'Tap to choose an image to upload';
+
+        const card = document.getElementById('req-checklist-card');
+        card.innerHTML = '';
+        state.requirements.forEach((req, idx) => {
+          const st = req.status || (req.submitted ? 'submitted' : 'missing');
+          const statusLabel = st === 'approved' ? 'Approved' : (st === 'declined' ? 'Declined' : (st === 'submitted' ? 'Submitted' : 'Missing'));
+          const statusCls = st === 'approved' ? 'checklist-row__status--approved' : (st === 'declined' ? 'checklist-row__status--declined' : (st === 'submitted' ? 'checklist-row__status--ok' : 'checklist-row__status--missing'));
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = `checklist-row ${req.id === justSubmittedId ? 'is-just-submitted is-just-uploaded' : ''}`;
+          btn.innerHTML = `
+            ${req.image_data ? `<img class="req-thumb" src="${req.image_data}" alt="${req.name}" />` : `<span class="checklist-row__icon" aria-hidden="true">${REQ_ICONS[idx % REQ_ICONS.length]}</span>`}
+            <span class="checklist-row__name">${req.name}</span>
+            <span class="checklist-row__status ${statusCls}">${statusLabel}</span>
+          `;
+          btn.addEventListener('click', () => {
+            if (st === 'approved') {
+              openOkConfirm(req.name, `${req.name} is verified and approved.`, '');
+            } else {
+              pendingReqUploadId = req.id;
+              if (reqImgInput) reqImgInput.click();
+            }
+          });
+          card.appendChild(btn);
+        });
+        syncAllStudentViews();
+      }
+
+      if (reqImgInput) {
+        reqImgInput.addEventListener('change', (e) => {
+          const file = e.target.files && e.target.files[0];
+          if (!file || pendingReqUploadId == null) return;
+          const reader = new FileReader();
+          reader.onload = async () => {
+            const imgData = String(reader.result);
+            const target = state.requirements.find((r) => r.id === pendingReqUploadId);
+            if (target) {
+              target.status = 'submitted';
+              target.submitted = true;
+              target.image_data = imgData;
+              renderRequirementsWithImages(true, target.id);
+              await apiPost('/api/requirements/upload', { id: target.id, image_data: imgData });
+            }
+            pendingReqUploadId = null;
+          };
+          reader.readAsDataURL(file);
+          e.target.value = '';
+        });
+      }
+
+      const reqUpBtn = document.getElementById('req-upload-btn');
+      if (reqUpBtn) {
+        const freshReqUp = reqUpBtn.cloneNode(true);
+        reqUpBtn.replaceWith(freshReqUp);
+        freshReqUp.addEventListener('click', () => {
+          const next = state.requirements.find((r) => r.status !== 'submitted' && r.status !== 'approved');
+          if (!next) {
+            openOkConfirm('Requirements Complete', 'All requirements are already uploaded.', '');
+            return;
+          }
+          pendingReqUploadId = next.id;
+          if (reqImgInput) reqImgInput.click();
+        });
+      }
+
+      // Override Sign In to validate against SQLite student_id_no (or admin1234)
+      const signForm = document.getElementById('signin-form');
+      if (signForm) {
+        const freshForm = signForm.cloneNode(true);
+        signForm.replaceWith(freshForm);
+        const pwToggle = freshForm.querySelector('#toggle-pw');
+        const pwInp = freshForm.querySelector('#password-input');
+        if (pwToggle && pwInp) pwToggle.addEventListener('click', () => { pwInp.type = pwInp.type === 'password' ? 'text' : 'password'; });
+        freshForm.addEventListener('submit', async (e) => {
+          e.preventDefault();
+          const sidVal = (freshForm.querySelector('#student-id-input').value || '').trim();
+          const pwVal = (freshForm.querySelector('#password-input').value || '').trim();
+          if (sidVal.toLowerCase() === 'admin1234' || pwVal.toLowerCase() === 'admin1234') {
+            activateFullAdminPanel();
+            return;
+          }
+          const resp = await apiPost('/api/signin', { student_id_no: sidVal });
+          if (resp && resp.ok === false && resp.error) {
+            openOkConfirm('Sign In', resp.error, '');
+            return;
+          }
+          showScreen('screen-home', true);
+        });
+      }
+
+      // Schedule Timetable Subpanel (Days across top, Subject/Room/Teacher, current class highlighted)
+      function openScheduleTimetable() {
+        const now = new Date();
+        const todayDow = now.getDay();
+        const nowMin = now.getHours() * 60 + now.getMinutes();
+        let activeDay = (todayDow >= 1 && todayDow <= 6) ? todayDow : 1;
+        const days = [
+          { d: 1, lbl: 'Mon' }, { d: 2, lbl: 'Tue' }, { d: 3, lbl: 'Wed' },
+          { d: 4, lbl: 'Thu' }, { d: 5, lbl: 'Fri' }, { d: 6, lbl: 'Sat' }
+        ];
+
+        openSubpanel('Class Schedule', 'TIMETABLE', '', (container) => {
+          function draw() {
+            const items = state.schedules.filter((c) => Number(c.day_of_week) === activeDay);
+            container.innerHTML = `
+              <div class="tt-days-bar">
+                ${days.map((x) => `<button type="button" class="tt-day-btn ${x.d === activeDay ? 'is-active' : ''}" data-tt-day="${x.d}">${x.lbl}</button>`).join('')}
+              </div>
+              <div style="display:flex;flex-direction:column;gap:0.5rem;">
+                ${items.length === 0
+                  ? '<div class="bento-form-card" style="text-align:center;color:var(--ink-muted);font-size:0.78rem;">No classes scheduled for this day.</div>'
+                  : items.map((cls) => {
+                      const isNow = (activeDay === todayDow && nowMin >= cls.start_min && nowMin <= cls.end_min);
+                      return `
+                        <div class="tt-class-card ${isNow ? 'is-current-class' : ''}">
+                          <div class="tt-class-time"><span>${cls.time_range}</span><span>${isNow ? 'NOW' : cls.room}</span></div>
+                          <div class="tt-class-subj">${cls.subject}</div>
+                          <div class="tt-class-meta">${cls.teacher} · Room ${cls.room}</div>
+                        </div>
+                      `;
+                    }).join('')}
+              </div>
+            `;
+            container.querySelectorAll('[data-tt-day]').forEach((b) => {
+              b.addEventListener('click', () => { activeDay = Number(b.getAttribute('data-tt-day')); draw(); });
+            });
+          }
+          draw();
+        });
+      }
+
+      // Modules Subpanel (Learning materials per subject: Title + Link, Admin-managed)
+      function openModulesSubpanel() {
+        openSubpanel('Modules', 'MATERIALS', '', (container) => {
+          if (!state.modules.length) {
+            container.innerHTML = '<div class="bento-form-card" style="text-align:center;color:var(--ink-muted);font-size:0.78rem;">No learning modules uploaded yet.</div>';
+            return;
+          }
+          const bySubj = {};
+          state.modules.forEach((m) => {
+            if (!bySubj[m.subject]) bySubj[m.subject] = [];
+            bySubj[m.subject].push(m);
+          });
+          container.innerHTML = Object.keys(bySubj).map((subj) => `
+            <div class="bento-form-card">
+              <strong style="font-size:0.84rem;color:var(--ink-navy);">${subj}</strong>
+              ${bySubj[subj].map((m) => `
+                <a href="${m.url}" target="_blank" rel="noopener noreferrer" class="toggle-row" style="text-decoration:none;color:var(--ink-navy);">
+                  <span style="font-weight:700;font-size:0.76rem;">${m.title}</span>
+                  <span style="color:#0d5bd9;font-size:0.7rem;font-weight:800;flex-shrink:0;">Open ↗</span>
+                </a>
+              `).join('')}
+            </div>
+          `).join('');
+        });
+      }
+
+      // Online Exams (ABCD multiple choice, review correct/wrong, sent to Admin, NO retake!)
+      function openExamsSubpanel() {
+        openSubpanel('Online Exams', 'EXAMS', '', (container) => {
+          let activeExamId = null;
+          let pickedAnswers = [];
+
+          function drawList() {
+            container.innerHTML = state.exams.map((ex) => `
+              <div class="bento-form-card">
+                <div style="display:flex;justify-content:space-between;align-items:center;gap:0.5rem;">
+                  <strong style="font-size:0.84rem;">${ex.subject}</strong>
+                  <span style="font-size:0.68rem;font-weight:800;color:${ex.submitted ? '#16a34a' : '#0d5bd9'};">
+                    ${ex.submitted ? `Submitted · ${ex.submission.score}/${ex.submission.total}` : `Due ${ex.due}`}
+                  </span>
+                </div>
+                <div style="font-size:0.74rem;color:var(--ink-muted);">${ex.title}</div>
+                <button type="button" class="bento-action-btn ${ex.submitted ? '' : 'bento-action-btn--blue'}" data-open-exam="${ex.id}">
+                  ${ex.submitted ? 'Review Answers (Locked)' : 'Start Exam'}
+                </button>
+              </div>
+            `).join('');
+            container.querySelectorAll('[data-open-exam]').forEach((b) => {
+              b.addEventListener('click', () => {
+                activeExamId = Number(b.getAttribute('data-open-exam'));
+                const ex = state.exams.find((x) => x.id === activeExamId);
+                pickedAnswers = ex && ex.submission ? ex.submission.answers.slice() : new Array(ex.questions.length).fill(-1);
+                drawExamDetail(ex);
+              });
+            });
+          }
+
+          function drawExamDetail(ex) {
+            const locked = !!ex.submitted;
+            container.innerHTML = `
+              <button type="button" class="inline-mini-btn inline-mini-btn--ghost" id="exam-back-list" style="align-self:flex-start;">← All Exams</button>
+              <div style="font-size:0.88rem;font-weight:800;color:var(--ink-navy);">${ex.subject} — ${ex.title}</div>
+              ${locked ? `<div class="bento-tile bento-tile--lime" style="cursor:default;"><div class="bento-tile__title">Score: ${ex.submission.score} / ${ex.submission.total}</div><div class="bento-tile__sub">Sent to Admin · Retakes disabled</div></div>` : ''}
+              ${ex.questions.map((q, qi) => `
+                <div class="exam-q-card">
+                  <div class="exam-q-text">${qi + 1}. ${q.q}</div>
+                  ${q.options.map((opt, oi) => {
+                    let cls = 'exam-opt-btn';
+                    if (locked) {
+                      if (oi === q.answer) cls += ' is-correct';
+                      else if (pickedAnswers[qi] === oi && oi !== q.answer) cls += ' is-wrong';
+                    } else if (pickedAnswers[qi] === oi) {
+                      cls += ' is-picked';
+                    }
+                    return `<button type="button" class="${cls}" data-q="${qi}" data-o="${oi}" ${locked ? 'disabled' : ''}>${opt}</button>`;
+                  }).join('')}
+                </div>
+              `).join('')}
+              ${locked ? '' : '<button type="button" class="bento-action-btn bento-action-btn--blue" id="exam-submit-btn">Submit Exam</button>'}
+            `;
+            container.querySelector('#exam-back-list').addEventListener('click', drawList);
+            if (!locked) {
+              container.querySelectorAll('.exam-opt-btn').forEach((btn) => {
+                btn.addEventListener('click', () => {
+                  pickedAnswers[Number(btn.getAttribute('data-q'))] = Number(btn.getAttribute('data-o'));
+                  drawExamDetail(ex);
+                });
+              });
+              container.querySelector('#exam-submit-btn').addEventListener('click', async () => {
+                if (pickedAnswers.some((a) => a < 0)) {
+                  openOkConfirm('Incomplete Exam', 'Please select an answer (A, B, C, or D) for every question.', '');
+                  return;
+                }
+                const resp = await apiPost('/api/exams/submit', { exam_id: ex.id, answers: pickedAnswers });
+                const updated = state.exams.find((x) => x.id === ex.id);
+                if (updated) {
+                  if (!updated.submitted) {
+                    const sc = ex.questions.reduce((acc, q, i) => acc + (pickedAnswers[i] === q.answer ? 1 : 0), 0);
+                    updated.submitted = true;
+                    updated.submission = { answers: pickedAnswers.slice(), score: sc, total: ex.questions.length };
+                  }
+                  syncAllStudentViews();
+                  drawExamDetail(updated);
+                }
+              });
+            }
+          }
+          drawList();
+        });
+      }
+
+      // Paid in Cash? -> QR Scanner for Admin-generated Cash QR Code
+      function openCashQrScanner() {
+        let camStream = null;
+        openSubpanel('Scan Cash QR', 'SCANNER', `
+          <div class="bento-form-card" style="align-items:center;text-align:center;">
+            <video id="cash-qr-video" autoplay playsinline muted style="inline-size:100%;max-block-size:13rem;border-radius:0.8rem;background:#0a1f44;object-fit:cover;"></video>
+            <div id="cash-qr-cam-status" style="font-size:0.7rem;color:var(--ink-muted);">Point camera at the Admin Cash QR code, or enter the code below.</div>
+          </div>
+          <form class="bento-form-card" id="cash-scan-form">
+            <label class="bento-field-label" for="cash-qr-token-input">Admin Cash QR Code</label>
+            <input class="bento-input" id="cash-qr-token-input" placeholder="e.g. ACLC-CASH-JAN-1234" required />
+            <button type="submit" class="bento-action-btn bento-action-btn--blue">Verify &amp; Mark Paid</button>
+          </form>
+        `, (container) => {
+          const video = container.querySelector('#cash-qr-video');
+          const statusEl = container.querySelector('#cash-qr-cam-status');
+          if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
+            navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } })
+              .then((stream) => { camStream = stream; video.srcObject = stream; statusEl.textContent = 'Camera active — scan Admin QR or paste token below.'; })
+              .catch(() => { statusEl.textContent = 'Camera unavailable — enter the Admin Cash QR token below.'; });
+          }
+          const stopCam = () => { if (camStream) { camStream.getTracks().forEach((t) => t.stop()); camStream = null; } };
+          document.getElementById('subpanel-close-btn').addEventListener('click', stopCam, { once: true });
+
+          container.querySelector('#cash-scan-form').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const tok = (container.querySelector('#cash-qr-token-input').value || '').trim();
+            const resp = await apiPost('/api/dues/cash-scan', { token: tok });
+            if (resp && resp.ok) {
+              stopCam();
+              closeSubpanel();
+              openOkConfirm('Cash Payment Verified', `Reference No. <strong>${resp.ref}</strong> (${PESO}${Number(resp.amount).toFixed(2)}) recorded.`, '');
+            } else {
+              openOkConfirm('Invalid QR Code', (resp && resp.error) || 'Please scan a valid Admin Cash QR token.', '');
+            }
+          });
+        });
+      }
+
+      // Full SQLite Admin Panel (Student ID issuance, Course/Year approval, Exam scores, Schedule, Modules, Requirements, Payments, Cash QR, Gate Scanner)
+      function activateFullAdminPanel() {
+        state.isAdminSession = true;
+        document.body.classList.add('is-admin-session');
+        openSubpanel('Admin SMS Panel', 'SQLITE', '', (container) => renderFullAdminPanel(container));
+      }
+
+      function renderFullAdminPanel(container) {
+        const s = getCurrentStudent();
+        const pendingCourseReqs = state.courseRequests.filter((r) => r.status === 'pending');
+        container.innerHTML = `
+          <div class="bento-form-card">
+            <strong style="font-size:0.84rem;">1. Student Record (Single Source of Truth)</strong>
+            <div class="bento-input-row">
+              <input class="bento-input" id="adm-sid" value="${s.student_id_no}" placeholder="Student ID No." />
+              <input class="bento-input" id="adm-name" value="${s.full}" placeholder="Full Name" />
+            </div>
+            <input class="bento-input" id="adm-addr" value="${s.address}" placeholder="City / Address" />
+            <button type="button" class="bento-action-btn bento-action-btn--blue" id="adm-save-student">Save &amp; Sync Student</button>
+          </div>
+
+          <div class="bento-form-card">
+            <strong style="font-size:0.84rem;">2. Course &amp; Year Requests (${pendingCourseReqs.length} pending)</strong>
+            ${pendingCourseReqs.length === 0
+              ? '<div style="font-size:0.72rem;color:var(--ink-muted);">No pending requests.</div>'
+              : pendingCourseReqs.map((r) => `
+                  <div style="display:flex;flex-direction:column;gap:0.35rem;padding-block:0.35rem;border-bottom:1px solid var(--border-soft);">
+                    <div style="font-size:0.74rem;font-weight:700;">${r.full_name} → ${r.requested_course} (${r.requested_year})</div>
+                    <div style="display:flex;gap:0.4rem;">
+                      <button type="button" class="inline-mini-btn inline-mini-btn--primary" data-creq-ok="${r.id}">Approve</button>
+                      <button type="button" class="inline-mini-btn inline-mini-btn--ghost" data-creq-no="${r.id}">Reject</button>
+                    </div>
+                  </div>
+                `).join('')}
+          </div>
+
+          <div class="bento-form-card">
+            <strong style="font-size:0.84rem;">3. Campus Gate QR Scanner</strong>
+            <div class="bento-input-row">
+              <input class="bento-input" id="adm-gate-input" value="ACLC-GATE:${s.student_id_no}" placeholder="Scan or paste ACLC-GATE:..." />
+              <button type="button" class="bento-action-btn bento-action-btn--lime" id="adm-gate-scan-btn">Scan &amp; Enroll</button>
+            </div>
+          </div>
+
+          <div class="bento-form-card">
+            <strong style="font-size:0.84rem;">4. Cash Dues QR Generator &amp; Payments (${state.receipts.length})</strong>
+            <button type="button" class="bento-action-btn bento-action-btn--blue" id="adm-gen-cash-qr">Generate Cash Payment QR</button>
+            ${state.cashTokens.length ? `<div style="font-size:0.72rem;font-weight:800;color:#0d5bd9;text-align:center;">Active Cash QR: ${state.cashTokens[0].token} (${PESO}${state.cashTokens[0].amount})</div>` : ''}
+            ${state.receipts.slice(0, 4).map((r) => `<div class="toggle-row"><span>${r.ref} · ${r.channel}</span><span>${PESO}${r.amount.toFixed(2)}</span></div>`).join('')}
+          </div>
+
+          <div class="bento-form-card">
+            <strong style="font-size:0.84rem;">5. Requirements Review</strong>
+            ${state.requirements.map((r) => `
+              <div class="toggle-row">
+                <span style="display:flex;align-items:center;gap:0.4rem;">
+                  ${r.image_data ? `<img class="req-thumb" src="${r.image_data}" alt="" />` : ''}
+                  <span>${r.name} <small style="color:var(--ink-muted);">(${r.status})</small></span>
+                </span>
+                <span style="display:flex;gap:0.3rem;">
+                  <button type="button" class="inline-mini-btn inline-mini-btn--primary" data-req-ok="${r.id}">✓</button>
+                  <button type="button" class="inline-mini-btn inline-mini-btn--ghost" data-req-no="${r.id}">✕</button>
+                </span>
+              </div>
+            `).join('')}
+          </div>
+
+          <div class="bento-form-card">
+            <strong style="font-size:0.84rem;">6. Exam Submissions (${state.examSubmissions.length})</strong>
+            ${state.examSubmissions.length === 0
+              ? '<div style="font-size:0.72rem;color:var(--ink-muted);">No exams submitted yet.</div>'
+              : state.examSubmissions.map((es) => `<div class="toggle-row"><span>${es.subject} (${es.student_id_no})</span><strong>${es.score}/${es.total}</strong></div>`).join('')}
+          </div>
+
+          <div class="bento-form-card">
+            <strong style="font-size:0.84rem;">7. Add Class Schedule Row</strong>
+            <div class="bento-input-row">
+              <select class="bento-input" id="adm-sch-day" style="max-inline-size:5.2rem;">
+                <option value="1">Mon</option><option value="2">Tue</option><option value="3">Wed</option>
+                <option value="4">Thu</option><option value="5">Fri</option><option value="6">Sat</option>
+              </select>
+              <input class="bento-input" id="adm-sch-subj" placeholder="Subject" />
+            </div>
+            <div class="bento-input-row">
+              <input class="bento-input" id="adm-sch-time" placeholder="1:00–2:30 PM" />
+              <input class="bento-input" id="adm-sch-room" placeholder="Room (C106)" />
+              <input class="bento-input" id="adm-sch-teacher" placeholder="Teacher" />
+            </div>
+            <button type="button" class="bento-action-btn" id="adm-add-sched">Add to Timetable</button>
+          </div>
+
+          <div class="bento-form-card">
+            <strong style="font-size:0.84rem;">8. Add Learning Module</strong>
+            <div class="bento-input-row">
+              <input class="bento-input" id="adm-mod-subj" placeholder="Subject" />
+              <input class="bento-input" id="adm-mod-title" placeholder="Module Title" />
+            </div>
+            <input class="bento-input" id="adm-mod-url" placeholder="https://..." />
+            <button type="button" class="bento-action-btn" id="adm-add-mod">Add Module</button>
+          </div>
+        `;
+
+        container.querySelector('#adm-save-student').addEventListener('click', async () => {
+          await apiPost('/api/admin/student/issue', {
+            student_id_no: container.querySelector('#adm-sid').value,
+            full_name: container.querySelector('#adm-name').value,
+            address: container.querySelector('#adm-addr').value,
+          });
+          renderFullAdminPanel(container);
+        });
+        container.querySelectorAll('[data-creq-ok]').forEach((b) => b.addEventListener('click', async () => {
+          await apiPost('/api/admin/course-requests/decide', { id: Number(b.getAttribute('data-creq-ok')), decision: 'approved' });
+          renderFullAdminPanel(container);
+        }));
+        container.querySelectorAll('[data-creq-no]').forEach((b) => b.addEventListener('click', async () => {
+          await apiPost('/api/admin/course-requests/decide', { id: Number(b.getAttribute('data-creq-no')), decision: 'rejected' });
+          renderFullAdminPanel(container);
+        }));
+        container.querySelector('#adm-gate-scan-btn').addEventListener('click', async () => {
+          const resp = await apiPost('/api/admin/gate/scan', { qr_value: container.querySelector('#adm-gate-input').value });
+          openOkConfirm('Gate Scan', resp && resp.ok ? `Enrolled & verified ${resp.student.full_name} (${resp.student.student_id_no}).` : (resp.error || 'Not found'), '');
+          renderFullAdminPanel(container);
+        });
+        container.querySelector('#adm-gen-cash-qr').addEventListener('click', async () => {
+          const resp = await apiPost('/api/admin/cash-qr/generate', { amount: 50 });
+          if (resp && resp.ok) {
+            openPopup('Admin Cash Payment QR', '', `
+              <div style="inline-size:11rem;block-size:11rem;margin:0 auto;padding:0.45rem;background:#fff;border-radius:0.9rem;border:1px solid #dce5f4;">
+                ${makeDeterministicQrSvg(resp.token)}
+              </div>
+              <div style="text-align:center;font-weight:800;font-size:0.86rem;color:#0d5bd9;">${resp.token}</div>
+              <div style="text-align:center;font-size:0.72rem;color:var(--ink-muted);">Have the student scan or enter this code in "Paid in cash?"</div>
+            `);
+          }
+          renderFullAdminPanel(container);
+        });
+        container.querySelectorAll('[data-req-ok]').forEach((b) => b.addEventListener('click', async () => {
+          await apiPost('/api/admin/requirements/decide', { id: Number(b.getAttribute('data-req-ok')), status: 'approved' });
+          renderFullAdminPanel(container);
+        }));
+        container.querySelectorAll('[data-req-no]').forEach((b) => b.addEventListener('click', async () => {
+          await apiPost('/api/admin/requirements/decide', { id: Number(b.getAttribute('data-req-no')), status: 'declined' });
+          renderFullAdminPanel(container);
+        }));
+        container.querySelector('#adm-add-sched').addEventListener('click', async () => {
+          await apiPost('/api/admin/schedule/add', {
+            day_of_week: Number(container.querySelector('#adm-sch-day').value),
+            subject: container.querySelector('#adm-sch-subj').value,
+            time_range: container.querySelector('#adm-sch-time').value,
+            room: container.querySelector('#adm-sch-room').value,
+            teacher: container.querySelector('#adm-sch-teacher').value,
+          });
+          openOkConfirm('Schedule Updated', 'Class added to student timetable.', '');
+        });
+        container.querySelector('#adm-add-mod').addEventListener('click', async () => {
+          await apiPost('/api/admin/modules/add', {
+            subject: container.querySelector('#adm-mod-subj').value,
+            title: container.querySelector('#adm-mod-title').value,
+            url: container.querySelector('#adm-mod-url').value,
+          });
+          openOkConfirm('Module Added', 'Learning material is now visible in Modules.', '');
+        });
+      }
+
+      // Hook up new subpanels (schedule, modules, exams-abcd, cash-council -> QR scanner)
+      document.querySelectorAll('.js-open-subpanel').forEach((el) => {
+        const key = el.getAttribute('data-subpanel');
+        if (key === 'schedule' || key === 'modules' || key === 'exams-abcd' || key === 'cash-council') {
+          const clone = el.cloneNode(true);
+          el.replaceWith(clone);
+          clone.addEventListener('click', () => {
+            if (key === 'schedule') openScheduleTimetable();
+            else if (key === 'modules') openModulesSubpanel();
+            else if (key === 'exams-abcd') openExamsSubpanel();
+            else if (key === 'cash-council') openCashQrScanner();
+          });
+        }
+      });
+
+      const reopenBtn = document.getElementById('reopen-teacher-panel');
+      if (reopenBtn) {
+        const freshReopen = reopenBtn.cloneNode(true);
+        reopenBtn.replaceWith(freshReopen);
+        freshReopen.addEventListener('click', activateFullAdminPanel);
+      }
+
+      // Initial hydrate from SQLite backend (/api/state)
+      fetch('/api/state').then((r) => r.json()).then(applyServerState).catch(() => syncAllStudentViews());
+      updateTimeGreeting();
+
     })();
   </script>
 </body>

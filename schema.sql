@@ -1,0 +1,147 @@
+-- ============================================================================
+-- ACLC College Ormoc — Student Portal & SMS Management System
+-- Normalized 3NF Relational Database Schema (SQLite & MySQL Workbench Ready)
+-- ============================================================================
+-- Normalization Notes (3NF):
+--   1NF: All columns are atomic; repeating groups (grades, schedules, modules,
+--        requirements, dues, receipts, notifications, exam submissions) live
+--        in dedicated child tables.
+--   2NF: Every non-key attribute depends on the full primary key.
+--   3NF: No transitive dependencies; student profile data is stored ONCE in
+--        `students` and referenced via foreign keys (`student_id`).
+-- ============================================================================
+
+PRAGMA foreign_keys = ON;
+
+CREATE TABLE IF NOT EXISTS students (
+    id              INTEGER PRIMARY KEY AUTOINCREMENT,
+    student_id_no   TEXT    NOT NULL UNIQUE,
+    first_name      TEXT    NOT NULL,
+    full_name       TEXT    NOT NULL,
+    course          TEXT    NOT NULL DEFAULT 'BS Information Technology',
+    course_short    TEXT    NOT NULL DEFAULT 'BSIT',
+    year_level      TEXT    NOT NULL DEFAULT '2nd Year',
+    email           TEXT    NOT NULL UNIQUE,
+    phone           TEXT    NOT NULL,
+    address         TEXT    NOT NULL DEFAULT 'Ormoc City',
+    guardian        TEXT    NOT NULL,
+    avatar          TEXT    NOT NULL DEFAULT '',
+    gate_enrolled   INTEGER NOT NULL DEFAULT 0 CHECK (gate_enrolled IN (0, 1)),
+    created_at      TEXT    NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE IF NOT EXISTS course_change_requests (
+    id                INTEGER PRIMARY KEY AUTOINCREMENT,
+    student_id        INTEGER NOT NULL,
+    requested_course  TEXT    NOT NULL,
+    requested_year    TEXT    NOT NULL,
+    status            TEXT    NOT NULL DEFAULT 'pending' CHECK (status IN ('pending', 'approved', 'rejected')),
+    created_at        TEXT    NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    decided_at        TEXT,
+    FOREIGN KEY (student_id) REFERENCES students(id) ON DELETE CASCADE ON UPDATE CASCADE
+);
+
+CREATE TABLE IF NOT EXISTS grades (
+    id          INTEGER PRIMARY KEY AUTOINCREMENT,
+    student_id  INTEGER NOT NULL,
+    subject     TEXT    NOT NULL,
+    score       INTEGER NOT NULL CHECK (score BETWEEN 50 AND 100),
+    tone        TEXT    NOT NULL DEFAULT 'blue' CHECK (tone IN ('blue', 'yellow', 'coral')),
+    FOREIGN KEY (student_id) REFERENCES students(id) ON DELETE CASCADE ON UPDATE CASCADE
+);
+
+CREATE TABLE IF NOT EXISTS schedules (
+    id          INTEGER PRIMARY KEY AUTOINCREMENT,
+    day_of_week INTEGER NOT NULL CHECK (day_of_week BETWEEN 0 AND 6), -- 0=Sun..6=Sat
+    day_label   TEXT    NOT NULL,
+    subject     TEXT    NOT NULL,
+    time_range  TEXT    NOT NULL,
+    start_min   INTEGER NOT NULL CHECK (start_min >= 0 AND start_min < 1440),
+    end_min     INTEGER NOT NULL CHECK (end_min > start_min AND end_min <= 1440),
+    room        TEXT    NOT NULL,
+    teacher     TEXT    NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS modules (
+    id          INTEGER PRIMARY KEY AUTOINCREMENT,
+    subject     TEXT    NOT NULL,
+    title       TEXT    NOT NULL,
+    url         TEXT    NOT NULL,
+    created_at  TEXT    NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE IF NOT EXISTS exams (
+    id             INTEGER PRIMARY KEY AUTOINCREMENT,
+    subject        TEXT    NOT NULL,
+    title          TEXT    NOT NULL,
+    due_label      TEXT    NOT NULL,
+    questions_json TEXT    NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS exam_submissions (
+    id           INTEGER PRIMARY KEY AUTOINCREMENT,
+    student_id   INTEGER NOT NULL,
+    exam_id      INTEGER NOT NULL,
+    answers_json TEXT    NOT NULL,
+    score        INTEGER NOT NULL CHECK (score >= 0),
+    total        INTEGER NOT NULL CHECK (total > 0),
+    submitted_at TEXT    NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    UNIQUE (student_id, exam_id),
+    FOREIGN KEY (student_id) REFERENCES students(id) ON DELETE CASCADE ON UPDATE CASCADE,
+    FOREIGN KEY (exam_id)    REFERENCES exams(id)    ON DELETE CASCADE ON UPDATE CASCADE
+);
+
+CREATE TABLE IF NOT EXISTS requirements (
+    id          INTEGER PRIMARY KEY AUTOINCREMENT,
+    student_id  INTEGER NOT NULL,
+    name        TEXT    NOT NULL,
+    status      TEXT    NOT NULL DEFAULT 'missing' CHECK (status IN ('missing', 'submitted', 'approved', 'declined')),
+    image_data  TEXT    NOT NULL DEFAULT '',
+    note        TEXT    NOT NULL DEFAULT '',
+    updated_at  TEXT    NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (student_id) REFERENCES students(id) ON DELETE CASCADE ON UPDATE CASCADE
+);
+
+CREATE TABLE IF NOT EXISTS dues_months (
+    id          INTEGER PRIMARY KEY AUTOINCREMENT,
+    student_id  INTEGER NOT NULL,
+    month_key   TEXT    NOT NULL,
+    month_full  TEXT    NOT NULL,
+    amount      REAL    NOT NULL CHECK (amount >= 0),
+    status      TEXT    NOT NULL DEFAULT 'upcoming' CHECK (status IN ('paid', 'due', 'upcoming')),
+    ref_no      TEXT    NOT NULL DEFAULT '',
+    paid_at     TEXT    NOT NULL DEFAULT '',
+    FOREIGN KEY (student_id) REFERENCES students(id) ON DELETE CASCADE ON UPDATE CASCADE
+);
+
+CREATE TABLE IF NOT EXISTS receipts (
+    id          INTEGER PRIMARY KEY AUTOINCREMENT,
+    student_id  INTEGER NOT NULL,
+    ref_no      TEXT    NOT NULL UNIQUE,
+    label       TEXT    NOT NULL,
+    amount      REAL    NOT NULL CHECK (amount > 0),
+    channel     TEXT    NOT NULL,
+    mobile_no   TEXT    NOT NULL DEFAULT '',
+    paid_at     TEXT    NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (student_id) REFERENCES students(id) ON DELETE CASCADE ON UPDATE CASCADE
+);
+
+CREATE TABLE IF NOT EXISTS cash_qr_tokens (
+    id          INTEGER PRIMARY KEY AUTOINCREMENT,
+    token       TEXT    NOT NULL UNIQUE,
+    month_key   TEXT    NOT NULL,
+    amount      REAL    NOT NULL CHECK (amount > 0),
+    used        INTEGER NOT NULL DEFAULT 0 CHECK (used IN (0, 1)),
+    created_at  TEXT    NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE IF NOT EXISTS notifications (
+    id          INTEGER PRIMARY KEY AUTOINCREMENT,
+    student_id  INTEGER NOT NULL,
+    time_label  TEXT    NOT NULL DEFAULT 'Just now',
+    title       TEXT    NOT NULL,
+    detail      TEXT    NOT NULL DEFAULT '',
+    unread      INTEGER NOT NULL DEFAULT 1 CHECK (unread IN (0, 1)),
+    created_at  TEXT    NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (student_id) REFERENCES students(id) ON DELETE CASCADE ON UPDATE CASCADE
+);

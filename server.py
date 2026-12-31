@@ -1,0 +1,682 @@
+#!/usr/bin/env python3
+"""ACLC Student Portal — SQLite Backend & Static Server (Zero External Dependencies)."""
+
+import datetime
+import json
+import os
+import random
+import sqlite3
+import urllib.parse
+from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
+
+BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+DB_PATH = os.path.join(BASE_DIR, "aclc_portal.db")
+SCHEMA_PATH = os.path.join(BASE_DIR, "schema.sql")
+
+
+def get_db():
+    conn = sqlite3.connect(DB_PATH)
+    conn.row_factory = sqlite3.Row
+    conn.execute("PRAGMA foreign_keys = ON")
+    return conn
+
+
+def init_db():
+    conn = get_db()
+    with open(SCHEMA_PATH, "r", encoding="utf-8") as f:
+        conn.executescript(f.read())
+
+    # Seed default student & portal data once
+    cur = conn.execute("SELECT COUNT(*) AS c FROM students")
+    if cur.fetchone()["c"] == 0:
+        conn.execute(
+            """INSERT INTO students
+               (student_id_no, first_name, full_name, course, course_short, year_level, email, phone, address, guardian, gate_enrolled)
+               VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0)""",
+            (
+                "2026-00123",
+                "Juan",
+                "Juan Dela Cruz",
+                "BS Information Technology",
+                "BSIT",
+                "2nd Year",
+                "juan.delacruz@aclc.edu.ph",
+                "+63 912 345 6789",
+                "Ormoc City",
+                "Maria Dela Cruz",
+            ),
+        )
+        sid = conn.execute("SELECT id FROM students WHERE student_id_no = ?", ("2026-00123",)).fetchone()["id"]
+
+        grades_seed = [
+            ("Data Structures", 92, "blue"),
+            ("Programming", 88, "yellow"),
+            ("Discrete Math", 90, "coral"),
+            ("Web Systems", 94, "blue"),
+            ("Database Mgmt", 89, "yellow"),
+            ("Networking 1", 91, "coral"),
+        ]
+        conn.executemany(
+            "INSERT INTO grades (student_id, subject, score, tone) VALUES (?, ?, ?, ?)",
+            [(sid, s, sc, t) for s, sc, t in grades_seed],
+        )
+
+        # Timetable (Mon=1 .. Sat=6) with Teacher, Room, Time
+        sched_seed = [
+            (1, "Mon", "Data Comm & Networking 1 LEC", "8:00–9:00 AM", 480, 540, "B404", "Engr. R. Santos"),
+            (1, "Mon", "Data Comm & Networking 1 LAB", "9:00–10:30 AM", 540, 630, "SLAB 2", "Engr. R. Santos"),
+            (1, "Mon", "Human Computer Interaction LAB", "10:30–12:00 PM", 630, 720, "SLAB 2", "Prof. M. Reyes"),
+            (1, "Mon", "Data Analysis", "1:00–2:30 PM", 780, 870, "C106", "Prof. L. Cruz"),
+            (1, "Mon", "Database Management System 1", "4:00–5:30 PM", 960, 1050, "SLAB 1", "Prof. D. Mendoza"),
+            (2, "Tue", "Data Structures & Algorithms", "9:00–10:30 AM", 540, 630, "SLAB 2", "Prof. K. Villanueva"),
+            (2, "Tue", "Calculus-Based Physics 1", "1:00–2:30 PM", 780, 870, "C106", "Engr. J. Navarro"),
+            (3, "Wed", "Human Computer Interaction LEC", "8:30–10:30 AM", 510, 630, "C106", "Prof. M. Reyes"),
+            (3, "Wed", "Data Structures LAB", "10:30–12:00 PM", 630, 720, "SLAB 2", "Prof. K. Villanueva"),
+            (3, "Wed", "Homeroom", "5:30–6:30 PM", 1050, 1110, "C106", "Prof. A. Flores"),
+            (4, "Thu", "Data Comm & Networking 1 LEC", "8:00–9:00 AM", 480, 540, "B404", "Engr. R. Santos"),
+            (4, "Thu", "Data Analysis", "1:00–2:30 PM", 780, 870, "C106", "Prof. L. Cruz"),
+            (4, "Thu", "Calculus-Based Physics 1", "2:30–4:00 PM", 870, 960, "C106", "Engr. J. Navarro"),
+            (4, "Thu", "Database Management System 1", "4:00–5:30 PM", 960, 1050, "SLAB 1", "Prof. D. Mendoza"),
+            (5, "Fri", "Web Systems & Technologies", "9:00–11:00 AM", 540, 660, "SLAB 1", "Prof. C. Bautista"),
+            (5, "Fri", "Software Engineering", "1:30–3:00 PM", 810, 900, "B402", "Prof. E. Lim"),
+            (6, "Sat", "Data Structures LAB", "10:30–12:00 PM", 630, 720, "SLAB 2", "Prof. K. Villanueva"),
+            (6, "Sat", "Individual / Dual Sports", "2:30–3:30 PM", 870, 930, "Gym", "Coach T. Ramos"),
+        ]
+        conn.executemany(
+            """INSERT INTO schedules (day_of_week, day_label, subject, time_range, start_min, end_min, room, teacher)
+               VALUES (?, ?, ?, ?, ?, ?, ?, ?)""",
+            sched_seed,
+        )
+
+        modules_seed = [
+            ("Data Structures", "Module 1: Arrays, Linked Lists & Big-O", "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Data_structures"),
+            ("Data Structures", "Module 2: Stacks, Queues & Binary Trees", "https://visualgo.net/en/bst"),
+            ("Database Management System 1", "Module 1: ERD & 3NF Normalization Guide", "https://dev.mysql.com/doc/workbench/en/"),
+            ("Data Comm & Networking 1", "Module 1: OSI Model & TCP/IP Layers", "https://www.cloudflare.com/learning/ddos/glossary/open-systems-interconnection-model-osi/"),
+            ("Human Computer Interaction", "Module 1: Usability Heuristics & Prototyping", "https://www.nngroup.com/articles/ten-usability-heuristics/"),
+        ]
+        conn.executemany(
+            "INSERT INTO modules (subject, title, url) VALUES (?, ?, ?)",
+            modules_seed,
+        )
+
+        exams_seed = [
+            (
+                "Data Structures",
+                "Midterm Online Exam — Trees & Complexity",
+                "Jan 18",
+                json.dumps([
+                    {
+                        "q": "What is the average-case time complexity of searching in a balanced Binary Search Tree?",
+                        "options": ["A. O(1)", "B. O(log n)", "C. O(n)", "D. O(n log n)"],
+                        "answer": 1,
+                    },
+                    {
+                        "q": "Which data structure follows the LIFO (Last-In, First-Out) principle?",
+                        "options": ["A. Queue", "B. Linked List", "C. Stack", "D. Hash Table"],
+                        "answer": 2,
+                    },
+                    {
+                        "q": "Which traversal of a Binary Search Tree visits nodes in sorted ascending order?",
+                        "options": ["A. Pre-order", "B. In-order", "C. Post-order", "D. Level-order"],
+                        "answer": 1,
+                    },
+                    {
+                        "q": "What is the worst-case time complexity of QuickSort when the pivot is always the smallest element?",
+                        "options": ["A. O(n)", "B. O(n log n)", "C. O(n^2)", "D. O(log n)"],
+                        "answer": 2,
+                    },
+                ]),
+            ),
+            (
+                "Database Management System 1",
+                "Prefinal Online Exam — SQL & 3NF",
+                "Jan 20",
+                json.dumps([
+                    {
+                        "q": "Which normal form eliminates transitive dependencies between non-key attributes?",
+                        "options": ["A. 1NF", "B. 2NF", "C. 3NF", "D. Unnormalized"],
+                        "answer": 2,
+                    },
+                    {
+                        "q": "Which SQL clause is used to filter grouped aggregate results?",
+                        "options": ["A. WHERE", "B. HAVING", "C. ORDER BY", "D. JOIN"],
+                        "answer": 1,
+                    },
+                    {
+                        "q": "Why should PreparedStatement / parameterized queries be used in database apps?",
+                        "options": ["A. Faster CSS rendering", "B. Prevents SQL injection", "C. Replaces primary keys", "D. Removes foreign keys"],
+                        "answer": 1,
+                    },
+                ]),
+            ),
+        ]
+        conn.executemany(
+            "INSERT INTO exams (subject, title, due_label, questions_json) VALUES (?, ?, ?, ?)",
+            exams_seed,
+        )
+
+        # Requirements to take (Permit, Receipt, Promissory Note (Signed) + standard clearance)
+        req_seed = [
+            "Permit",
+            "Receipt",
+            "Promissory Note (Signed)",
+            "2x2 ID Picture",
+            "Form 137 / TOR",
+        ]
+        conn.executemany(
+            "INSERT INTO requirements (student_id, name, status) VALUES (?, ?, 'missing')",
+            [(sid, r) for r in req_seed],
+        )
+
+        dues_seed = [
+            ("Oct", "OCTOBER 2026", 50.0, "paid", "#019412", "Oct 15, 2026"),
+            ("Nov", "NOVEMBER 2026", 50.0, "paid", "#021044", "Nov 14, 2026"),
+            ("Dec", "DECEMBER 2026", 50.0, "paid", "#022871", "Dec 12, 2026"),
+            ("Jan", "JANUARY 2027", 50.0, "due", "", ""),
+            ("Feb", "FEBRUARY 2027", 50.0, "upcoming", "", ""),
+        ]
+        conn.executemany(
+            """INSERT INTO dues_months (student_id, month_key, month_full, amount, status, ref_no, paid_at)
+               VALUES (?, ?, ?, ?, ?, ?, ?)""",
+            [(sid, k, f, a, st, r, p) for k, f, a, st, r, p in dues_seed],
+        )
+
+        notif_seed = [
+            ("2h", "Midterm permit cleared", "Exams start January 18.", 1),
+            ("1d", "January dues, ₱50.00", "GCash or cash to your officer.", 1),
+            ("2d", "Requirements needed", "Upload Permit, Receipt, and Promissory Note.", 0),
+        ]
+        conn.executemany(
+            "INSERT INTO notifications (student_id, time_label, title, detail, unread) VALUES (?, ?, ?, ?, ?)",
+            [(sid, t, ti, de, u) for t, ti, de, u in notif_seed],
+        )
+
+        conn.commit()
+    conn.close()
+
+
+def build_portal_state(conn, student_id_no=None):
+    if student_id_no:
+        row = conn.execute("SELECT * FROM students WHERE LOWER(student_id_no) = LOWER(?)", (student_id_no,)).fetchone()
+    else:
+        row = conn.execute("SELECT * FROM students ORDER BY id ASC LIMIT 1").fetchone()
+    if not row:
+        row = conn.execute("SELECT * FROM students ORDER BY id ASC LIMIT 1").fetchone()
+    sid = row["id"]
+
+    pending_req = conn.execute(
+        "SELECT * FROM course_change_requests WHERE student_id = ? AND status = 'pending' ORDER BY id DESC LIMIT 1",
+        (sid,),
+    ).fetchone()
+
+    all_course_reqs = [
+        dict(r)
+        for r in conn.execute(
+            """SELECT c.*, s.full_name, s.student_id_no, s.course AS current_course, s.year_level AS current_year
+               FROM course_change_requests c
+               JOIN students s ON s.id = c.student_id
+               ORDER BY c.id DESC"""
+        ).fetchall()
+    ]
+
+    grades = [dict(r) for r in conn.execute("SELECT * FROM grades WHERE student_id = ? ORDER BY id ASC", (sid,)).fetchall()]
+    schedules = [dict(r) for r in conn.execute("SELECT * FROM schedules ORDER BY day_of_week ASC, start_min ASC").fetchall()]
+    modules = [dict(r) for r in conn.execute("SELECT * FROM modules ORDER BY id DESC").fetchall()]
+
+    exams_raw = conn.execute("SELECT * FROM exams ORDER BY id ASC").fetchall()
+    subs_map = {
+        r["exam_id"]: dict(r)
+        for r in conn.execute("SELECT * FROM exam_submissions WHERE student_id = ?", (sid,)).fetchall()
+    }
+    exams = []
+    for ex in exams_raw:
+        sub = subs_map.get(ex["id"])
+        exams.append({
+            "id": ex["id"],
+            "subject": ex["subject"],
+            "title": ex["title"],
+            "due": ex["due_label"],
+            "questions": json.loads(ex["questions_json"]),
+            "submitted": sub is not None,
+            "submission": {
+                "answers": json.loads(sub["answers_json"]),
+                "score": sub["score"],
+                "total": sub["total"],
+                "submitted_at": sub["submitted_at"],
+            } if sub else None,
+        })
+
+    admin_exam_subs = [
+        {
+            "id": r["id"],
+            "student_id_no": r["student_id_no"],
+            "full_name": r["full_name"],
+            "subject": r["subject"],
+            "title": r["title"],
+            "score": r["score"],
+            "total": r["total"],
+            "submitted_at": r["submitted_at"],
+        }
+        for r in conn.execute(
+            """SELECT es.id, s.student_id_no, s.full_name, e.subject, e.title, es.score, es.total, es.submitted_at
+               FROM exam_submissions es
+               JOIN students s ON s.id = es.student_id
+               JOIN exams e ON e.id = es.exam_id
+               ORDER BY es.id DESC"""
+        ).fetchall()
+    ]
+
+    requirements = [
+        dict(r)
+        for r in conn.execute("SELECT * FROM requirements WHERE student_id = ? ORDER BY id ASC", (sid,)).fetchall()
+    ]
+    dues_months = [
+        dict(r)
+        for r in conn.execute("SELECT * FROM dues_months WHERE student_id = ? ORDER BY id ASC", (sid,)).fetchall()
+    ]
+    receipts = [
+        dict(r)
+        for r in conn.execute("SELECT * FROM receipts WHERE student_id = ? ORDER BY id DESC", (sid,)).fetchall()
+    ]
+    notifications = [
+        {
+            "id": r["id"],
+            "time": r["time_label"],
+            "title": r["title"],
+            "detail": r["detail"],
+            "unread": bool(r["unread"]),
+        }
+        for r in conn.execute("SELECT * FROM notifications WHERE student_id = ? ORDER BY id DESC", (sid,)).fetchall()
+    ]
+    active_cash_tokens = [
+        dict(r)
+        for r in conn.execute("SELECT * FROM cash_qr_tokens WHERE used = 0 ORDER BY id DESC LIMIT 5").fetchall()
+    ]
+
+    return {
+        "student": dict(row),
+        "pendingCourseRequest": dict(pending_req) if pending_req else None,
+        "courseRequests": all_course_reqs,
+        "grades": grades,
+        "schedules": schedules,
+        "modules": modules,
+        "exams": exams,
+        "examSubmissions": admin_exam_subs,
+        "requirements": requirements,
+        "duesMonths": dues_months,
+        "receipts": receipts,
+        "notifications": notifications,
+        "cashTokens": active_cash_tokens,
+    }
+
+
+class PortalHandler(SimpleHTTPRequestHandler):
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, directory=BASE_DIR, **kwargs)
+
+    def _send_json(self, payload, status=200):
+        body = json.dumps(payload).encode("utf-8")
+        self.send_response(status)
+        self.send_header("Content-Type", "application/json; charset=utf-8")
+        self.send_header("Content-Length", str(len(body)))
+        self.send_header("Cache-Control", "no-store")
+        self.end_headers()
+        self.wfile.write(body)
+
+    def _read_json(self):
+        length = int(self.headers.get("Content-Length", "0"))
+        if length <= 0:
+            return {}
+        raw = self.rfile.read(length)
+        return json.loads(raw.decode("utf-8"))
+
+    def do_GET(self):
+        parsed = urllib.parse.urlparse(self.path)
+        if parsed.path == "/api/state":
+            qs = urllib.parse.parse_qs(parsed.query)
+            sid_no = qs.get("student_id_no", [None])[0]
+            conn = get_db()
+            try:
+                self._send_json(build_portal_state(conn, sid_no))
+            finally:
+                conn.close()
+            return
+        super().do_GET()
+
+    def do_POST(self):
+        parsed = urllib.parse.urlparse(self.path)
+        path = parsed.path
+        data = self._read_json()
+        conn = get_db()
+        try:
+            student = conn.execute("SELECT * FROM students ORDER BY id ASC LIMIT 1").fetchone()
+            sid = student["id"]
+            today_str = datetime.datetime.now().strftime("%b %d, %Y")
+
+            if path == "/api/signin":
+                id_in = (data.get("student_id_no") or "").strip()
+                if id_in.lower() == "admin1234":
+                    self._send_json({"ok": True, "role": "admin", "state": build_portal_state(conn)})
+                    return
+                match = conn.execute("SELECT * FROM students WHERE LOWER(student_id_no) = LOWER(?)", (id_in,)).fetchone()
+                if match or not id_in:
+                    self._send_json({"ok": True, "role": "student", "state": build_portal_state(conn, match["student_id_no"] if match else None)})
+                    return
+                self._send_json({"ok": False, "error": f"Student ID '{id_in}' not found. Issued ID is {student['student_id_no']}."}, 404)
+                return
+
+            if path == "/api/profile/update":
+                fields = []
+                vals = []
+                for col in ("full_name", "first_name", "email", "phone", "address", "guardian", "avatar"):
+                    if col in data and data[col] is not None:
+                        fields.append(f"{col} = ?")
+                        vals.append(str(data[col]).strip())
+                if fields:
+                    vals.append(sid)
+                    conn.execute(f"UPDATE students SET {', '.join(fields)} WHERE id = ?", vals)
+                    conn.commit()
+                self._send_json({"ok": True, "state": build_portal_state(conn)})
+                return
+
+            if path == "/api/course-requests/create":
+                req_course = (data.get("requested_course") or "").strip()
+                req_year = (data.get("requested_year") or "").strip()
+                if not req_course or not req_year:
+                    self._send_json({"ok": False, "error": "Course and year are required."}, 400)
+                    return
+                conn.execute("UPDATE course_change_requests SET status = 'rejected' WHERE student_id = ? AND status = 'pending'", (sid,))
+                conn.execute(
+                    "INSERT INTO course_change_requests (student_id, requested_course, requested_year, status) VALUES (?, ?, ?, 'pending')",
+                    (sid, req_course, req_year),
+                )
+                conn.commit()
+                self._send_json({"ok": True, "state": build_portal_state(conn)})
+                return
+
+            if path == "/api/admin/course-requests/decide":
+                req_id = int(data.get("id", 0))
+                decision = data.get("decision", "rejected")
+                if decision not in ("approved", "rejected"):
+                    self._send_json({"ok": False, "error": "Invalid decision"}, 400)
+                    return
+                req = conn.execute("SELECT * FROM course_change_requests WHERE id = ?", (req_id,)).fetchone()
+                if req:
+                    conn.execute("BEGIN")
+                    conn.execute(
+                        "UPDATE course_change_requests SET status = ?, decided_at = CURRENT_TIMESTAMP WHERE id = ?",
+                        (decision, req_id),
+                    )
+                    if decision == "approved":
+                        c_short = "".join(w[0] for w in req["requested_course"].split() if w[0].isupper())[:5] or "BSIT"
+                        conn.execute(
+                            "UPDATE students SET course = ?, course_short = ?, year_level = ? WHERE id = ?",
+                            (req["requested_course"], c_short, req["requested_year"], req["student_id"]),
+                        )
+                        conn.execute(
+                            "INSERT INTO notifications (student_id, time_label, title, detail, unread) VALUES (?, 'Just now', ?, ?, 1)",
+                            (req["student_id"], "Course & Year Approved", f"Updated to {req['requested_course']} ({req['requested_year']})."),
+                        )
+                    else:
+                        conn.execute(
+                            "INSERT INTO notifications (student_id, time_label, title, detail, unread) VALUES (?, 'Just now', ?, ?, 1)",
+                            (req["student_id"], "Course & Year Request Declined", f"Your request for {req['requested_course']} ({req['requested_year']}) was declined."),
+                        )
+                    conn.commit()
+                self._send_json({"ok": True, "state": build_portal_state(conn)})
+                return
+
+            if path == "/api/exams/submit":
+                exam_id = int(data.get("exam_id", 0))
+                answers = data.get("answers", [])
+                ex = conn.execute("SELECT * FROM exams WHERE id = ?", (exam_id,)).fetchone()
+                if not ex:
+                    self._send_json({"ok": False, "error": "Exam not found"}, 404)
+                    return
+                existing = conn.execute(
+                    "SELECT id FROM exam_submissions WHERE student_id = ? AND exam_id = ?", (sid, exam_id)
+                ).fetchone()
+                if existing:
+                    self._send_json({"ok": False, "error": "Exam already submitted and cannot be retaken."}, 409)
+                    return
+                qs = json.loads(ex["questions_json"])
+                score = sum(1 for idx, q in enumerate(qs) if idx < len(answers) and answers[idx] == q["answer"])
+                conn.execute("BEGIN")
+                conn.execute(
+                    "INSERT INTO exam_submissions (student_id, exam_id, answers_json, score, total) VALUES (?, ?, ?, ?, ?)",
+                    (sid, exam_id, json.dumps(answers), score, len(qs)),
+                )
+                conn.execute(
+                    "INSERT INTO notifications (student_id, time_label, title, detail, unread) VALUES (?, 'Just now', ?, ?, 1)",
+                    (sid, f"{ex['subject']} Exam Submitted", f"Score: {score}/{len(qs)} sent to Admin."),
+                )
+                conn.commit()
+                self._send_json({"ok": True, "score": score, "total": len(qs), "state": build_portal_state(conn)})
+                return
+
+            if path == "/api/requirements/upload":
+                req_id = int(data.get("id", 0))
+                img_data = data.get("image_data", "")
+                conn.execute(
+                    "UPDATE requirements SET status = 'submitted', image_data = ?, note = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ? AND student_id = ?",
+                    (img_data, f"Uploaded · {today_str}", req_id, sid),
+                )
+                conn.commit()
+                self._send_json({"ok": True, "state": build_portal_state(conn)})
+                return
+
+            if path == "/api/admin/requirements/decide":
+                req_id = int(data.get("id", 0))
+                status = data.get("status", "approved")
+                if status not in ("approved", "declined", "missing", "submitted"):
+                    self._send_json({"ok": False, "error": "Invalid status"}, 400)
+                    return
+                req = conn.execute("SELECT * FROM requirements WHERE id = ?", (req_id,)).fetchone()
+                if req:
+                    conn.execute("BEGIN")
+                    conn.execute("UPDATE requirements SET status = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?", (status, req_id))
+                    if status == "declined":
+                        conn.execute(
+                            "INSERT INTO notifications (student_id, time_label, title, detail, unread) VALUES (?, 'Just now', ?, ?, 1)",
+                            (req["student_id"], "Requirement Declined", f"Your {req['name']} upload was declined. Please re-upload."),
+                        )
+                    elif status == "approved":
+                        conn.execute(
+                            "INSERT INTO notifications (student_id, time_label, title, detail, unread) VALUES (?, 'Just now', ?, ?, 1)",
+                            (req["student_id"], "Requirement Approved", f"Your {req['name']} has been verified."),
+                        )
+                    conn.commit()
+                self._send_json({"ok": True, "state": build_portal_state(conn)})
+                return
+
+            if path == "/api/dues/pay":
+                month_id = data.get("month_id")
+                mobile_no = (data.get("mobile_no") or "").strip()
+                channel = (data.get("channel") or "GCash").strip()
+                ref = f"#0{random.randint(25000, 98999)}"
+
+                conn.execute("BEGIN")
+                if month_id:
+                    m = conn.execute("SELECT * FROM dues_months WHERE id = ? AND student_id = ?", (int(month_id), sid)).fetchone()
+                    targets = [m] if m and m["status"] != "paid" else []
+                else:
+                    targets = conn.execute("SELECT * FROM dues_months WHERE student_id = ? AND status = 'due'", (sid,)).fetchall()
+                if not targets:
+                    conn.rollback()
+                    self._send_json({"ok": False, "error": "No balance due"}, 400)
+                    return
+                total_amt = sum(t["amount"] for t in targets)
+                label = ", ".join(t["month_full"] for t in targets)
+                for t in targets:
+                    conn.execute(
+                        "UPDATE dues_months SET status = 'paid', ref_no = ?, paid_at = ? WHERE id = ?",
+                        (ref, today_str, t["id"]),
+                    )
+                next_up = conn.execute(
+                    "SELECT id FROM dues_months WHERE student_id = ? AND status = 'upcoming' ORDER BY id ASC LIMIT 1", (sid,)
+                ).fetchone()
+                has_due = conn.execute(
+                    "SELECT id FROM dues_months WHERE student_id = ? AND status = 'due' LIMIT 1", (sid,)
+                ).fetchone()
+                if next_up and not has_due:
+                    conn.execute("UPDATE dues_months SET status = 'due' WHERE id = ?", (next_up["id"],))
+                conn.execute(
+                    "INSERT INTO receipts (student_id, ref_no, label, amount, channel, mobile_no, paid_at) VALUES (?, ?, ?, ?, ?, ?, ?)",
+                    (sid, ref, label, total_amt, f"{channel} · {mobile_no}" if mobile_no else channel, mobile_no, today_str),
+                )
+                conn.commit()
+                self._send_json({"ok": True, "ref": ref, "amount": total_amt, "state": build_portal_state(conn)})
+                return
+
+            if path == "/api/admin/cash-qr/generate":
+                due_m = conn.execute(
+                    "SELECT * FROM dues_months WHERE student_id = ? AND status IN ('due', 'upcoming') ORDER BY id ASC LIMIT 1", (sid,)
+                ).fetchone()
+                m_key = due_m["month_key"] if due_m else "Jan"
+                amt = float(data.get("amount") or (due_m["amount"] if due_m else 50.0))
+                token = f"ACLC-CASH-{m_key.upper()}-{random.randint(1000, 9999)}"
+                conn.execute("INSERT INTO cash_qr_tokens (token, month_key, amount, used) VALUES (?, ?, ?, 0)", (token, m_key, amt))
+                conn.commit()
+                self._send_json({"ok": True, "token": token, "amount": amt, "month_key": m_key, "state": build_portal_state(conn)})
+                return
+
+            if path == "/api/dues/cash-scan":
+                token = (data.get("token") or "").strip()
+                tok_row = conn.execute("SELECT * FROM cash_qr_tokens WHERE token = ? AND used = 0", (token,)).fetchone()
+                if not tok_row:
+                    self._send_json({"ok": False, "error": "Invalid or already used Admin Cash QR code."}, 400)
+                    return
+                ref = f"#C{random.randint(25000, 98999)}"
+                conn.execute("BEGIN")
+                conn.execute("UPDATE cash_qr_tokens SET used = 1 WHERE id = ?", (tok_row["id"],))
+                due_m = conn.execute(
+                    "SELECT * FROM dues_months WHERE student_id = ? AND status != 'paid' ORDER BY id ASC LIMIT 1", (sid,)
+                ).fetchone()
+                if due_m:
+                    conn.execute(
+                        "UPDATE dues_months SET status = 'paid', ref_no = ?, paid_at = ? WHERE id = ?",
+                        (ref, today_str, due_m["id"]),
+                    )
+                    next_up = conn.execute(
+                        "SELECT id FROM dues_months WHERE student_id = ? AND status = 'upcoming' ORDER BY id ASC LIMIT 1", (sid,)
+                    ).fetchone()
+                    if next_up:
+                        conn.execute("UPDATE dues_months SET status = 'due' WHERE id = ?", (next_up["id"],))
+                conn.execute(
+                    "INSERT INTO receipts (student_id, ref_no, label, amount, channel, mobile_no, paid_at) VALUES (?, ?, ?, ?, ?, '', ?)",
+                    (sid, ref, due_m["month_full"] if due_m else "COUNCIL DUES", tok_row["amount"], "Cash · Council QR", today_str),
+                )
+                conn.commit()
+                self._send_json({"ok": True, "ref": ref, "amount": tok_row["amount"], "state": build_portal_state(conn)})
+                return
+
+            if path == "/api/admin/gate/scan":
+                qr_val = (data.get("qr_value") or "").strip()
+                # Accept either raw student_id_no or "ACLC-GATE:<student_id_no>"
+                clean_id = qr_val.replace("ACLC-GATE:", "").strip()
+                st = conn.execute("SELECT * FROM students WHERE LOWER(student_id_no) = LOWER(?)", (clean_id,)).fetchone()
+                if not st:
+                    self._send_json({"ok": False, "error": f"No student matches QR '{qr_val}'."}, 404)
+                    return
+                conn.execute("BEGIN")
+                conn.execute("UPDATE students SET gate_enrolled = 1 WHERE id = ?", (st["id"],))
+                conn.execute(
+                    "INSERT INTO notifications (student_id, time_label, title, detail, unread) VALUES (?, 'Just now', ?, ?, 1)",
+                    (st["id"], "Campus Gate QR Verified", f"ID {st['student_id_no']} enrolled & scanned at gate."),
+                )
+                conn.commit()
+                self._send_json({"ok": True, "student": dict(st), "state": build_portal_state(conn)})
+                return
+
+            if path == "/api/admin/student/issue":
+                new_id = (data.get("student_id_no") or "").strip()
+                new_name = (data.get("full_name") or "").strip()
+                new_addr = (data.get("address") or "").strip()
+                if new_id:
+                    conn.execute("UPDATE students SET student_id_no = ? WHERE id = ?", (new_id, sid))
+                if new_name:
+                    first = new_name.split()[0]
+                    conn.execute("UPDATE students SET full_name = ?, first_name = ? WHERE id = ?", (new_name, first, sid))
+                if new_addr:
+                    conn.execute("UPDATE students SET address = ? WHERE id = ?", (new_addr, sid))
+                conn.commit()
+                self._send_json({"ok": True, "state": build_portal_state(conn)})
+                return
+
+            if path == "/api/admin/schedule/add":
+                day_of_week = int(data.get("day_of_week", 1))
+                day_names = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"]
+                conn.execute(
+                    """INSERT INTO schedules (day_of_week, day_label, subject, time_range, start_min, end_min, room, teacher)
+                       VALUES (?, ?, ?, ?, ?, ?, ?, ?)""",
+                    (
+                        day_of_week,
+                        day_names[day_of_week % 7],
+                        (data.get("subject") or "New Subject").strip(),
+                        (data.get("time_range") or "1:00–2:00 PM").strip(),
+                        int(data.get("start_min", 780)),
+                        int(data.get("end_min", 840)),
+                        (data.get("room") or "C106").strip(),
+                        (data.get("teacher") or "Prof. TBA").strip(),
+                    ),
+                )
+                conn.commit()
+                self._send_json({"ok": True, "state": build_portal_state(conn)})
+                return
+
+            if path == "/api/admin/schedule/delete":
+                conn.execute("DELETE FROM schedules WHERE id = ?", (int(data.get("id", 0)),))
+                conn.commit()
+                self._send_json({"ok": True, "state": build_portal_state(conn)})
+                return
+
+            if path == "/api/admin/modules/add":
+                conn.execute(
+                    "INSERT INTO modules (subject, title, url) VALUES (?, ?, ?)",
+                    (
+                        (data.get("subject") or "General").strip(),
+                        (data.get("title") or "Learning Module").strip(),
+                        (data.get("url") or "https://aclc.edu.ph").strip(),
+                    ),
+                )
+                conn.commit()
+                self._send_json({"ok": True, "state": build_portal_state(conn)})
+                return
+
+            if path == "/api/admin/modules/delete":
+                conn.execute("DELETE FROM modules WHERE id = ?", (int(data.get("id", 0)),))
+                conn.commit()
+                self._send_json({"ok": True, "state": build_portal_state(conn)})
+                return
+
+            if path == "/api/notifications/read":
+                nid = int(data.get("id", 0))
+                conn.execute("UPDATE notifications SET unread = 0 WHERE id = ? AND student_id = ?", (nid, sid))
+                conn.commit()
+                self._send_json({"ok": True, "state": build_portal_state(conn)})
+                return
+
+            if path == "/api/notifications/clear":
+                conn.execute("DELETE FROM notifications WHERE student_id = ?", (sid,))
+                conn.commit()
+                self._send_json({"ok": True, "state": build_portal_state(conn)})
+                return
+
+            self._send_json({"ok": False, "error": f"Unknown endpoint: {path}"}, 404)
+        except sqlite3.IntegrityError as exc:
+            conn.rollback()
+            self._send_json({"ok": False, "error": f"Database constraint error: {exc}"}, 400)
+        except Exception as exc:
+            conn.rollback()
+            self._send_json({"ok": False, "error": str(exc)}, 500)
+        finally:
+            conn.close()
+
+
+if __name__ == "__main__":
+    init_db()
+    port = int(os.environ.get("PORT", "8080"))
+    srv = ThreadingHTTPServer(("127.0.0.1", port), PortalHandler)
+    print(f"ACLC Student Portal SQLite Server running on http://127.0.0.1:{port} (DB: {DB_PATH})")
+    srv.serve_forever()
