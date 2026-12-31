@@ -3563,7 +3563,7 @@ template = r"""<!DOCTYPE html>
             <button type="button" class="user-greet" data-goto="screen-profile">
               <img class="user-greet__avatar" src="%%IMG_AVATAR%%" alt="Juan Dela Cruz" />
               <div class="user-greet__text">
-                <span class="user-greet__hello">Mabuhay,</span>
+                <span class="user-greet__hello" id="home-topbar-greeting">Good morning,</span>
                 <span class="user-greet__name js-student-first">Juan</span>
               </div>
             </button>
@@ -3575,12 +3575,14 @@ template = r"""<!DOCTYPE html>
         </header>
 
         <div class="screen-body">
-          <h2 class="page-heading page-heading--greet" id="home-greeting">Good morning, <span class="js-student-first">Juan</span></h2>
+          <h2 class="page-heading">Your Day at<br/>ACLC</h2>
           <p class="page-submeta">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round">
-              <circle cx="12" cy="12" r="4.2"/>
-              <path d="M12 2.5v2.2M12 19.3v2.2M4.9 4.9l1.6 1.6M17.5 17.5l1.6 1.6M2.5 12h2.2M19.3 12h2.2M4.9 19.1l1.6-1.6M17.5 6.5l1.6-1.6"/>
-            </svg>
+            <span id="home-time-icon" style="display:inline-flex;align-items:center;" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round">
+                <circle cx="12" cy="12" r="4.2"/>
+                <path d="M12 2.5v2.2M12 19.3v2.2M4.9 4.9l1.6 1.6M17.5 17.5l1.6 1.6M2.5 12h2.2M19.3 12h2.2M4.9 19.1l1.6-1.6M17.5 6.5l1.6-1.6"/>
+              </svg>
+            </span>
             <span><span class="js-home-city">Ormoc City</span> · <span id="home-real-date">Thu, Dec 31</span></span>
           </p>
 
@@ -6950,11 +6952,26 @@ template = r"""<!DOCTYPE html>
       }
 
       function updateTimeGreeting() {
-        const s = getCurrentStudent();
         const hr = new Date().getHours();
-        const prefix = (hr >= 5 && hr <= 11) ? 'Good morning' : ((hr >= 12 && hr <= 17) ? 'Good afternoon' : 'Good evening');
-        const el = document.getElementById('home-greeting');
-        if (el) el.innerHTML = `${prefix}, <span class="js-student-first">${s.first}</span>`;
+        const isMorning = hr >= 5 && hr <= 11;
+        const isAfternoon = hr >= 12 && hr <= 17;
+        const prefix = isMorning ? 'Good morning,' : (isAfternoon ? 'Good afternoon,' : 'Good evening,');
+        const greetEl = document.getElementById('home-topbar-greeting');
+        if (greetEl) greetEl.textContent = prefix;
+
+        const iconWrap = document.getElementById('home-time-icon');
+        if (iconWrap) {
+          if (isMorning) {
+            // Morning: Crisp Sun
+            iconWrap.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.2M12 19.3v2.2M4.9 4.9l1.6 1.6M17.5 17.5l1.6 1.6M2.5 12h2.2M19.3 12h2.2M4.9 19.1l1.6-1.6M17.5 6.5l1.6-1.6"/></svg>`;
+          } else if (isAfternoon) {
+            // Afternoon: Cloudy with Sun
+            iconWrap.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v1.6M17.2 5.2l-1.1 1.1M19.5 10.5H18M6.8 5.2l1.1 1.1"/><path d="M9.5 10.5a3.5 3.5 0 0 1 6.3-2"/><path d="M7.5 19h9.2a3.3 3.3 0 0 0 .5-6.56A4.5 4.5 0 0 0 8.5 11.4a3.2 3.2 0 0 0-1 7.6Z"/></svg>`;
+          } else {
+            // Evening / Night: Crescent Moon + Star
+            iconWrap.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M20.5 13.8A8 8 0 1 1 10.2 3.5a6.4 6.4 0 0 0 10.3 10.3Z"/><path d="M17.5 4.5v2.2M16.4 5.6h2.2"/></svg>`;
+          }
+        }
       }
 
       function syncAllStudentViews() {
