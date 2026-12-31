@@ -205,7 +205,7 @@ def init_db():
         exams_seed = [
             (
                 "Data Structures",
-                "Midterm Online Exam — Trees & Complexity",
+                "Midterm Online Exam",
                 "Jan 18",
                 json.dumps([
                     {
@@ -334,19 +334,29 @@ def build_portal_state(conn, student_id_no=None):
     exams = []
     for ex in exams_raw:
         sub = subs_map.get(ex["id"])
+        qs = json.loads(ex["questions_json"])
+        clean_title = ex["title"].replace(" — Trees & Complexity", "").strip()
+        sub_obj = None
+        if sub:
+            ans = json.loads(sub["answers_json"])
+            real_score = sum(
+                1 for i, q in enumerate(qs)
+                if i < len(ans) and ans[i] == q.get("answer")
+            )
+            sub_obj = {
+                "answers": ans,
+                "score": real_score,
+                "total": len(qs),
+                "submitted_at": sub["submitted_at"],
+            }
         exams.append({
             "id": ex["id"],
             "subject": ex["subject"],
-            "title": ex["title"],
+            "title": clean_title,
             "due": ex["due_label"],
-            "questions": json.loads(ex["questions_json"]),
+            "questions": qs,
             "submitted": sub is not None,
-            "submission": {
-                "answers": json.loads(sub["answers_json"]),
-                "score": sub["score"],
-                "total": sub["total"],
-                "submitted_at": sub["submitted_at"],
-            } if sub else None,
+            "submission": sub_obj,
         })
 
     admin_exam_subs = [
@@ -1006,11 +1016,19 @@ class PortalHandler(SimpleHTTPRequestHandler):
                     "INSERT INTO course_change_requests (student_id, requested_course, requested_year, status) VALUES (?, 'BS Computer Science', '3rd Year', 'pending')",
                     (sid,),
                 )
-                first_exam = conn.execute("SELECT id FROM exams ORDER BY id ASC LIMIT 1").fetchone()
+                first_exam = conn.execute("SELECT id, questions_json FROM exams ORDER BY id ASC LIMIT 1").fetchone()
                 if first_exam:
+                    qs = json.loads(first_exam["questions_json"] or "[]")
+                    sample_ans = [
+                        (0 if i == 1 else q.get("answer", 0))
+                        for i, q in enumerate(qs)
+                    ]
+                    sample_score = sum(
+                        1 for i, q in enumerate(qs) if sample_ans[i] == q.get("answer")
+                    )
                     conn.execute(
-                        "INSERT INTO exam_submissions (exam_id, student_id, answers_json, score, total) VALUES (?, ?, '[1,1,1]', 3, 3)",
-                        (first_exam["id"], sid),
+                        "INSERT INTO exam_submissions (exam_id, student_id, answers_json, score, total) VALUES (?, ?, ?, ?, ?)",
+                        (first_exam["id"], sid, json.dumps(sample_ans), sample_score, len(qs)),
                     )
                 conn.execute("UPDATE requirements SET status = 'submitted', note = 'Uploaded for Admin review' WHERE student_id = ?", (sid,))
                 conn.execute("UPDATE dues_months SET status = CASE WHEN month_key IN ('Oct', 'Nov', 'Dec') THEN 'paid' WHEN month_key = 'Jan' THEN 'due' ELSE 'upcoming' END WHERE student_id = ?", (sid,))

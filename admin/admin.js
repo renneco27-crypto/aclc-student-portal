@@ -47,12 +47,6 @@
 
   function hydrateFromState(st) {
     portalState = st || {};
-    const pill = $('sb-pill');
-    if (pill) {
-      const sbLive = !!portalState.supabaseConnected;
-      pill.textContent = sbLive ? 'Supabase Live · Synced' : 'SQLite Live · Synced';
-      pill.classList.toggle('is-live', sbLive);
-    }
     const mtBtn = $('midterm-toggle');
     if (mtBtn) {
       const on = !!portalState.isMidterm;

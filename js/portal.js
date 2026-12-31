@@ -141,12 +141,29 @@
         const isSheetClean = opts && opts.sheetClean;
         const isSheetNotif = opts && opts.sheetNotif;
         const isAlert = opts && opts.alert;
+        vpopupBackdrop.classList.toggle('is-sheet-flush', !!isSheetNotif);
         vpopupCard.classList.toggle('is-sheet', !!(isSheet || isSheetClean));
         vpopupCard.classList.toggle('is-sheet-300', !!(isSheet || isSheetClean));
         vpopupCard.classList.toggle('is-sheet-clean', !!isSheetClean);
         vpopupCard.classList.toggle('is-sheet-notif', !!isSheetNotif);
         vpopupCard.classList.toggle('is-alert', !!isAlert);
         vpopupCard.classList.remove('is-closing');
+        vpopupCard.style.inlineSize = '';
+        vpopupCard.style.maxInlineSize = '';
+        vpopupCard.style.blockSize = '';
+        vpopupCard.style.minBlockSize = '';
+        if (isSheetNotif) {
+          const signinCard = document.querySelector('#screen-signin .signin-card');
+          if (signinCard) {
+            const rect = signinCard.getBoundingClientRect();
+            if (rect.width > 0 && rect.height > 0) {
+              vpopupCard.style.inlineSize = `${rect.width}px`;
+              vpopupCard.style.maxInlineSize = `${rect.width}px`;
+              vpopupCard.style.blockSize = `${rect.height}px`;
+              vpopupCard.style.minBlockSize = `${rect.height}px`;
+            }
+          }
+        }
         vpopupTitle.textContent = title;
         if (vpopupChip) vpopupChip.textContent = chipText || '';
         vpopupBody.innerHTML = htmlContent;
@@ -165,15 +182,19 @@
       }
 
       function closePopup() {
+        const clearInlineSheetSize = () => {
+          vpopupBackdrop.classList.remove('is-open', 'is-sheet-flush');
+          vpopupCard.classList.remove('is-closing', 'is-sheet', 'is-sheet-300', 'is-sheet-clean', 'is-sheet-notif', 'is-alert');
+          vpopupCard.style.inlineSize = '';
+          vpopupCard.style.maxInlineSize = '';
+          vpopupCard.style.blockSize = '';
+          vpopupCard.style.minBlockSize = '';
+        };
         if (vpopupCard.classList.contains('is-sheet') && vpopupBackdrop.classList.contains('is-open')) {
           vpopupCard.classList.add('is-closing');
-          setTimeout(() => {
-            vpopupBackdrop.classList.remove('is-open');
-            vpopupCard.classList.remove('is-closing', 'is-sheet', 'is-sheet-300', 'is-sheet-clean', 'is-sheet-notif', 'is-alert');
-          }, 240);
+          setTimeout(clearInlineSheetSize, 240);
         } else {
-          vpopupBackdrop.classList.remove('is-open');
-          vpopupCard.classList.remove('is-sheet-300', 'is-sheet-clean', 'is-sheet-notif', 'is-alert');
+          clearInlineSheetSize();
         }
       }
       document.getElementById('vpopup-close-btn').addEventListener('click', closePopup);
@@ -191,9 +212,13 @@
       document.getElementById('subpanel-close-btn').addEventListener('click', closeSubpanel);
       subpanelOverlay.addEventListener('click', (e) => { if (e.target === subpanelOverlay) closeSubpanel(); });
 
-      /* Bell Notification Bottom Sheet (as big as sign-in card; private until logged in before, Midterm always visible when Midterm mode is ON) */
+      /* Bell Notification Pop-up (Dashboard) + Exact-Size Sheet (Login page) */
       const notifDropdown = document.getElementById('notif-dropdown');
       const notifBackdrop = document.getElementById('notif-dropdown-backdrop');
+      const notifList = document.getElementById('notif-dropdown-list');
+      const notifCountEl = document.getElementById('notif-dropdown-count');
+      const notifClearWord = document.getElementById('notif-clear-word');
+      const notifPointer = document.getElementById('notif-dropdown-pointer');
       let activeBellBtn = null;
 
       function closeNotifDropdown() {
@@ -232,45 +257,36 @@
         return list;
       }
 
-      function renderNotifRows(animateStagger) {
+      function populateNotifTarget(countEl, listEl, clearEl, animateStagger) {
+        if (!listEl || !countEl) return;
         const visible = getVisibleNotifications();
         const unread = visible.filter((n) => n.unread);
         const read = visible.filter((n) => !n.unread);
         const ordered = unread.concat(read);
 
-        // Update red dot visibility on all bell buttons (respects login privacy + midterm mode)
-        document.querySelectorAll('.bell-dot, .notif-dot').forEach((d) => {
-          d.style.display = unread.length > 0 ? '' : 'none';
-        });
-
-        const sheetCountEl = vpopupBody.querySelector('#notif-sheet-count');
-        const sheetListEl = vpopupBody.querySelector('#notif-sheet-list');
-        const sheetClearEl = vpopupBody.querySelector('#notif-sheet-clear');
-        if (!sheetListEl || !sheetCountEl) return;
-
         const onLoginScreen = document.getElementById('screen-signin')?.classList.contains('is-current');
         const hasLoggedInBefore = localStorage.getItem('aclc_has_logged_in') === '1';
 
-        sheetCountEl.textContent = unread.length > 0 ? `${unread.length} new` : 'All caught up';
-        if (sheetClearEl) sheetClearEl.hidden = (onLoginScreen && !hasLoggedInBefore) || visible.length === 0;
+        countEl.textContent = unread.length > 0 ? `${unread.length} new` : 'All caught up';
+        if (clearEl) clearEl.hidden = (onLoginScreen && !hasLoggedInBefore) || visible.length === 0;
 
-        sheetListEl.innerHTML = '';
+        listEl.innerHTML = '';
         if (ordered.length === 0) {
           const emptyMsg = (onLoginScreen && !hasLoggedInBefore)
             ? 'Sign in to view your personal notifications.'
             : 'You have no notifications right now.';
-          sheetListEl.innerHTML = `<div class="inline-cal-empty" style="padding:1rem 0 0.25rem;">${emptyMsg}</div>`;
+          listEl.innerHTML = `<div class="inline-cal-empty" style="padding:1rem 0 0.25rem;">${emptyMsg}</div>`;
           return;
         }
         let firstReadSeen = false;
-        ordered.forEach((n) => {
+        ordered.forEach((n, idx) => {
           const isRead = !n.unread;
           const addDivider = isRead && !firstReadSeen && unread.length > 0;
           if (isRead) firstReadSeen = true;
 
           const row = document.createElement('button');
           row.type = 'button';
-          row.className = `notif-row is-shown${isRead ? ' is-read' : ''}${addDivider ? ' notif-row--divider' : ''}`;
+          row.className = `notif-row${animateStagger ? '' : ' is-shown'}${isRead ? ' is-read' : ''}${addDivider ? ' notif-row--divider' : ''}`;
           row.innerHTML = `
             <span class="notif-row__time">${n.time}</span>
             <span class="notif-row__text">
@@ -284,32 +300,98 @@
               renderNotifRows(false);
             }
           });
-          sheetListEl.appendChild(row);
+          listEl.appendChild(row);
+          if (animateStagger) {
+            setTimeout(() => row.classList.add('is-shown'), 50 + idx * 50);
+          }
+        });
+      }
+
+      function renderNotifRows(animateStagger) {
+        const visible = getVisibleNotifications();
+        const unread = visible.filter((n) => n.unread);
+
+        // Update red dot visibility on all bell buttons (respects login privacy + midterm mode)
+        document.querySelectorAll('.bell-dot, .notif-dot').forEach((d) => {
+          d.style.display = unread.length > 0 ? '' : 'none';
+        });
+
+        // Update Dashboard bell dropdown pop-up
+        populateNotifTarget(notifCountEl, notifList, notifClearWord, !!animateStagger);
+
+        // Update Login notification sheet if currently mounted
+        const sheetCountEl = vpopupBody.querySelector('#notif-sheet-count');
+        const sheetListEl = vpopupBody.querySelector('#notif-sheet-list');
+        const sheetClearEl = vpopupBody.querySelector('#notif-sheet-clear');
+        if (sheetListEl && sheetCountEl) {
+          populateNotifTarget(sheetCountEl, sheetListEl, sheetClearEl, false);
+        }
+      }
+
+      if (notifClearWord) {
+        notifClearWord.addEventListener('click', async (e) => {
+          e.stopPropagation();
+          state.notifications = [];
+          renderNotifRows(false);
+          if (typeof apiPost === 'function') await apiPost('/api/notifications/clear', {});
         });
       }
 
       function openNotifDropdown(bellEl) {
+        const isLoginBell = !!(bellEl && bellEl.closest('#screen-signin'));
+        if (isLoginBell) {
+          closeNotifDropdown();
+          activeBellBtn = bellEl;
+          bellEl.setAttribute('aria-expanded', 'true');
+          openPopup('', '', `
+            <div class="sheet-handle" aria-hidden="true"></div>
+            <div class="notif-dropdown__header-row">
+              <div class="notif-dropdown__count" id="notif-sheet-count">All caught up</div>
+              <button type="button" class="notif-clear-word" id="notif-sheet-clear">Clear</button>
+            </div>
+            <div class="notif-dropdown__list" id="notif-sheet-list"></div>
+          `, (root) => {
+            renderNotifRows(false);
+            const clearBtn = root.querySelector('#notif-sheet-clear');
+            if (clearBtn) {
+              clearBtn.addEventListener('click', async (e) => {
+                e.stopPropagation();
+                state.notifications = [];
+                renderNotifRows(false);
+                if (typeof apiPost === 'function') await apiPost('/api/notifications/clear', {});
+              });
+            }
+          }, { sheet: true, sheetClean: true, sheetNotif: true });
+          return;
+        }
+
+        // Dashboard / app screens: open the classic bell-anchored pop-up with pointer
+        if (notifDropdown.classList.contains('is-open') && activeBellBtn === bellEl) {
+          closeNotifDropdown();
+          return;
+        }
         activeBellBtn = bellEl;
         if (bellEl) bellEl.setAttribute('aria-expanded', 'true');
-        openPopup('', '', `
-          <div class="sheet-handle" aria-hidden="true"></div>
-          <div class="notif-dropdown__header-row">
-            <div class="notif-dropdown__count" id="notif-sheet-count">All caught up</div>
-            <button type="button" class="notif-clear-word" id="notif-sheet-clear">Clear</button>
-          </div>
-          <div class="notif-dropdown__list" id="notif-sheet-list"></div>
-        `, (root) => {
-          renderNotifRows(false);
-          const clearBtn = root.querySelector('#notif-sheet-clear');
-          if (clearBtn) {
-            clearBtn.addEventListener('click', async (e) => {
-              e.stopPropagation();
-              state.notifications = [];
-              renderNotifRows(false);
-              if (typeof apiPost === 'function') await apiPost('/api/notifications/clear', {});
-            });
-          }
-        }, { sheet: true, sheetClean: true, sheetNotif: true });
+        const r = bellEl.getBoundingClientRect();
+        const topPx = Math.min(window.innerHeight - 260, r.bottom + 12);
+        notifDropdown.style.top = `${topPx}px`;
+
+        const bellCenterX = r.left + r.width / 2;
+        const ddWidth = Math.min(window.innerWidth - 32, 398);
+        const ddLeft = Math.max(16, (window.innerWidth - ddWidth) / 2);
+        const pointerLeft = Math.max(24, Math.min(ddWidth - 28, bellCenterX - ddLeft - 7));
+        if (notifPointer) {
+          notifPointer.style.left = `${pointerLeft.toFixed(1)}px`;
+          notifPointer.style.right = 'auto';
+        }
+        notifDropdown.style.transformOrigin = `${(pointerLeft + 7).toFixed(1)}px -8px`;
+
+        renderNotifRows(true);
+        notifBackdrop.classList.add('is-open');
+        requestAnimationFrame(() => {
+          notifDropdown.classList.add('is-open');
+          notifDropdown.setAttribute('aria-hidden', 'false');
+        });
       }
 
       document.querySelectorAll('.js-bell-btn').forEach((btn) => {
@@ -2064,22 +2146,18 @@
         return a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate();
       }
 
-      const CAL_COL_MAP = { 1: 0, 3: 1, 4: 2, 6: 3, 0: 4 };
-      const CAL_DOW_LABELS = { 1: 'M', 3: 'W', 4: 'Th', 6: 'S', 0: 'Su' };
-
       function renderWeekStrip() {
         if (!weekStripEl) return;
         weekStripEl.innerHTML = '';
         const dow = todayReal.getDay();
         const mondayOffset = dow === 0 ? -6 : 1 - dow;
+        const dows = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
         for (let i = 0; i < 7; i++) {
           const d = new Date(todayReal.getFullYear(), todayReal.getMonth(), todayReal.getDate() + mondayOffset + i);
-          const dayOfWeek = d.getDay();
-          if (dayOfWeek === 2 || dayOfWeek === 5) continue; // Exclude Tuesdays & Fridays
           const btn = document.createElement('button');
           btn.type = 'button';
           btn.className = `week-day ${sameDay(d, selectedCalDate) ? 'is-today' : ''}`;
-          btn.innerHTML = `<span class="week-day__dow">${CAL_DOW_LABELS[dayOfWeek]}</span><span class="week-day__num">${d.getDate()}</span>`;
+          btn.innerHTML = `<span class="week-day__dow">${dows[i]}</span><span class="week-day__num">${d.getDate()}</span>`;
           btn.addEventListener('click', () => {
             selectedCalDate = d;
             renderWeekStrip();
@@ -2115,7 +2193,6 @@
                   <span class="inline-cal-row__time"><span class="inline-cal-row__dot" aria-hidden="true"></span>${r.time}</span>
                   <div class="inline-cal-row__body">
                     <div class="inline-cal-row__subj">${r.subject}</div>
-                    <div class="inline-cal-row__meta">${r.meta}</div>
                   </div>
                 </div>
               `).join('')}
@@ -2135,7 +2212,7 @@
             <button type="button" class="inline-cal-close" id="sheet-cal-close">Done</button>
           </div>
           <div class="inline-cal-dows" aria-hidden="true">
-            <span>M</span><span>W</span><span>Th</span><span>S</span><span>Su</span>
+            <span>M</span><span>T</span><span>W</span><span>T</span><span>F</span><span>S</span><span>S</span>
           </div>
           <div class="inline-cal-grid-wrap" id="sheet-cal-grid-wrap">
             <span class="cal-active-pill" id="sheet-cal-pill" aria-hidden="true"></span>
@@ -2174,30 +2251,24 @@
                       <span class="inline-cal-row__time"><span class="inline-cal-row__dot" aria-hidden="true"></span>${r.time}</span>
                       <div class="inline-cal-row__body">
                         <div class="inline-cal-row__subj">${r.subject}</div>
-                        <div class="inline-cal-row__meta">${r.meta}</div>
                       </div>
                     </div>
                   `).join('')}
             `;
           }
 
+          const firstDay = new Date(y, m, 1);
+          const startOffset = firstDay.getDay() === 0 ? 6 : firstDay.getDay() - 1;
           const daysInMonth = new Date(y, m + 1, 0).getDate();
           let selectedCell = null;
-          let started = false;
 
+          for (let i = 0; i < startOffset; i++) {
+            const pad = document.createElement('span');
+            pad.className = 'cal-cell is-muted';
+            grid.appendChild(pad);
+          }
           for (let day = 1; day <= daysInMonth; day++) {
             const d = new Date(y, m, day);
-            const dw = d.getDay();
-            if (dw === 2 || dw === 5) continue; // Exclude Tuesdays & Fridays
-            if (!started) {
-              const offset = CAL_COL_MAP[dw] || 0;
-              for (let i = 0; i < offset; i++) {
-                const pad = document.createElement('span');
-                pad.className = 'cal-cell is-muted';
-                grid.appendChild(pad);
-              }
-              started = true;
-            }
             const cell = document.createElement('button');
             cell.type = 'button';
             cell.className = 'cal-cell';
@@ -2228,23 +2299,18 @@
         inlineCalMonth.textContent = targetDate.toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
         inlineCalGrid.innerHTML = '';
 
+        const firstDay = new Date(y, m, 1);
+        const startOffset = firstDay.getDay() === 0 ? 6 : firstDay.getDay() - 1;
         const daysInMonth = new Date(y, m + 1, 0).getDate();
         let selectedCell = null;
-        let started = false;
 
+        for (let i = 0; i < startOffset; i++) {
+          const pad = document.createElement('span');
+          pad.className = 'cal-cell is-muted';
+          inlineCalGrid.appendChild(pad);
+        }
         for (let day = 1; day <= daysInMonth; day++) {
           const d = new Date(y, m, day);
-          const dw = d.getDay();
-          if (dw === 2 || dw === 5) continue; // Exclude Tuesdays & Fridays
-          if (!started) {
-            const offset = CAL_COL_MAP[dw] || 0;
-            for (let i = 0; i < offset; i++) {
-              const pad = document.createElement('span');
-              pad.className = 'cal-cell is-muted';
-              inlineCalGrid.appendChild(pad);
-            }
-            started = true;
-          }
           const cell = document.createElement('button');
           cell.type = 'button';
           cell.className = 'cal-cell';
@@ -3592,10 +3658,16 @@
 
           function drawExamDetail(ex) {
             const locked = !!ex.submitted;
+            const cleanTitle = String(ex.title || '').replace(/\s*—\s*Trees\s*&\s*Complexity/i, '');
+            const computedScore = locked
+              ? ex.questions.reduce((acc, q, i) => acc + (pickedAnswers[i] === q.answer ? 1 : 0), 0)
+              : 0;
+            const displayScore = locked ? computedScore : 0;
+            const displayTotal = ex.questions.length;
             container.innerHTML = `
               <button type="button" class="inline-mini-btn inline-mini-btn--ghost" id="exam-back-list" style="align-self:flex-start;">← All Exams</button>
-              <div style="font-size:0.88rem;font-weight:800;color:var(--ink-navy);">${ex.subject} — ${ex.title}</div>
-              ${locked ? `<div class="exam-score-box"><div class="exam-score-box__title">Score: ${ex.submission.score} / ${ex.submission.total}</div><div class="exam-score-box__sub">Sent to Admin · Retakes disabled</div></div>` : ''}
+              <div style="font-size:0.88rem;font-weight:800;color:var(--ink-navy);">${ex.subject} — ${cleanTitle}</div>
+              ${locked ? `<div class="exam-score-box"><div class="exam-score-box__title">Score: ${displayScore} / ${displayTotal}</div></div>` : ''}
               ${ex.questions.map((q, qi) => {
                 const isMissing = !locked && flaggedMissingIdx === qi && pickedAnswers[qi] < 0;
                 return `
@@ -3604,23 +3676,13 @@
                       <div class="exam-q-text">${qi + 1}. ${q.q}</div>
                       ${q.options.map((opt, oi) => {
                         let cls = 'exam-opt-btn';
-                        let metaHtml = '';
                         if (locked) {
-                          const isStudent = pickedAnswers[qi] === oi;
-                          const isRight = oi === q.answer;
-                          if (isStudent) cls += ' is-student-choice';
-                          if (isRight) cls += ' is-correct-opt';
-                          if (isStudent && isRight) {
-                            metaHtml = '<span class="exam-opt-meta"><span class="exam-opt-tag">Your answer · Correct answer</span><span class="exam-opt-icon exam-opt-icon--ok" aria-label="Correct">✓</span></span>';
-                          } else if (isStudent && !isRight) {
-                            metaHtml = '<span class="exam-opt-meta"><span class="exam-opt-tag">Your answer</span><span class="exam-opt-icon exam-opt-icon--bad" aria-label="Incorrect">✗</span></span>';
-                          } else if (isRight) {
-                            metaHtml = '<span class="exam-opt-meta"><span class="exam-opt-tag">Correct answer</span><span class="exam-opt-icon exam-opt-icon--ok" aria-label="Correct">✓</span></span>';
-                          }
+                          if (oi === q.answer) cls += ' is-correct';
+                          else if (pickedAnswers[qi] === oi && oi !== q.answer) cls += ' is-wrong';
                         } else if (pickedAnswers[qi] === oi) {
                           cls += ' is-picked';
                         }
-                        return `<button type="button" class="${cls}" data-q="${qi}" data-o="${oi}" ${locked ? 'disabled' : ''}><span>${opt}</span>${metaHtml}</button>`;
+                        return `<button type="button" class="${cls}" data-q="${qi}" data-o="${oi}" ${locked ? 'disabled' : ''}>${opt}</button>`;
                       }).join('')}
                     </div>
                     ${isMissing ? '<div class="exam-q-error">Choose an answer</div>' : ''}
