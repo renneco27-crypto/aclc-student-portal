@@ -1465,6 +1465,19 @@ template = r"""<!DOCTYPE html>
     }
     .sid-dring-img { clip-path: inset(0 0 59.5% 0); z-index: 3; }
     .sid-hook-img { clip-path: inset(38.5% 0 0 0); z-index: 5; }
+    .sid-collar-loop {
+      position: absolute;
+      inset-block-start: 0;
+      inset-inline-start: 0;
+      inline-size: 38px;
+      block-size: auto;
+      transform-origin: 50% 72%;
+      pointer-events: none;
+      user-select: none;
+      will-change: transform;
+      z-index: 6;
+      filter: drop-shadow(0 2px 3px rgba(10, 26, 62, 0.22));
+    }
 
     .sid-card-tilt-wrap {
       position: absolute;
@@ -3608,6 +3621,7 @@ template = r"""<!DOCTYPE html>
             <canvas class="sid-ribbon-canvas" id="sid-ribbon-canvas" data-strap-src="%%IMG_LANYARD_STRAP%%" aria-hidden="true"></canvas>
             <img class="sid-dring-img" id="sid-dring-img" src="%%IMG_LANYARD_HOOK_CLEAN%%" alt="" aria-hidden="true" />
             <img class="sid-hook-img" id="sid-hook-img" src="%%IMG_LANYARD_HOOK_CLEAN%%" alt="" aria-hidden="true" />
+            <img class="sid-collar-loop" id="sid-collar-loop" src="%%IMG_LANYARD_COLLAR%%" alt="" aria-hidden="true" />
             <div class="sid-card-tilt-wrap" id="sid-card-flip" aria-label="Student Identification Card">
               <div class="sid-card-3d" id="sid-card-3d">
                 <div class="sid-card-face sid-card-face--front">
@@ -5316,7 +5330,7 @@ template = r"""<!DOCTYPE html>
           }
 
           if (this.collarEl) {
-            this.collarEl.style.transform = `translate3d(${(this.clipX - 19).toFixed(2)}px, ${(this.clipY - 12).toFixed(2)}px, 0) rotate(${claspDeg.toFixed(2)}deg)`;
+            this.collarEl.style.transform = `translate3d(${(this.clipX - 19).toFixed(2)}px, ${(this.clipY - 21).toFixed(2)}px, 0) rotate(${claspDeg.toFixed(2)}deg)`;
           }
 
           if (this.hookEl) {
@@ -6534,6 +6548,7 @@ replacements = {
     "%%IMG_BANNER_CRIM%%": b64["images"]["banner_crim"],
     "%%IMG_BANNER_ITCS%%": b64["images"]["banner_it_cs"],
     "%%IMG_LANYARD_STRAP%%": b64["images"]["lanyard_strap"],
+    "%%IMG_LANYARD_COLLAR%%": b64["images"]["lanyard_collar_real"],
     "%%IMG_LANYARD_HOOK_CLEAN%%": b64["images"]["lanyard_hook_clean"],
     "%%IMG_ID_FRONT%%": b64["images"]["id_card_front"],
     "%%IMG_GCASH%%": b64["images"]["gcash_logo"],
