@@ -478,19 +478,25 @@ template = r"""<!DOCTYPE html>
       inline-size: 100%;
       aspect-ratio: 768 / 899;
       background: #183a6c;
-      overflow: clip;
+      overflow: visible;
     }
 
     .signin-hero__img {
+      position: absolute;
+      inset-block-start: 0;
+      inset-inline-start: 0;
       inline-size: 100%;
-      block-size: 100%;
-      object-fit: cover;
-      object-position: center top;
+      block-size: auto;
+      min-block-size: 100%;
+      display: block;
+      z-index: 0;
+      pointer-events: none;
     }
 
     .signin-hero__atmosphere {
       position: absolute;
       inset: 0;
+      z-index: 1;
       background: linear-gradient(
         102deg,
         rgba(9, 43, 98, 0.64) 0%,
@@ -507,6 +513,7 @@ template = r"""<!DOCTYPE html>
       inline-size: 56%;
       block-size: 72%;
       opacity: 0.28;
+      z-index: 1;
       pointer-events: none;
     }
 
@@ -559,6 +566,7 @@ template = r"""<!DOCTYPE html>
       letter-spacing: -0.03em;
       color: #ffffff;
       text-shadow: 0 4px 16px rgba(5, 19, 49, 0.35);
+      z-index: 1;
       pointer-events: none;
     }
     .signin-hero__slogan-gold { color: #f6c215; }
