@@ -356,7 +356,8 @@ class PortalHandler(SimpleHTTPRequestHandler):
 
             if path == "/api/signin":
                 id_in = (data.get("student_id_no") or "").strip()
-                if id_in.lower() == "admin1234":
+                pw_in = (data.get("password") or "").strip()
+                if id_in.lower() == "admin1234" or (id_in.lower() == "admin" and pw_in in ("1234", "admin1234")):
                     self._send_json({"ok": True, "role": "admin", "state": build_portal_state(conn)})
                     return
                 match = conn.execute("SELECT * FROM students WHERE LOWER(student_id_no) = LOWER(?)", (id_in,)).fetchone()

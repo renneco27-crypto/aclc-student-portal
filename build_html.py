@@ -3518,6 +3518,50 @@ template = r"""<!DOCTYPE html>
     .vpopup-card.is-sheet-300 {
       animation: sheetSlideUp 300ms ease-out forwards !important;
     }
+    .vpopup-card.is-alert {
+      max-inline-size: 20.5rem;
+      padding: 1.65rem 1.4rem 1.35rem;
+      border-radius: 1.35rem;
+      border: 0;
+      box-shadow: 0 22px 50px rgba(10, 25, 55, 0.2);
+      text-align: center;
+      gap: 0;
+    }
+    .vpopup-card.is-alert .vpopup-top {
+      display: none;
+    }
+    .alert-popup-title {
+      margin: 0;
+      font-size: 1.06rem;
+      font-weight: 800;
+      color: var(--ink-navy);
+      letter-spacing: -0.015em;
+    }
+    .alert-popup-msg {
+      margin: 0.55rem 0 0;
+      font-size: 0.85rem;
+      line-height: 1.52;
+      color: var(--ink-muted);
+      font-weight: 500;
+    }
+    .alert-popup-btn {
+      margin-block-start: 1.35rem;
+      inline-size: 100%;
+      min-block-size: 2.95rem;
+      border: 0;
+      border-radius: 0.9rem;
+      background: #0a1f44;
+      color: #ffffff;
+      font-size: 0.9rem;
+      font-weight: 700;
+      letter-spacing: 0.01em;
+      cursor: pointer;
+      transition: transform 120ms ease-in-out, opacity 160ms ease-in-out;
+    }
+    .alert-popup-btn:active { transform: scale(0.97); }
+    body.theme-dark .alert-popup-title { color: #f3f7ff; }
+    body.theme-dark .alert-popup-msg { color: #9db0ce; }
+    body.theme-dark .alert-popup-btn { background: #1e6bff; color: #ffffff; }
     .export-sheet-body {
       display: flex;
       flex-direction: column;
@@ -4627,7 +4671,9 @@ template = r"""<!DOCTYPE html>
 
       function openPopup(title, chipText, htmlContent, onMount, opts) {
         const isSheet = opts && opts.sheet;
+        const isAlert = opts && opts.alert;
         vpopupCard.classList.toggle('is-sheet', !!isSheet);
+        vpopupCard.classList.toggle('is-alert', !!isAlert);
         vpopupCard.classList.remove('is-closing');
         vpopupTitle.textContent = title;
         if (vpopupChip) vpopupChip.textContent = chipText || '';
@@ -4638,13 +4684,12 @@ template = r"""<!DOCTYPE html>
 
       function openOkConfirm(title, message, badgeText) {
         openPopup(title, badgeText || '', `
-          <div class="bento-tile bento-tile--sky" style="cursor:default;">
-            <div class="bento-tile__sub" style="font-size:0.76rem;opacity:0.95;line-height:1.45;">${message}</div>
-          </div>
-          <button type="button" class="bento-action-btn bento-action-btn--blue" id="ok-confirm-dismiss">OK</button>
+          <h3 class="alert-popup-title">${title}</h3>
+          <p class="alert-popup-msg">${message}</p>
+          <button type="button" class="alert-popup-btn" id="ok-confirm-dismiss">OK</button>
         `, (root) => {
           root.querySelector('#ok-confirm-dismiss').addEventListener('click', closePopup);
-        });
+        }, { alert: true });
       }
 
       function closePopup() {
@@ -4652,10 +4697,11 @@ template = r"""<!DOCTYPE html>
           vpopupCard.classList.add('is-closing');
           setTimeout(() => {
             vpopupBackdrop.classList.remove('is-open');
-            vpopupCard.classList.remove('is-closing', 'is-sheet');
+            vpopupCard.classList.remove('is-closing', 'is-sheet', 'is-alert');
           }, 240);
         } else {
           vpopupBackdrop.classList.remove('is-open');
+          vpopupCard.classList.remove('is-alert');
         }
       }
       document.getElementById('vpopup-close-btn').addEventListener('click', closePopup);
@@ -7663,11 +7709,19 @@ template = r"""<!DOCTYPE html>
           e.preventDefault();
           const sidVal = (freshForm.querySelector('#student-id-input').value || '').trim();
           const pwVal = (freshForm.querySelector('#password-input').value || '').trim();
-          if (sidVal.toLowerCase() === 'admin1234' || pwVal.toLowerCase() === 'admin1234') {
+          const isAdminLogin =
+            sidVal.toLowerCase() === 'admin1234' ||
+            pwVal.toLowerCase() === 'admin1234' ||
+            (sidVal.toLowerCase() === 'admin' && (pwVal === '1234' || pwVal.toLowerCase() === 'admin1234'));
+          if (isAdminLogin) {
             activateFullAdminPanel();
             return;
           }
-          const resp = await apiPost('/api/signin', { student_id_no: sidVal });
+          const resp = await apiPost('/api/signin', { student_id_no: sidVal, password: pwVal });
+          if (resp && resp.ok && resp.role === 'admin') {
+            activateFullAdminPanel();
+            return;
+          }
           if (resp && resp.ok === false && resp.error) {
             openOkConfirm('Sign In', resp.error, '');
             return;
