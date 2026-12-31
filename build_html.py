@@ -1290,7 +1290,17 @@ template = r"""<!DOCTYPE html>
     }
     .schedule-row:last-child { border-block-end: none; }
     .schedule-row.is-next {
-      background: #eaf2ff;
+      background: #0b0d12;
+      color: #ffffff;
+      border-block-end-color: transparent;
+      padding: 0.62rem 0.68rem;
+      margin-block: 0.14rem;
+    }
+    .schedule-row.is-next .schedule-row__title {
+      color: #ffffff;
+    }
+    .schedule-row.is-next .schedule-row__time {
+      color: rgba(255, 255, 255, 0.78);
     }
     .schedule-row__info { flex: 1 1 auto; min-inline-size: 0; }
     .schedule-row__title {
@@ -1317,8 +1327,8 @@ template = r"""<!DOCTYPE html>
       white-space: nowrap;
     }
     .schedule-row.is-next .schedule-row__room {
-      background: #0c58d3;
-      color: #ffffff;
+      background: #ffffff;
+      color: #0b0d12;
     }
 
     .action-banner-card {
@@ -3463,23 +3473,52 @@ template = r"""<!DOCTYPE html>
       gap: 0.22rem;
     }
     .tt-class-card.is-current-class {
-      border-color: #0d5bd9;
-      background: rgba(13, 91, 217, 0.08);
-      box-shadow: 0 4px 14px rgba(13, 91, 217, 0.14);
+      border-color: #0b0d12;
+      background: #0b0d12;
+      color: #ffffff;
+      box-shadow: 0 6px 18px rgba(11, 13, 18, 0.2);
     }
-    .tt-class-time { font-size: 0.68rem; font-weight: 800; color: #0d5bd9; display: flex; justify-content: space-between; }
+    .tt-class-time { font-size: 0.68rem; font-weight: 800; color: #0d5bd9; display: flex; justify-content: space-between; align-items: center; gap: 0.5rem; }
+    .tt-class-room-tag {
+      background: #f1f5fc;
+      color: #214072;
+      font-size: 0.62rem;
+      font-weight: 800;
+      padding: 0.16rem 0.48rem;
+      border-radius: 0.42rem;
+      white-space: nowrap;
+    }
     .tt-class-subj { font-size: 0.82rem; font-weight: 800; color: var(--ink-navy); }
     .tt-class-meta { font-size: 0.7rem; color: var(--ink-muted); font-weight: 600; }
+    .tt-class-card.is-current-class .tt-class-time { color: rgba(255, 255, 255, 0.84); }
+    .tt-class-card.is-current-class .tt-class-subj { color: #ffffff; }
+    .tt-class-card.is-current-class .tt-class-meta { color: rgba(255, 255, 255, 0.76); }
+    .tt-class-card.is-current-class .tt-class-room-tag {
+      background: #ffffff;
+      color: #0b0d12;
+    }
 
     /* ABCD Online Exam cards */
     .exam-q-card {
       background: var(--card-bg);
-      border: 1px solid var(--border-soft);
+      border: 1.5px solid var(--border-soft);
       border-radius: 0.9rem;
       padding: 0.78rem;
       display: flex;
       flex-direction: column;
       gap: 0.45rem;
+      transition: border-color 200ms var(--ease), box-shadow 200ms var(--ease);
+    }
+    .exam-q-card.is-unanswered {
+      border-color: #dc2626;
+      box-shadow: 0 0 0 2px rgba(220, 38, 38, 0.14);
+    }
+    .exam-q-error {
+      font-size: 0.72rem;
+      font-weight: 700;
+      color: #dc2626;
+      margin-block-start: 0.18rem;
+      padding-inline-start: 0.1rem;
     }
     .exam-q-text { font-size: 0.78rem; font-weight: 800; color: var(--ink-navy); line-height: 1.35; }
     .exam-opt-btn {
@@ -3518,6 +3557,98 @@ template = r"""<!DOCTYPE html>
     .vpopup-card.is-sheet-300 {
       animation: sheetSlideUp 300ms ease-out forwards !important;
     }
+    .vpopup-card.is-sheet-clean {
+      background: #ffffff;
+      border: 0;
+      border-radius: 1.45rem 1.45rem 0 0;
+      padding: 0.75rem 1.35rem 1.6rem;
+      box-shadow: 0 -10px 36px rgba(10, 22, 46, 0.16);
+      gap: 0.55rem;
+    }
+    body.theme-dark .vpopup-card.is-sheet-clean {
+      background: #141c2c;
+    }
+    .vpopup-card.is-sheet-clean .vpopup-top {
+      display: none;
+    }
+    .vpopup-card.is-sheet-clean .notif-row {
+      opacity: 1;
+      transform: none;
+    }
+    .sheet-handle {
+      inline-size: 2.4rem;
+      block-size: 0.26rem;
+      border-radius: 999px;
+      background: #d8e0ec;
+      margin: 0 auto 0.55rem;
+      flex-shrink: 0;
+    }
+    body.theme-dark .sheet-handle {
+      background: #2f3e59;
+    }
+    .sid-card-face--front {
+      position: relative;
+    }
+    .sid-id-avatar-overlay {
+      position: absolute;
+      left: 26.5%;
+      top: 27.6%;
+      width: 47%;
+      height: 28.6%;
+      object-fit: cover;
+      object-position: center top;
+      border-radius: 7px;
+      pointer-events: none;
+      z-index: 2;
+      background: #eef2f7;
+    }
+    .course-submit-btn {
+      position: relative;
+      overflow: hidden;
+      inline-size: 100%;
+      min-block-size: 2.95rem;
+      border: 0;
+      border-radius: 0.9rem;
+      background: #0a1f44;
+      color: #ffffff;
+      font-size: 0.88rem;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.4rem;
+      margin-block-start: 0.35rem;
+      transition: transform 120ms ease-in-out;
+    }
+    .course-submit-btn::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: #16a34a;
+      transform: scaleX(0);
+      transform-origin: left center;
+      transition: transform 380ms cubic-bezier(0.22, 1, 0.36, 1);
+      z-index: 0;
+    }
+    .course-submit-btn.is-submitted::before {
+      transform: scaleX(1);
+    }
+    .course-submit-btn__label {
+      position: relative;
+      z-index: 1;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.36rem;
+      transition: opacity 180ms ease-in-out, transform 220ms ease-in-out;
+    }
+    .course-submit-btn.is-submitted .course-submit-btn__label {
+      animation: submittedPop 320ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+    @keyframes submittedPop {
+      0% { opacity: 0; transform: translateY(6px) scale(0.95); }
+      100% { opacity: 1; transform: translateY(0) scale(1); }
+    }
     .vpopup-card.is-alert {
       max-inline-size: 20.5rem;
       padding: 1.65rem 1.4rem 1.35rem;
@@ -3541,7 +3672,7 @@ template = r"""<!DOCTYPE html>
       margin: 0.55rem 0 0;
       font-size: 0.85rem;
       line-height: 1.52;
-      color: var(--ink-muted);
+      color: #1e293b;
       font-weight: 500;
     }
     .alert-popup-btn {
@@ -3803,7 +3934,7 @@ template = r"""<!DOCTYPE html>
           <div class="signin-card__header">
             <h1 class="signin-title">Sign in</h1>
             <div class="signin-header-icons">
-              <button type="button" class="signin-mini-icon js-open-subpanel" data-subpanel="exams" aria-label="Academic calendar">
+              <button type="button" class="signin-mini-icon js-calendar-sheet-btn" id="signin-cal-btn" aria-label="Academic calendar">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
                   <rect x="3.5" y="4.5" width="17" height="16" rx="2.2"/>
                   <path d="M8 2.8v3.4M16 2.8v3.4M3.5 9.5h17"/>
@@ -4169,6 +4300,7 @@ template = r"""<!DOCTYPE html>
               <div class="sid-card-3d" id="sid-card-3d">
                 <div class="sid-card-face sid-card-face--front">
                   <img src="%%IMG_ID_FRONT%%" alt="ACLC College Student Identification Card" />
+                  <img class="sid-id-avatar-overlay" src="%%IMG_AVATAR%%" alt="Student account photo" />
                 </div>
                 <div class="sid-card-face sid-card-face--back">
                   <div class="sid-back-slot" aria-hidden="true"></div>
@@ -4397,20 +4529,6 @@ template = r"""<!DOCTYPE html>
               <svg class="list-item__chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"/></svg>
             </button>
 
-            <button type="button" class="list-item js-change-photo" id="change-photo-btn">
-              <span class="list-item__icon" aria-hidden="true">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-                  <path d="M4 8.5A2.5 2.5 0 0 1 6.5 6h2l1.2-1.8h4.6L15.5 6h2A2.5 2.5 0 0 1 20 8.5v9A2.5 2.5 0 0 1 17.5 20h-11A2.5 2.5 0 0 1 4 17.5v-9Z"/>
-                  <circle cx="12" cy="13" r="3.2"/>
-                </svg>
-              </span>
-              <div class="list-item__content">
-                <div class="list-item__kicker">Profile photo</div>
-                <div class="list-item__val">Change photo</div>
-              </div>
-              <svg class="list-item__chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"/></svg>
-            </button>
-
             <button type="button" class="list-item" id="request-course-btn">
               <span class="list-item__icon" aria-hidden="true">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
@@ -4430,6 +4548,17 @@ template = r"""<!DOCTYPE html>
           <h3 class="group-label">Settings</h3>
 
           <div class="list-group-card">
+            <button type="button" class="list-item js-change-photo" id="change-photo-btn">
+              <span class="list-item__icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M4 8.5A2.5 2.5 0 0 1 6.5 6h2l1.2-1.8h4.6L15.5 6h2A2.5 2.5 0 0 1 20 8.5v9A2.5 2.5 0 0 1 17.5 20h-11A2.5 2.5 0 0 1 4 17.5v-9Z"/>
+                  <circle cx="12" cy="13" r="3.2"/>
+                </svg>
+              </span>
+              <div class="list-item__content"><div class="list-item__val">Profile photo</div></div>
+              <svg class="list-item__chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"/></svg>
+            </button>
+
             <button type="button" class="list-item js-open-subpanel" data-subpanel="settings-notif">
               <span class="list-item__icon" aria-hidden="true">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
@@ -4671,8 +4800,11 @@ template = r"""<!DOCTYPE html>
 
       function openPopup(title, chipText, htmlContent, onMount, opts) {
         const isSheet = opts && opts.sheet;
+        const isSheetClean = opts && opts.sheetClean;
         const isAlert = opts && opts.alert;
-        vpopupCard.classList.toggle('is-sheet', !!isSheet);
+        vpopupCard.classList.toggle('is-sheet', !!(isSheet || isSheetClean));
+        vpopupCard.classList.toggle('is-sheet-300', !!(isSheet || isSheetClean));
+        vpopupCard.classList.toggle('is-sheet-clean', !!isSheetClean);
         vpopupCard.classList.toggle('is-alert', !!isAlert);
         vpopupCard.classList.remove('is-closing');
         vpopupTitle.textContent = title;
@@ -4697,11 +4829,11 @@ template = r"""<!DOCTYPE html>
           vpopupCard.classList.add('is-closing');
           setTimeout(() => {
             vpopupBackdrop.classList.remove('is-open');
-            vpopupCard.classList.remove('is-closing', 'is-sheet', 'is-alert');
+            vpopupCard.classList.remove('is-closing', 'is-sheet', 'is-sheet-300', 'is-sheet-clean', 'is-alert');
           }, 240);
         } else {
           vpopupBackdrop.classList.remove('is-open');
-          vpopupCard.classList.remove('is-alert');
+          vpopupCard.classList.remove('is-sheet-300', 'is-sheet-clean', 'is-alert');
         }
       }
       document.getElementById('vpopup-close-btn').addEventListener('click', closePopup);
@@ -4719,19 +4851,17 @@ template = r"""<!DOCTYPE html>
       document.getElementById('subpanel-close-btn').addEventListener('click', closeSubpanel);
       subpanelOverlay.addEventListener('click', (e) => { if (e.target === subpanelOverlay) closeSubpanel(); });
 
-      /* Item 19 & Micro-animation D: Bell Notification Dropdown */
+      /* Bell Notification Bottom Sheet (unified white sheet, 300ms slide up, dimmed background) */
       const notifDropdown = document.getElementById('notif-dropdown');
       const notifBackdrop = document.getElementById('notif-dropdown-backdrop');
-      const notifList = document.getElementById('notif-dropdown-list');
-      const notifCountEl = document.getElementById('notif-dropdown-count');
-      const notifPointer = document.getElementById('notif-dropdown-pointer');
       let activeBellBtn = null;
 
       function closeNotifDropdown() {
-        if (!notifDropdown.classList.contains('is-open')) return;
-        notifDropdown.classList.remove('is-open');
-        notifDropdown.setAttribute('aria-hidden', 'true');
-        notifBackdrop.classList.remove('is-open');
+        if (notifDropdown) {
+          notifDropdown.classList.remove('is-open');
+          notifDropdown.setAttribute('aria-hidden', 'true');
+        }
+        if (notifBackdrop) notifBackdrop.classList.remove('is-open');
         if (activeBellBtn) {
           activeBellBtn.setAttribute('aria-expanded', 'false');
           activeBellBtn = null;
@@ -4742,26 +4872,34 @@ template = r"""<!DOCTYPE html>
         const unread = state.notifications.filter((n) => n.unread);
         const read = state.notifications.filter((n) => !n.unread);
         const ordered = unread.concat(read);
-        notifCountEl.textContent = unread.length > 0 ? `${unread.length} new` : 'All caught up';
-        const clearWordEl = document.getElementById('notif-clear-word');
-        if (clearWordEl) clearWordEl.hidden = state.notifications.length === 0;
 
-        // Update red dot visibility on all bell buttons
-        document.querySelectorAll('.bell-dot').forEach((d) => {
+        // Update red dot visibility on all bell buttons (login + dashboard)
+        document.querySelectorAll('.bell-dot, .notif-dot').forEach((d) => {
           d.style.display = unread.length > 0 ? '' : 'none';
         });
 
-        notifList.innerHTML = '';
+        const sheetCountEl = vpopupBody.querySelector('#notif-sheet-count');
+        const sheetListEl = vpopupBody.querySelector('#notif-sheet-list');
+        const sheetClearEl = vpopupBody.querySelector('#notif-sheet-clear');
+        if (!sheetListEl || !sheetCountEl) return;
+
+        sheetCountEl.textContent = unread.length > 0 ? `${unread.length} new` : 'All caught up';
+        if (sheetClearEl) sheetClearEl.hidden = state.notifications.length === 0;
+
+        sheetListEl.innerHTML = '';
+        if (ordered.length === 0) {
+          sheetListEl.innerHTML = '<div class="inline-cal-empty" style="padding:0.75rem 0 0.25rem;">You have no notifications right now.</div>';
+          return;
+        }
         let firstReadSeen = false;
-        ordered.forEach((n, idx) => {
+        ordered.forEach((n) => {
           const isRead = !n.unread;
           const addDivider = isRead && !firstReadSeen && unread.length > 0;
           if (isRead) firstReadSeen = true;
 
           const row = document.createElement('button');
           row.type = 'button';
-          row.className = `notif-row${isRead ? ' is-read' : ''}${addDivider ? ' notif-row--divider' : ''}`;
-          if (!animateStagger) row.classList.add('is-shown');
+          row.className = `notif-row is-shown${isRead ? ' is-read' : ''}${addDivider ? ' notif-row--divider' : ''}`;
           row.innerHTML = `
             <span class="notif-row__time">${n.time}</span>
             <span class="notif-row__text">
@@ -4775,42 +4913,32 @@ template = r"""<!DOCTYPE html>
               renderNotifRows(false);
             }
           });
-          notifList.appendChild(row);
-          if (animateStagger) {
-            setTimeout(() => row.classList.add('is-shown'), 50 + idx * 50);
-          }
+          sheetListEl.appendChild(row);
         });
       }
 
       function openNotifDropdown(bellEl) {
-        if (notifDropdown.classList.contains('is-open') && activeBellBtn === bellEl) {
-          closeNotifDropdown();
-          return;
-        }
         activeBellBtn = bellEl;
-        bellEl.setAttribute('aria-expanded', 'true');
-        const r = bellEl.getBoundingClientRect();
-        const topPx = Math.min(window.innerHeight - 260, r.bottom + 12);
-        notifDropdown.style.top = `${topPx}px`;
-
-        // Aim pointer directly at the tapped bell's center
-        const ddRect = notifDropdown.getBoundingClientRect();
-        const bellCenterX = r.left + r.width / 2;
-        const ddLeft = Math.max(16, (window.innerWidth - Math.min(window.innerWidth - 32, 398)) / 2);
-        const ddWidth = Math.min(window.innerWidth - 32, 398);
-        const pointerLeft = Math.max(24, Math.min(ddWidth - 28, bellCenterX - ddLeft - 7));
-        if (notifPointer) {
-          notifPointer.style.left = `${pointerLeft.toFixed(1)}px`;
-          notifPointer.style.right = 'auto';
-        }
-        notifDropdown.style.transformOrigin = `${(pointerLeft + 7).toFixed(1)}px -8px`;
-
-        renderNotifRows(true);
-        notifBackdrop.classList.add('is-open');
-        requestAnimationFrame(() => {
-          notifDropdown.classList.add('is-open');
-          notifDropdown.setAttribute('aria-hidden', 'false');
-        });
+        if (bellEl) bellEl.setAttribute('aria-expanded', 'true');
+        openPopup('', '', `
+          <div class="sheet-handle" aria-hidden="true"></div>
+          <div class="notif-dropdown__header-row">
+            <div class="notif-dropdown__count" id="notif-sheet-count">All caught up</div>
+            <button type="button" class="notif-clear-word" id="notif-sheet-clear">Clear</button>
+          </div>
+          <div class="notif-dropdown__list" id="notif-sheet-list"></div>
+        `, (root) => {
+          renderNotifRows(false);
+          const clearBtn = root.querySelector('#notif-sheet-clear');
+          if (clearBtn) {
+            clearBtn.addEventListener('click', async (e) => {
+              e.stopPropagation();
+              state.notifications = [];
+              renderNotifRows(false);
+              if (typeof apiPost === 'function') await apiPost('/api/notifications/clear', {});
+            });
+          }
+        }, { sheet: true, sheetClean: true });
       }
 
       document.querySelectorAll('.js-bell-btn').forEach((btn) => {
@@ -4819,7 +4947,7 @@ template = r"""<!DOCTYPE html>
           openNotifDropdown(btn);
         });
       });
-      notifBackdrop.addEventListener('click', closeNotifDropdown);
+      if (notifBackdrop) notifBackdrop.addEventListener('click', closeNotifDropdown);
 
       document.addEventListener('keydown', (e) => {
         if (e.key === 'Escape') { closePopup(); closeSubpanel(); closeNotifDropdown(); }
@@ -5160,17 +5288,11 @@ template = r"""<!DOCTYPE html>
           <div class="bar-subject">${formatSubjectTwoLine(item.subject)}</div>
         `;
         col.addEventListener('click', () => {
-          openPopup(item.subject, `GRADE ${item.score}`, `
-            <div class="bento-dark-strip">
-              <span class="bento-dark-strip__orb">${item.score}</span>
-              <div class="bento-dark-strip__body">
-                <div class="bento-dark-strip__title">${item.subject}</div>
-                <div class="bento-dark-strip__sub">2nd Sem 2026–2027 · Standing: Passed</div>
-              </div>
-              <span class="bento-dark-strip__tag">TOP</span>
-            </div>
-            <button type="button" class="bento-action-btn bento-action-btn--blue" id="bar-ok-btn">OK</button>
-          `, (root) => root.querySelector('#bar-ok-btn').addEventListener('click', closePopup));
+          openOkConfirm(
+            item.subject,
+            `Grade: <strong>${item.score}</strong><br/>2nd Sem 2026–2027 · Standing: Passed`,
+            ''
+          );
         });
         return col;
       }
@@ -6538,47 +6660,111 @@ template = r"""<!DOCTYPE html>
         `;
       }
 
-      function openInlineCalendar(targetDate) {
-        const y = targetDate.getFullYear();
-        const m = targetDate.getMonth();
-        inlineCalMonth.textContent = targetDate.toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
-        inlineCalGrid.innerHTML = '';
+      function openCalendarSheet(targetDate) {
+        const activeDate = targetDate || selectedCalDate || todayReal;
+        const y = activeDate.getFullYear();
+        const m = activeDate.getMonth();
+        const monthTitle = activeDate.toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
 
-        const firstDay = new Date(y, m, 1);
-        const startOffset = firstDay.getDay() === 0 ? 6 : firstDay.getDay() - 1;
-        const daysInMonth = new Date(y, m + 1, 0).getDate();
-        let selectedCell = null;
+        openPopup('', '', `
+          <div class="sheet-handle" aria-hidden="true"></div>
+          <div class="inline-cal-header" style="margin-block-end:0.35rem;">
+            <span class="inline-cal-month" style="font-size:1rem;">${monthTitle}</span>
+            <button type="button" class="inline-cal-close" id="sheet-cal-close">Done</button>
+          </div>
+          <div class="inline-cal-dows" aria-hidden="true">
+            <span>M</span><span>T</span><span>W</span><span>T</span><span>F</span><span>S</span><span>S</span>
+          </div>
+          <div class="inline-cal-grid-wrap" id="sheet-cal-grid-wrap">
+            <span class="cal-active-pill" id="sheet-cal-pill" aria-hidden="true"></span>
+            <div class="inline-cal-grid" id="sheet-cal-grid"></div>
+          </div>
+          <div class="inline-cal-sched" id="sheet-cal-sched"></div>
+        `, (root) => {
+          const grid = root.querySelector('#sheet-cal-grid');
+          const wrap = root.querySelector('#sheet-cal-grid-wrap');
+          const pill = root.querySelector('#sheet-cal-pill');
+          const sched = root.querySelector('#sheet-cal-sched');
 
-        for (let i = 0; i < startOffset; i++) {
-          const pad = document.createElement('span');
-          pad.className = 'cal-cell is-muted';
-          inlineCalGrid.appendChild(pad);
-        }
-        for (let day = 1; day <= daysInMonth; day++) {
-          const d = new Date(y, m, day);
-          const cell = document.createElement('button');
-          cell.type = 'button';
-          cell.className = 'cal-cell';
-          if (getScheduleRowsForDate(d).length > 0) cell.classList.add('has-events');
-          if (sameDay(d, todayReal)) cell.classList.add('is-today-ring');
-          if (sameDay(d, targetDate)) { cell.classList.add('is-selected'); selectedCell = cell; }
-          cell.textContent = String(day);
-          cell.addEventListener('click', () => {
-            selectedCalDate = d;
-            renderWeekStrip();
-            inlineCalGrid.querySelectorAll('.cal-cell').forEach((c) => c.classList.remove('is-selected'));
-            cell.classList.add('is-selected');
-            moveCalPillToCell(cell);
-            renderInlineSchedule(d);
-          });
-          inlineCalGrid.appendChild(cell);
-        }
+          function moveSheetPill(cellBtn) {
+            if (!pill || !cellBtn || !wrap) return;
+            const wrapRect = wrap.getBoundingClientRect();
+            const cellRect = cellBtn.getBoundingClientRect();
+            const x = cellRect.left - wrapRect.left + (cellRect.width - 32) / 2;
+            const yPos = cellRect.top - wrapRect.top + (cellRect.height - 32) / 2;
+            pill.style.opacity = '1';
+            pill.style.transform = `translate(${x.toFixed(1)}px, ${yPos.toFixed(1)}px)`;
+          }
 
-        calShell.classList.add('is-expanded');
-        inlineCalPanel.setAttribute('aria-hidden', 'false');
-        renderInlineSchedule(targetDate);
-        setTimeout(() => { if (selectedCell) moveCalPillToCell(selectedCell); }, 60);
+          function drawSheetSched(d) {
+            const label = d.toLocaleDateString('en-US', { weekday: 'long', month: 'short', day: 'numeric' });
+            const rows = getScheduleRowsForDate(d);
+            const countText = rows.length === 0 ? 'Free day' : `${rows.length} ${rows.length === 1 ? 'class' : 'classes'}`;
+            sched.innerHTML = `
+              <div class="inline-cal-sched__head">
+                <span class="inline-cal-sched__title">${label}</span>
+                <span class="inline-cal-sched__count">${countText}</span>
+              </div>
+              ${rows.length === 0
+                ? '<div class="inline-cal-empty">No classes scheduled for this day.</div>'
+                : rows.map((r, idx) => `
+                    <div class="inline-cal-row" style="animation-delay:${idx * 35}ms;">
+                      <span class="inline-cal-row__time"><span class="inline-cal-row__dot" aria-hidden="true"></span>${r.time}</span>
+                      <div class="inline-cal-row__body">
+                        <div class="inline-cal-row__subj">${r.subject}</div>
+                        <div class="inline-cal-row__meta">${r.meta}</div>
+                      </div>
+                    </div>
+                  `).join('')}
+            `;
+          }
+
+          const firstDay = new Date(y, m, 1);
+          const startOffset = firstDay.getDay() === 0 ? 6 : firstDay.getDay() - 1;
+          const daysInMonth = new Date(y, m + 1, 0).getDate();
+          let selectedCell = null;
+
+          for (let i = 0; i < startOffset; i++) {
+            const pad = document.createElement('span');
+            pad.className = 'cal-cell is-muted';
+            grid.appendChild(pad);
+          }
+          for (let day = 1; day <= daysInMonth; day++) {
+            const d = new Date(y, m, day);
+            const cell = document.createElement('button');
+            cell.type = 'button';
+            cell.className = 'cal-cell';
+            if (getScheduleRowsForDate(d).length > 0) cell.classList.add('has-events');
+            if (sameDay(d, todayReal)) cell.classList.add('is-today-ring');
+            if (sameDay(d, activeDate)) { cell.classList.add('is-selected'); selectedCell = cell; }
+            cell.textContent = String(day);
+            cell.addEventListener('click', () => {
+              selectedCalDate = d;
+              renderWeekStrip();
+              grid.querySelectorAll('.cal-cell').forEach((c) => c.classList.remove('is-selected'));
+              cell.classList.add('is-selected');
+              moveSheetPill(cell);
+              drawSheetSched(d);
+            });
+            grid.appendChild(cell);
+          }
+
+          drawSheetSched(activeDate);
+          setTimeout(() => { if (selectedCell) moveSheetPill(selectedCell); }, 80);
+          root.querySelector('#sheet-cal-close').addEventListener('click', closePopup);
+        }, { sheet: true, sheetClean: true });
       }
+
+      function openInlineCalendar(targetDate) {
+        openCalendarSheet(targetDate);
+      }
+
+      document.querySelectorAll('.js-calendar-sheet-btn').forEach((btn) => {
+        btn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          openCalendarSheet(selectedCalDate);
+        });
+      });
 
       document.getElementById('inline-cal-close').addEventListener('click', () => {
         calShell.classList.remove('is-expanded');
@@ -6658,7 +6844,7 @@ template = r"""<!DOCTYPE html>
         document.querySelectorAll('.js-phone-val').forEach((el) => { el.textContent = state.student.phone; });
         document.querySelectorAll('.js-address-val').forEach((el) => { el.textContent = state.student.address; });
         document.querySelectorAll('.js-guardian-val').forEach((el) => { el.textContent = state.student.guardian; });
-        document.querySelectorAll('.user-greet__avatar, .profile-hero-card__avatar').forEach((img) => { img.src = state.student.avatar; });
+        document.querySelectorAll('.user-greet__avatar, .profile-hero-card__avatar, .sid-id-avatar-overlay').forEach((img) => { img.src = state.student.avatar; });
       }
 
       // Item 16: Person silhouette clipped cleanly inside circle (never spills out)
@@ -6855,31 +7041,18 @@ template = r"""<!DOCTYPE html>
 
       /* Sign-In & admin1234 Teacher Simulation */
       document.getElementById('signin-menu-btn').addEventListener('click', () => {
-        openPopup('ACLC Ormoc Campus Menu', 'PORTAL', `
-          <div class="bento-dark-strip">
-            <span class="bento-dark-strip__orb">A</span>
-            <div class="bento-dark-strip__body">
-              <div class="bento-dark-strip__title">Teacher / Admin Demo Mode</div>
-              <div class="bento-dark-strip__sub">Type <strong>admin1234</strong> in Sign In to manage Dues &amp; Grades</div>
-            </div>
-            <span class="bento-dark-strip__tag">TIP</span>
-          </div>
-          <div class="bento-grid">
-            <button type="button" class="bento-tile bento-tile--lime" id="quick-fill-admin">
-              <span class="bento-tile__icon">⚡</span>
-              <div class="bento-tile__title">Launch admin1234</div>
-              <div class="bento-tile__sub">Open Teacher &amp; Dues Simulator</div>
-            </button>
-            <button type="button" class="bento-tile bento-tile--sky" id="quick-fill-juan">
-              <span class="bento-tile__icon">🎓</span>
-              <div class="bento-tile__title">Student Demo</div>
-              <div class="bento-tile__sub">Continue as Juan Dela Cruz</div>
-            </button>
+        openPopup('', '', `
+          <div class="sheet-handle" aria-hidden="true"></div>
+          <h3 class="alert-popup-title" style="text-align:start;font-size:1.1rem;">ACLC Ormoc Campus Menu</h3>
+          <p class="alert-popup-msg" style="text-align:start;margin-block:0.25rem 0.9rem;">Sign in with <strong>admin</strong> / <strong>1234</strong> to open the Admin &amp; Dues panel, or continue as a student.</p>
+          <div style="display:flex;flex-direction:column;gap:0.55rem;">
+            <button type="button" class="primary-navy-btn" id="quick-fill-admin" style="inline-size:100%;min-block-size:2.9rem;">Open Admin Panel</button>
+            <button type="button" class="inline-mini-btn inline-mini-btn--ghost" id="quick-fill-juan" style="inline-size:100%;min-block-size:2.85rem;justify-content:center;font-size:0.86rem;">Continue as Student</button>
           </div>
         `, (root) => {
-          root.querySelector('#quick-fill-admin').addEventListener('click', () => { closePopup(); activateTeacherAdmin(); });
+          root.querySelector('#quick-fill-admin').addEventListener('click', () => { closePopup(); activateFullAdminPanel(); });
           root.querySelector('#quick-fill-juan').addEventListener('click', () => { closePopup(); showScreen('screen-home'); });
-        });
+        }, { sheet: true, sheetClean: true });
       });
 
       document.getElementById('forgot-pw-btn').addEventListener('click', () => {
@@ -7572,15 +7745,16 @@ template = r"""<!DOCTYPE html>
       }
       setTimeout(() => requestCityLocationOnce(false), 1200);
 
-      // Profile: Request Course / Year Change (keeps old value + Pending approval!)
+      // Profile: Academic program -> asks "Are you sure you want to edit?" first, then clean sheet with green-fill Submitted button
       const reqCourseBtn = document.getElementById('request-course-btn');
       if (reqCourseBtn) {
-        reqCourseBtn.addEventListener('click', () => {
+        function openCourseChangeSheet() {
           const s = getCurrentStudent();
-          openPopup('Request Course / Year Change', '', `
-            <form id="course-req-form" style="display:flex;flex-direction:column;gap:0.52rem;">
-              <div style="font-size:0.72rem;color:var(--ink-muted);">Current: <strong>${s.course} (${s.year_level})</strong>. Changes require Admin approval.</div>
-              <label class="bento-field-label" for="req-course-sel">New Course</label>
+          openPopup('', '', `
+            <div class="sheet-handle" aria-hidden="true"></div>
+            <h3 class="alert-popup-title" style="text-align:start;font-size:1.08rem;margin-block-end:0.35rem;">Change course / year</h3>
+            <form id="course-req-form" style="display:flex;flex-direction:column;gap:0.62rem;">
+              <label class="bento-field-label" for="req-course-sel">Course</label>
               <select class="bento-input" id="req-course-sel">
                 <option value="BS Information Technology">BS Information Technology</option>
                 <option value="BS Computer Science">BS Computer Science</option>
@@ -7588,26 +7762,41 @@ template = r"""<!DOCTYPE html>
                 <option value="BS Tourism Management">BS Tourism Management</option>
                 <option value="BS Criminology">BS Criminology</option>
               </select>
-              <label class="bento-field-label" for="req-year-sel">New Year Level</label>
+              <label class="bento-field-label" for="req-year-sel">Year level</label>
               <select class="bento-input" id="req-year-sel">
                 <option value="1st Year">1st Year</option>
                 <option value="2nd Year">2nd Year</option>
                 <option value="3rd Year">3rd Year</option>
                 <option value="4th Year">4th Year</option>
               </select>
-              <button type="submit" class="bento-action-btn bento-action-btn--blue">Submit Request</button>
+              <button type="submit" class="course-submit-btn" id="course-req-submit-btn">
+                <span class="course-submit-btn__label" id="course-req-submit-lbl">Submit request</span>
+              </button>
             </form>
           `, (root) => {
+            const cSel = root.querySelector('#req-course-sel');
+            const ySel = root.querySelector('#req-year-sel');
+            if (cSel && s.course) cSel.value = s.course;
+            if (ySel && s.year_level) ySel.value = s.year_level;
             root.querySelector('#course-req-form').addEventListener('submit', async (e) => {
               e.preventDefault();
-              const rc = root.querySelector('#req-course-sel').value;
-              const ry = root.querySelector('#req-year-sel').value;
+              const btn = root.querySelector('#course-req-submit-btn');
+              const lbl = root.querySelector('#course-req-submit-lbl');
+              if (btn.disabled) return;
+              btn.disabled = true;
+              const rc = cSel.value;
+              const ry = ySel.value;
+              btn.classList.add('is-submitted');
+              if (lbl) lbl.textContent = '✓ Submitted';
               state.pendingCourseRequest = { requested_course: rc, requested_year: ry, status: 'pending' };
               syncAllStudentViews();
               await apiPost('/api/course-requests/create', { requested_course: rc, requested_year: ry });
-              closePopup();
+              setTimeout(() => closePopup(), 780);
             });
-          }, { sheet: true });
+          }, { sheet: true, sheetClean: true });
+        }
+        reqCourseBtn.addEventListener('click', () => {
+          askInlineEditConfirm(reqCourseBtn, openCourseChangeSheet);
         });
       }
 
@@ -7755,9 +7944,9 @@ template = r"""<!DOCTYPE html>
                       const isNow = (activeDay === todayDow && nowMin >= cls.start_min && nowMin <= cls.end_min);
                       return `
                         <div class="tt-class-card ${isNow ? 'is-current-class' : ''}">
-                          <div class="tt-class-time"><span>${cls.time_range}</span><span>${isNow ? 'NOW' : cls.room}</span></div>
+                          <div class="tt-class-time"><span>${cls.time_range}${isNow ? ' · Up next' : ''}</span><span class="tt-class-room-tag">${cls.room}</span></div>
                           <div class="tt-class-subj">${cls.subject}</div>
-                          <div class="tt-class-meta">${cls.teacher} · Room ${cls.room}</div>
+                          <div class="tt-class-meta">${cls.teacher}</div>
                         </div>
                       `;
                     }).join('')}
@@ -7802,8 +7991,10 @@ template = r"""<!DOCTYPE html>
         openSubpanel('Online Exams', 'EXAMS', '', (container) => {
           let activeExamId = null;
           let pickedAnswers = [];
+          let flaggedMissingIdx = -1;
 
           function drawList() {
+            flaggedMissingIdx = -1;
             container.innerHTML = state.exams.map((ex) => `
               <div class="bento-form-card">
                 <div style="display:flex;justify-content:space-between;align-items:center;gap:0.5rem;">
@@ -7823,6 +8014,7 @@ template = r"""<!DOCTYPE html>
                 activeExamId = Number(b.getAttribute('data-open-exam'));
                 const ex = state.exams.find((x) => x.id === activeExamId);
                 pickedAnswers = ex && ex.submission ? ex.submission.answers.slice() : new Array(ex.questions.length).fill(-1);
+                flaggedMissingIdx = -1;
                 drawExamDetail(ex);
               });
             });
@@ -7834,34 +8026,46 @@ template = r"""<!DOCTYPE html>
               <button type="button" class="inline-mini-btn inline-mini-btn--ghost" id="exam-back-list" style="align-self:flex-start;">← All Exams</button>
               <div style="font-size:0.88rem;font-weight:800;color:var(--ink-navy);">${ex.subject} — ${ex.title}</div>
               ${locked ? `<div class="bento-tile bento-tile--lime" style="cursor:default;"><div class="bento-tile__title">Score: ${ex.submission.score} / ${ex.submission.total}</div><div class="bento-tile__sub">Sent to Admin · Retakes disabled</div></div>` : ''}
-              ${ex.questions.map((q, qi) => `
-                <div class="exam-q-card">
-                  <div class="exam-q-text">${qi + 1}. ${q.q}</div>
-                  ${q.options.map((opt, oi) => {
-                    let cls = 'exam-opt-btn';
-                    if (locked) {
-                      if (oi === q.answer) cls += ' is-correct';
-                      else if (pickedAnswers[qi] === oi && oi !== q.answer) cls += ' is-wrong';
-                    } else if (pickedAnswers[qi] === oi) {
-                      cls += ' is-picked';
-                    }
-                    return `<button type="button" class="${cls}" data-q="${qi}" data-o="${oi}" ${locked ? 'disabled' : ''}>${opt}</button>`;
-                  }).join('')}
-                </div>
-              `).join('')}
+              ${ex.questions.map((q, qi) => {
+                const isMissing = !locked && flaggedMissingIdx === qi && pickedAnswers[qi] < 0;
+                return `
+                  <div class="exam-q-wrap" data-q-wrap="${qi}">
+                    <div class="exam-q-card ${isMissing ? 'is-unanswered' : ''}">
+                      <div class="exam-q-text">${qi + 1}. ${q.q}</div>
+                      ${q.options.map((opt, oi) => {
+                        let cls = 'exam-opt-btn';
+                        if (locked) {
+                          if (oi === q.answer) cls += ' is-correct';
+                          else if (pickedAnswers[qi] === oi && oi !== q.answer) cls += ' is-wrong';
+                        } else if (pickedAnswers[qi] === oi) {
+                          cls += ' is-picked';
+                        }
+                        return `<button type="button" class="${cls}" data-q="${qi}" data-o="${oi}" ${locked ? 'disabled' : ''}>${opt}</button>`;
+                      }).join('')}
+                    </div>
+                    ${isMissing ? '<div class="exam-q-error">Choose an answer</div>' : ''}
+                  </div>
+                `;
+              }).join('')}
               ${locked ? '' : '<button type="button" class="bento-action-btn bento-action-btn--blue" id="exam-submit-btn">Submit Exam</button>'}
             `;
             container.querySelector('#exam-back-list').addEventListener('click', drawList);
             if (!locked) {
               container.querySelectorAll('.exam-opt-btn').forEach((btn) => {
                 btn.addEventListener('click', () => {
-                  pickedAnswers[Number(btn.getAttribute('data-q'))] = Number(btn.getAttribute('data-o'));
+                  const qIdx = Number(btn.getAttribute('data-q'));
+                  pickedAnswers[qIdx] = Number(btn.getAttribute('data-o'));
+                  if (flaggedMissingIdx === qIdx) flaggedMissingIdx = -1;
                   drawExamDetail(ex);
                 });
               });
               container.querySelector('#exam-submit-btn').addEventListener('click', async () => {
-                if (pickedAnswers.some((a) => a < 0)) {
-                  openOkConfirm('Incomplete Exam', 'Please select an answer (A, B, C, or D) for every question.', '');
+                const firstMissing = pickedAnswers.findIndex((a) => a < 0);
+                if (firstMissing >= 0) {
+                  flaggedMissingIdx = firstMissing;
+                  drawExamDetail(ex);
+                  const targetWrap = container.querySelector(`[data-q-wrap="${firstMissing}"]`);
+                  if (targetWrap) targetWrap.scrollIntoView({ behavior: 'smooth', block: 'center' });
                   return;
                 }
                 const resp = await apiPost('/api/exams/submit', { exam_id: ex.id, answers: pickedAnswers });
