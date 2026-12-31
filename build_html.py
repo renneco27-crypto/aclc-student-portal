@@ -2354,7 +2354,7 @@ template = r"""<!DOCTYPE html>
        FRONT-END FIXES, DARK THEME & MICRO-ANIMATIONS (A–O)
        ========================================================== */
     :root {
-      --ease: cubic-bezier(0.4, 0, 0.2, 1);
+      --ease: ease-in-out;
       --nav-bg: #ffffff;
       --surface-bg: #f4f7fc;
       --card-bg: #ffffff;
@@ -2426,13 +2426,17 @@ template = r"""<!DOCTYPE html>
       pointer-events: none;
       will-change: transform, opacity;
     }
-    .phone-screen--signin .signin-hero {
-      block-size: clamp(12.2rem, 31dvh, 16.2rem) !important;
-      min-block-size: 12rem !important;
-    }
+    /* Original login layout restored: person fully visible, less round top corners, 400ms ease-out slide-up */
     .phone-screen--signin .signin-card {
-      padding: 0.85rem 1.05rem 1rem !important;
-      gap: 0.48rem !important;
+      border-start-start-radius: 0.85rem;
+      border-start-end-radius: 0.85rem;
+    }
+    .phone-screen--signin.is-current .signin-card {
+      animation: signinPanelSlideUp 400ms ease-out both;
+    }
+    @keyframes signinPanelSlideUp {
+      from { transform: translateY(100%); opacity: 0.2; }
+      to { transform: translateY(0); opacity: 1; }
     }
     .phone-screen--signin .signin-black-notch {
       transform-origin: 50% 0%;
@@ -2577,15 +2581,20 @@ template = r"""<!DOCTYPE html>
       border: 1.5px solid #ffffff;
     }
     .notif-dropdown-backdrop {
-      display: none;
       position: fixed;
       inset: 0;
       z-index: 64;
       background: rgba(10, 22, 46, 0.28);
       backdrop-filter: none;
       -webkit-backdrop-filter: none;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 250ms ease-out;
     }
-    .notif-dropdown-backdrop.is-open { display: block; }
+    .notif-dropdown-backdrop.is-open {
+      opacity: 1;
+      pointer-events: auto;
+    }
     .notif-dropdown {
       position: fixed;
       z-index: 65;
@@ -2599,15 +2608,14 @@ template = r"""<!DOCTYPE html>
       box-shadow: 0 18px 44px rgba(10, 24, 56, 0.16);
       transform-origin: top right;
       opacity: 0;
-      transform: scale(0.6);
+      transform: scale(0.9);
       pointer-events: none;
-      transition: transform 180ms var(--ease), opacity 180ms var(--ease);
+      transition: transform 250ms ease-out, opacity 250ms ease-out;
     }
     .notif-dropdown.is-open {
       opacity: 1;
       transform: scale(1);
       pointer-events: auto;
-      transition: transform 250ms var(--ease), opacity 250ms var(--ease);
     }
     .notif-dropdown__pointer {
       position: absolute;
@@ -3350,10 +3358,10 @@ template = r"""<!DOCTYPE html>
     }
     .mini-card-dot {
       position: absolute;
-      inset-block-start: 0.45rem;
-      inset-inline-end: 0.45rem;
-      inline-size: 0.72rem;
-      block-size: 0.72rem;
+      inset-block-start: -0.2rem;
+      inset-inline-end: -0.2rem;
+      inline-size: 0.68rem;
+      block-size: 0.68rem;
       border-radius: 50%;
       background: #e11d48;
       border: 2px solid #ffffff;
@@ -3501,6 +3509,198 @@ template = r"""<!DOCTYPE html>
     }
     .checklist-row__status--declined { color: #dc2626 !important; font-weight: 800; }
     .checklist-row__status--approved { color: #16a34a !important; font-weight: 800; }
+
+
+    /* ==========================================================
+       PRIVACY BOTTOM SHEET (300ms), CLEAN QR VIEW, HELP & SUPPORT,
+       AND STAGGERED LIST ITEM ANIMATIONS
+       ========================================================== */
+    .vpopup-card.is-sheet-300 {
+      animation: sheetSlideUp 300ms ease-out forwards !important;
+    }
+    .export-sheet-body {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      gap: 0.72rem;
+      padding: 0.4rem 0.25rem 0.2rem;
+    }
+    .export-sheet-icon {
+      inline-size: 3rem;
+      block-size: 3rem;
+      border-radius: 50%;
+      background: #eef4ff;
+      color: #0a1f44;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+    body.theme-dark .export-sheet-icon {
+      background: #1e2d4a;
+      color: #9ec0ff;
+    }
+    .export-sheet-icon svg { inline-size: 1.35rem; block-size: 1.35rem; }
+    .export-sheet-title {
+      margin: 0;
+      font-size: 1.12rem;
+      font-weight: 800;
+      color: var(--ink-navy);
+      letter-spacing: -0.02em;
+    }
+    .export-sheet-text {
+      margin: 0;
+      font-size: 0.84rem;
+      line-height: 1.5;
+      color: var(--ink-muted);
+      max-inline-size: 18rem;
+    }
+
+    /* Clean Full-Screen Student QR Pass (Name + QR + ID Number only) */
+    .qr-fullscreen-clean {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 0.78rem;
+      padding: 0.25rem 0.2rem;
+      text-align: center;
+    }
+    .qr-fullscreen-name {
+      font-size: 1.1rem;
+      font-weight: 800;
+      color: var(--ink-navy);
+    }
+    .qr-fullscreen-box {
+      inline-size: 13.5rem;
+      block-size: 13.5rem;
+      padding: 0.65rem;
+      border-radius: 1.1rem;
+      border: 1.5px solid var(--border-soft);
+      background: #ffffff;
+    }
+    .qr-fullscreen-id {
+      font-size: 0.86rem;
+      font-weight: 700;
+      color: var(--ink-muted);
+      letter-spacing: 0.02em;
+    }
+
+    /* Help and Support — Clean Fitts/Hick Hierarchy (Navy, Blue, White) */
+    .help-clean-wrap {
+      display: flex;
+      flex-direction: column;
+      gap: 1.15rem;
+    }
+    .help-clean-heading {
+      margin: 0;
+      font-size: 1.55rem;
+      font-weight: 800;
+      letter-spacing: -0.025em;
+      color: var(--ink-navy);
+      line-height: 1.15;
+    }
+    .help-clean-form {
+      display: flex;
+      flex-direction: column;
+      gap: 0.68rem;
+      background: var(--card-bg);
+      border: 1px solid var(--border-soft);
+      border-radius: 1rem;
+      padding: 1rem;
+    }
+    .help-topic-label {
+      font-size: 0.74rem;
+      font-weight: 700;
+      color: var(--ink-muted);
+    }
+    .help-topic-chips {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 0.48rem;
+    }
+    .help-topic-chip {
+      appearance: none;
+      border: 1.5px solid var(--border-soft);
+      background: transparent;
+      color: var(--ink-navy);
+      border-radius: 0.72rem;
+      min-block-size: 2.75rem;
+      padding: 0.5rem 0.75rem;
+      font-size: 0.8rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: background-color 200ms ease-in-out, border-color 200ms ease-in-out, color 200ms ease-in-out, transform 100ms ease-in-out;
+    }
+    .help-topic-chip.is-selected {
+      background: #0d5bd9;
+      border-color: #0d5bd9;
+      color: #ffffff;
+    }
+    .help-textarea {
+      inline-size: 100%;
+      border: 1.5px solid var(--border-soft);
+      border-radius: 0.72rem;
+      padding: 0.72rem 0.82rem;
+      font-family: inherit;
+      font-size: 0.84rem;
+      line-height: 1.45;
+      color: var(--ink-navy);
+      background: transparent;
+      resize: vertical;
+      min-block-size: 5.5rem;
+    }
+    .help-textarea:focus {
+      outline: none;
+      border-color: #0d5bd9;
+    }
+    .help-info-list {
+      display: flex;
+      flex-direction: column;
+      padding-inline: 0.25rem;
+    }
+    .help-info-row {
+      display: flex;
+      align-items: center;
+      gap: 0.68rem;
+      padding: 0.62rem 0;
+      border-block-end: 1px solid var(--border-soft);
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: var(--ink-muted);
+    }
+    .help-info-row:last-child { border-block-end: 0; }
+    .help-info-row svg {
+      inline-size: 1.05rem;
+      block-size: 1.05rem;
+      color: #0d5bd9;
+      flex-shrink: 0;
+    }
+
+    /* Staggered list item slide-up animations (Item 7) */
+    @keyframes listItemRise {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .phone-screen.is-current .list-item,
+    .phone-screen.is-current .checklist-row,
+    .phone-screen.is-current .receipt-row,
+    .subpanel-overlay.is-open .tt-class-card,
+    .subpanel-overlay.is-open .exam-q-card {
+      animation: listItemRise 260ms ease-in-out both;
+    }
+    .phone-screen.is-current .list-item:nth-child(2),
+    .phone-screen.is-current .checklist-row:nth-child(2),
+    .subpanel-overlay.is-open .tt-class-card:nth-child(2) { animation-delay: 40ms; }
+    .phone-screen.is-current .list-item:nth-child(3),
+    .phone-screen.is-current .checklist-row:nth-child(3),
+    .subpanel-overlay.is-open .tt-class-card:nth-child(3) { animation-delay: 80ms; }
+    .phone-screen.is-current .list-item:nth-child(4),
+    .phone-screen.is-current .checklist-row:nth-child(4),
+    .subpanel-overlay.is-open .tt-class-card:nth-child(4) { animation-delay: 120ms; }
+    .phone-screen.is-current .list-item:nth-child(5),
+    .phone-screen.is-current .checklist-row:nth-child(5),
+    .subpanel-overlay.is-open .tt-class-card:nth-child(5) { animation-delay: 160ms; }
+    .phone-screen.is-current .list-item:nth-child(6) { animation-delay: 200ms; }
 
   </style>
 </head>
@@ -3785,9 +3985,9 @@ template = r"""<!DOCTYPE html>
           </div>
 
           <div class="dual-mini-cards">
-            <button type="button" class="mini-stat-card mini-stat-card--blue js-open-subpanel" data-subpanel="exams-abcd" style="position:relative;">
-              <span class="mini-card-dot" id="home-exams-badge" aria-label="Pending exams"></span>
-              <span class="mini-stat-card__icon" aria-hidden="true">
+            <button type="button" class="mini-stat-card mini-stat-card--blue js-open-subpanel" data-subpanel="exams-abcd">
+              <span class="mini-stat-card__icon" style="position:relative;overflow:visible;" aria-hidden="true">
+                <span class="mini-card-dot" id="home-exams-badge" aria-label="Pending exams"></span>
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
                   <rect x="5" y="4" width="14" height="17" rx="2"/>
                   <path d="M9.5 13l2 2 3.5-3.5"/>
@@ -3800,9 +4000,9 @@ template = r"""<!DOCTYPE html>
               <svg class="mini-stat-card__chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"/></svg>
             </button>
 
-            <button type="button" class="mini-stat-card mini-stat-card--peach" data-goto="screen-requirements" style="position:relative;">
-              <span class="mini-card-dot" id="home-req-badge" aria-label="Missing requirements"></span>
-              <span class="mini-stat-card__icon" aria-hidden="true">
+            <button type="button" class="mini-stat-card mini-stat-card--peach" data-goto="screen-requirements">
+              <span class="mini-stat-card__icon" style="position:relative;overflow:visible;" aria-hidden="true">
+                <span class="mini-card-dot" id="home-req-badge" aria-label="Missing requirements"></span>
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
                   <path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8l-5-5Z"/>
                   <path d="M9 12h6M9 16h4"/>
@@ -3925,7 +4125,6 @@ template = r"""<!DOCTYPE html>
               <div class="sid-card-3d" id="sid-card-3d">
                 <div class="sid-card-face sid-card-face--front">
                   <img src="%%IMG_ID_FRONT%%" alt="ACLC College Student Identification Card" />
-                  <div class="sid-id-live-strip" aria-hidden="true"><span class="js-student-full">Juan Dela Cruz</span> · ID <span class="js-student-id-no">2026-00123</span></div>
                 </div>
                 <div class="sid-card-face sid-card-face--back">
                   <div class="sid-back-slot" aria-hidden="true"></div>
@@ -4094,8 +4293,6 @@ template = r"""<!DOCTYPE html>
             </div>
             <div class="profile-hero-actions">
               <button type="button" class="edit-pill-btn" id="edit-profile-btn">Edit</button>
-              <button type="button" class="change-photo-btn js-change-photo" id="change-photo-btn">Change photo</button>
-              <button type="button" class="change-photo-btn" id="request-course-btn">Change course/year</button>
             </div>
           </div>
 
@@ -4152,6 +4349,35 @@ template = r"""<!DOCTYPE html>
               <div class="list-item__content">
                 <div class="list-item__kicker">Guardian</div>
                 <div class="list-item__val js-guardian-val">Maria Dela Cruz</div>
+              </div>
+              <svg class="list-item__chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"/></svg>
+            </button>
+
+            <button type="button" class="list-item js-change-photo" id="change-photo-btn">
+              <span class="list-item__icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M4 8.5A2.5 2.5 0 0 1 6.5 6h2l1.2-1.8h4.6L15.5 6h2A2.5 2.5 0 0 1 20 8.5v9A2.5 2.5 0 0 1 17.5 20h-11A2.5 2.5 0 0 1 4 17.5v-9Z"/>
+                  <circle cx="12" cy="13" r="3.2"/>
+                </svg>
+              </span>
+              <div class="list-item__content">
+                <div class="list-item__kicker">Profile photo</div>
+                <div class="list-item__val">Change photo</div>
+              </div>
+              <svg class="list-item__chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"/></svg>
+            </button>
+
+            <button type="button" class="list-item" id="request-course-btn">
+              <span class="list-item__icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M2.2 9.2 12 4.2l9.8 5-9.8 5-9.8-5Z"/>
+                  <path d="M6.2 11.6v4.6c0 1.7 2.6 3.1 5.8 3.1s5.8-1.4 5.8-3.1v-4.6"/>
+                  <path d="M21.8 9.2v5.4"/>
+                </svg>
+              </span>
+              <div class="list-item__content">
+                <div class="list-item__kicker">Academic program</div>
+                <div class="list-item__val">Change course/year</div>
               </div>
               <svg class="list-item__chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"/></svg>
             </button>
@@ -4669,7 +4895,7 @@ template = r"""<!DOCTYPE html>
       document.querySelectorAll('[data-goto]:not(.bottom-nav__item)').forEach((el) => {
         el.addEventListener('click', () => {
           const target = el.getAttribute('data-goto');
-          if (el.classList.contains('quick-action')) openFromShortcut(target, el);
+          if (el.classList.contains('quick-action') || el.classList.contains('mini-stat-card')) openFromShortcut(target, el);
           else showScreen(target, true);
         });
       });
@@ -6117,7 +6343,7 @@ template = r"""<!DOCTYPE html>
             seg.setAttribute('aria-hidden', 'true');
             const fill = document.createElement('span');
             fill.className = 'dues-step__seg-fill';
-            if (allPaid) fill.style.transitionDelay = `${idx * 70}ms`;
+            if (allPaid) fill.style.transitionDelay = `${180 + idx * 70}ms`;
             seg.appendChild(fill);
             stepper.appendChild(seg);
             if (isPaidSeg && animateIdx === idx) {
@@ -6321,11 +6547,11 @@ template = r"""<!DOCTYPE html>
 
       function buildSearchIndex() {
         const items = [
-          { title: 'Grades & Schedule', sub: 'Academics', action: () => showScreen('screen-grades', true) },
-          { title: 'Student ID & QR', sub: 'ID Card', action: () => showScreen('screen-student-id', true) },
-          { title: 'Requirements', sub: 'Upload documents', action: () => showScreen('screen-requirements', true) },
-          { title: 'Council Dues', sub: 'GCash & receipts', action: () => showScreen('screen-dues', true) },
-          { title: 'Profile & Appearance', sub: 'Settings & Theme', action: () => showScreen('screen-profile', true) },
+          { title: 'Grades & Schedule', sub: 'Academics', screen: 'screen-grades', action: () => showScreen('screen-grades', true) },
+          { title: 'Student ID & QR', sub: 'ID Card', screen: 'screen-student-id', action: () => showScreen('screen-student-id', true) },
+          { title: 'Requirements', sub: 'Upload documents', screen: 'screen-requirements', action: () => showScreen('screen-requirements', true) },
+          { title: 'Council Dues', sub: 'GCash & receipts', screen: 'screen-dues', action: () => showScreen('screen-dues', true) },
+          { title: 'Profile & Appearance', sub: 'Settings & Theme', screen: 'screen-profile', action: () => showScreen('screen-profile', true) },
           { title: 'Quizzes & Practice', sub: 'Academics', action: () => launchSubpanelByKey('quizzes') },
           { title: 'Attendance Record', sub: 'Academics', action: () => launchSubpanelByKey('attendance') },
           { title: 'Midterm Examinations', sub: 'Jan 18', action: () => launchSubpanelByKey('exams') }
@@ -6362,7 +6588,7 @@ template = r"""<!DOCTYPE html>
             btn.addEventListener('click', () => {
               searchResultsBox.classList.remove('is-open');
               searchInput.value = '';
-              m.action();
+              if (m.screen) openFromShortcut(m.screen, btn); else m.action();
             });
             searchResultsBox.appendChild(btn);
           });
@@ -6963,25 +7189,84 @@ template = r"""<!DOCTYPE html>
             container.querySelectorAll('[data-pref]').forEach((sw) => sw.addEventListener('click', () => {
               const k = sw.getAttribute('data-pref'); state.prefs[k] = !state.prefs[k]; sw.classList.toggle('is-on', state.prefs[k]);
             }));
-            container.querySelector('#export-data-btn').addEventListener('click', () => openOkConfirm('Data Export Requested', 'A copy of your student portal summary is ready for download (demo).', 'OK'));
+            container.querySelector('#export-data-btn').addEventListener('click', () => {
+              openPopup('', '', `
+                <div class="export-sheet-body">
+                  <div class="export-sheet-icon" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                      <path d="M12 4v11m-4-4 4 4 4-4"/><path d="M5 19h14"/>
+                    </svg>
+                  </div>
+                  <h3 class="export-sheet-title">Data Export Requested</h3>
+                  <p class="export-sheet-text">A copy of your student portal summary is ready for download.</p>
+                  <button type="button" class="primary-navy-btn" id="export-sheet-done" style="inline-size:100%;margin-block-start:0.4rem;">Done</button>
+                </div>
+              `, (root) => {
+                vpopupCard.classList.add('is-sheet-300');
+                root.querySelector('#export-sheet-done').addEventListener('click', () => {
+                  vpopupCard.classList.remove('is-sheet-300');
+                  closePopup();
+                });
+              }, { sheet: true });
+            });
           });
         } else if (key === 'settings-help') {
-          openSubpanel('Help and support', 'MIS DESK', `
-            <div class="bento-tile bento-tile--sky" style="cursor:default;">
-              <div class="bento-tile__title">ACLC Ormoc MIS Helpdesk</div>
-              <div class="bento-tile__sub">Room 102 · mis.ormoc@aclc.edu.ph · Mon–Sat 8:00 AM – 5:00 PM</div>
-            </div>
-            <form class="bento-form-card" id="help-ticket-form">
-              <strong style="font-size:0.84rem;">Send Support Message</strong>
-              <label class="bento-field-label" for="help-subject">Topic</label>
-              <input class="bento-input" id="help-subject" placeholder="e.g. Student ID QR or Enrollment" required />
-              <button type="submit" class="bento-action-btn bento-action-btn--lime">Submit Support Request</button>
-            </form>
-          `, (container) => {
+          openSubpanel('Help and support', '', '', (container) => {
+            let selectedTopic = 'Student ID';
+            const topics = ['Student ID', 'Enrollment', 'Grades', 'Other'];
+            container.innerHTML = `
+              <div class="help-clean-wrap">
+                <h2 class="help-clean-heading">How can we help?</h2>
+                <form class="help-clean-form" id="help-ticket-form">
+                  <div class="help-topic-label">Select a topic</div>
+                  <div class="help-topic-chips" role="radiogroup" aria-label="Support topic">
+                    ${topics.map((t, i) => `<button type="button" class="help-topic-chip ${i === 0 ? 'is-selected' : ''}" data-topic="${t}" aria-pressed="${i === 0 ? 'true' : 'false'}">${t}</button>`).join('')}
+                  </div>
+                  <label class="help-topic-label" for="help-message">Message</label>
+                  <textarea class="help-textarea" id="help-message" rows="4" placeholder="Describe what you need help with..." required></textarea>
+                  <button type="submit" class="primary-navy-btn" style="inline-size:100%;min-block-size:3rem;font-size:0.9rem;">Send request</button>
+                </form>
+
+                <div class="help-info-list">
+                  <div class="help-info-row">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s7-5.8 7-11.2A7 7 0 0 0 5 9.8C5 15.2 12 21 12 21Z"/><circle cx="12" cy="9.8" r="2.3"/></svg>
+                    <span>Room 102</span>
+                  </div>
+                  <div class="help-info-row">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2.2"/><path d="m4 7 8 6 8-6"/></svg>
+                    <span>mis.ormoc@aclc.edu.ph</span>
+                  </div>
+                  <div class="help-info-row">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.2 2"/></svg>
+                    <span>Mon–Sat, 8:00 AM–5:00 PM</span>
+                  </div>
+                </div>
+              </div>
+            `;
+            container.querySelectorAll('.help-topic-chip').forEach((chip) => {
+              chip.addEventListener('click', () => {
+                selectedTopic = chip.getAttribute('data-topic');
+                container.querySelectorAll('.help-topic-chip').forEach((c) => {
+                  const sel = c === chip;
+                  c.classList.toggle('is-selected', sel);
+                  c.setAttribute('aria-pressed', sel ? 'true' : 'false');
+                });
+              });
+            });
             container.querySelector('#help-ticket-form').addEventListener('submit', (e) => {
               e.preventDefault();
-              const topic = (container.querySelector('#help-subject').value || 'Support').trim();
-              openOkConfirm('Ticket Submitted', `MIS Helpdesk received your note about <strong>${topic}</strong>.`, 'OK');
+              const msg = (container.querySelector('#help-message').value || '').trim();
+              container.querySelector('#help-message').value = '';
+              openPopup('', '', `
+                <div class="export-sheet-body">
+                  <div class="export-sheet-icon" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 5 5L20 7"/></svg>
+                  </div>
+                  <h3 class="export-sheet-title">Request Sent</h3>
+                  <p class="export-sheet-text">MIS received your <strong>${selectedTopic}</strong> request${msg ? '.' : '.'}</p>
+                  <button type="button" class="primary-navy-btn" id="help-sent-done" style="inline-size:100%;margin-block-start:0.4rem;">Done</button>
+                </div>
+              `, (root) => root.querySelector('#help-sent-done').addEventListener('click', closePopup), { sheet: true });
             });
           });
         }
@@ -7194,21 +7479,16 @@ template = r"""<!DOCTYPE html>
         freshQrBtn.addEventListener('click', () => {
           const s = getCurrentStudent();
           const gatePayload = `ACLC-GATE:${s.student_id_no}`;
-          openPopup('Campus Gate QR Pass', '', `
-            <div class="bento-dark-strip">
-              <span class="bento-dark-strip__orb">QR</span>
-              <div class="bento-dark-strip__body">
-                <div class="bento-dark-strip__title">${s.full}</div>
-                <div class="bento-dark-strip__sub">ID No. ${s.student_id_no} · ${s.gate_enrolled ? 'Gate Enrolled' : 'Ready to scan'}</div>
+          openPopup('', '', `
+            <div class="qr-fullscreen-clean">
+              <div class="qr-fullscreen-name">${s.full}</div>
+              <div class="qr-fullscreen-box">
+                ${makeDeterministicQrSvg(gatePayload)}
               </div>
-              <span class="bento-dark-strip__tag">${s.gate_enrolled ? 'ENROLLED' : 'ACTIVE'}</span>
+              <div class="qr-fullscreen-id">ID No. ${s.student_id_no}</div>
+              <button type="button" class="primary-navy-btn" id="close-gate-qr" style="inline-size:100%;margin-block-start:0.5rem;">Done</button>
             </div>
-            <div style="inline-size:12rem;block-size:12rem;margin:0.25rem auto;padding:0.55rem;border-radius:1rem;border:1.5px solid #dce5f4;background:#fff;">
-              ${makeDeterministicQrSvg(gatePayload)}
-            </div>
-            <div style="text-align:center;font-size:0.72rem;font-weight:700;color:var(--ink-muted);">${gatePayload}</div>
-            <button type="button" class="bento-action-btn bento-action-btn--blue" id="close-gate-qr">Done</button>
-          `, (root) => root.querySelector('#close-gate-qr').addEventListener('click', closePopup));
+          `, (root) => root.querySelector('#close-gate-qr').addEventListener('click', closePopup), { sheet: true });
         });
       }
 
