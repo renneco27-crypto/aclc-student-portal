@@ -2530,18 +2530,22 @@
       position: fixed;
       inset: 0;
       z-index: 64;
-      background: rgba(10, 22, 46, 0.16);
+      background: rgba(10, 22, 46, 0.28);
+      backdrop-filter: none;
+      -webkit-backdrop-filter: none;
     }
     .notif-dropdown-backdrop.is-open { display: block; }
     .notif-dropdown {
       position: fixed;
       z-index: 65;
-      inline-size: min(20.5rem, calc(100vw - 1.5rem));
-      background: var(--card-bg);
-      border-radius: 1.15rem;
-      border: 1px solid var(--border-soft);
-      box-shadow: 0 18px 42px rgba(10, 24, 56, 0.18);
-      padding: 0.8rem;
+      left: 16px;
+      right: 16px;
+      max-inline-size: calc(430px - 32px);
+      margin-inline: auto;
+      background: #ffffff;
+      border-radius: 22px;
+      padding: 22px;
+      box-shadow: 0 18px 44px rgba(10, 24, 56, 0.16);
       transform-origin: top right;
       opacity: 0;
       transform: scale(0.6);
@@ -2554,54 +2558,88 @@
       pointer-events: auto;
       transition: transform 250ms var(--ease), opacity 250ms var(--ease);
     }
-    .notif-dropdown__head {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      margin-block-end: 0.55rem;
-      font-size: 0.88rem;
-      color: var(--ink-navy);
+    .notif-dropdown__pointer {
+      position: absolute;
+      top: -6px;
+      right: 18px;
+      width: 14px;
+      height: 14px;
+      background: inherit;
+      transform: rotate(45deg);
+      border-radius: 2px 0 0 0;
+      pointer-events: none;
     }
-    .notif-dropdown__close {
-      appearance: none;
-      border: 0;
-      background: rgba(13, 91, 217, 0.08);
-      color: var(--ink-navy);
-      inline-size: 1.65rem;
-      block-size: 1.65rem;
-      border-radius: 50%;
-      font-size: 0.78rem;
+    .notif-dropdown__count {
+      font-size: 22px;
       font-weight: 800;
-      cursor: pointer;
+      line-height: 1.2;
+      letter-spacing: -0.02em;
+      color: #0a1f44;
+      margin-block-end: 6px;
     }
+    body.theme-dark .notif-dropdown__count { color: #edf3ff; }
     .notif-dropdown__list {
       display: flex;
       flex-direction: column;
-      gap: 0.45rem;
     }
-    .notif-card-item {
-      border-radius: 0.8rem;
-      padding: 0.62rem 0.72rem;
-      background: #f3f7fd;
-      border: 1px solid #e3ecf8;
+    .notif-row {
+      display: grid;
+      grid-template-columns: 44px minmax(0, 1fr);
+      column-gap: 14px;
+      align-items: baseline;
+      padding: 13px 0;
+      background: transparent;
+      border: 0;
+      text-align: start;
+      width: 100%;
+      cursor: pointer;
       opacity: 0;
       transform: translateY(-8px);
       transition: transform 220ms var(--ease), opacity 220ms var(--ease);
     }
-    .notif-dropdown.is-open .notif-card-item.is-shown {
+    .notif-dropdown.is-open .notif-row.is-shown {
       opacity: 1;
       transform: translateY(0);
     }
-    .notif-card-item__meta {
-      display: flex;
-      justify-content: space-between;
-      font-size: 0.6rem;
-      font-weight: 700;
-      color: var(--ink-muted);
-      margin-block-end: 0.16rem;
+    .notif-row--divider {
+      border-block-start: 1px solid #e9eef6;
     }
-    .notif-card-item__title { font-size: 0.76rem; font-weight: 800; color: var(--ink-navy); }
-    .notif-card-item__sub { font-size: 0.66rem; color: var(--ink-body); margin-block-start: 0.12rem; line-height: 1.32; }
+    body.theme-dark .notif-row--divider {
+      border-block-start-color: #24324d;
+    }
+    .notif-row__time {
+      font-size: 12px;
+      font-weight: 500;
+      color: #8a96aa;
+      white-space: nowrap;
+    }
+    .notif-row__text {
+      min-inline-size: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+    .notif-row__title {
+      font-size: 15px;
+      font-weight: 700;
+      line-height: 1.3;
+      color: #0a1f44;
+    }
+    body.theme-dark .notif-row__title { color: #edf3ff; }
+    .notif-row__sub {
+      font-size: 14px;
+      font-weight: 400;
+      line-height: 1.35;
+      color: #6c7a91;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    body.theme-dark .notif-row__sub { color: #94a7c6; }
+    .notif-row.is-read .notif-row__title {
+      font-weight: 400;
+      color: #8a96aa;
+    }
 
     /* Item 3 & Micro-animation E: Inline expandable Calendar + Schedule under it */
     .home-cal-shell {
@@ -3866,10 +3904,8 @@
   <!-- Bell Notification Dropdown (Micro-animation D) -->
   <div class="notif-dropdown-backdrop" id="notif-dropdown-backdrop"></div>
   <div class="notif-dropdown" id="notif-dropdown" role="dialog" aria-label="Notifications" aria-hidden="true">
-    <div class="notif-dropdown__head">
-      <strong>Notifications</strong>
-      <button type="button" class="notif-dropdown__close" id="notif-dropdown-close" aria-label="Close notifications">✕</button>
-    </div>
+    <span class="notif-dropdown__pointer" id="notif-dropdown-pointer" aria-hidden="true"></span>
+    <div class="notif-dropdown__count" id="notif-dropdown-count">2 new</div>
     <div class="notif-dropdown__list" id="notif-dropdown-list"></div>
   </div>
 
@@ -4001,9 +4037,9 @@
           'Sun, Jan 3': ['Rest Day · Midterm Module Review']
         },
         notifications: [
-          { title: 'Midterm Permit Cleared', time: '2h ago', detail: 'You are cleared to take the January 18 Midterm Examinations.' },
-          { title: `January Council Dues (${PESO}50.00)`, time: '1d ago', detail: 'Pay via GCash or present cash pass to your BSIT Council officer.' },
-          { title: 'Requirements Needed', time: '2d ago', detail: 'Submit your enrollment requirements in the Requirements tab.' }
+          { time: '2h', title: 'Midterm permit cleared', detail: 'Exams start January 18.', unread: true },
+          { time: '1d', title: `January dues, ${PESO}50.00`, detail: 'GCash or cash to your officer.', unread: true },
+          { time: '2d', title: 'Requirements needed', detail: '', unread: false }
         ],
         prefs: {
           examAlerts: true,
@@ -4097,6 +4133,8 @@
       const notifDropdown = document.getElementById('notif-dropdown');
       const notifBackdrop = document.getElementById('notif-dropdown-backdrop');
       const notifList = document.getElementById('notif-dropdown-list');
+      const notifCountEl = document.getElementById('notif-dropdown-count');
+      const notifPointer = document.getElementById('notif-dropdown-pointer');
       let activeBellBtn = null;
 
       function closeNotifDropdown() {
@@ -4110,6 +4148,48 @@
         }
       }
 
+      function renderNotifRows(animateStagger) {
+        const unread = state.notifications.filter((n) => n.unread);
+        const read = state.notifications.filter((n) => !n.unread);
+        const ordered = unread.concat(read);
+        notifCountEl.textContent = unread.length > 0 ? `${unread.length} new` : 'All caught up';
+
+        // Update red dot visibility on all bell buttons
+        document.querySelectorAll('.bell-dot').forEach((d) => {
+          d.style.display = unread.length > 0 ? '' : 'none';
+        });
+
+        notifList.innerHTML = '';
+        let firstReadSeen = false;
+        ordered.forEach((n, idx) => {
+          const isRead = !n.unread;
+          const addDivider = isRead && !firstReadSeen && unread.length > 0;
+          if (isRead) firstReadSeen = true;
+
+          const row = document.createElement('button');
+          row.type = 'button';
+          row.className = `notif-row${isRead ? ' is-read' : ''}${addDivider ? ' notif-row--divider' : ''}`;
+          if (!animateStagger) row.classList.add('is-shown');
+          row.innerHTML = `
+            <span class="notif-row__time">${n.time}</span>
+            <span class="notif-row__text">
+              <span class="notif-row__title">${n.title}</span>
+              ${!isRead && n.detail ? `<span class="notif-row__sub">${n.detail}</span>` : ''}
+            </span>
+          `;
+          row.addEventListener('click', () => {
+            if (n.unread) {
+              n.unread = false;
+              renderNotifRows(false);
+            }
+          });
+          notifList.appendChild(row);
+          if (animateStagger) {
+            setTimeout(() => row.classList.add('is-shown'), 50 + idx * 50);
+          }
+        });
+      }
+
       function openNotifDropdown(bellEl) {
         if (notifDropdown.classList.contains('is-open') && activeBellBtn === bellEl) {
           closeNotifDropdown();
@@ -4118,27 +4198,26 @@
         activeBellBtn = bellEl;
         bellEl.setAttribute('aria-expanded', 'true');
         const r = bellEl.getBoundingClientRect();
-        const topPx = Math.min(window.innerHeight - 280, r.bottom + 8);
-        const rightPx = Math.max(12, window.innerWidth - r.right);
+        const topPx = Math.min(window.innerHeight - 260, r.bottom + 12);
         notifDropdown.style.top = `${topPx}px`;
-        notifDropdown.style.right = `${rightPx}px`;
-        notifDropdown.style.transformOrigin = 'top right';
 
-        notifList.innerHTML = state.notifications.map((n) => `
-          <div class="notif-card-item">
-            <div class="notif-card-item__meta"><span>ACLC</span><span>${n.time}</span></div>
-            <div class="notif-card-item__title">${n.title}</div>
-            <div class="notif-card-item__sub">${n.detail}</div>
-          </div>
-        `).join('');
+        // Aim pointer directly at the tapped bell's center
+        const ddRect = notifDropdown.getBoundingClientRect();
+        const bellCenterX = r.left + r.width / 2;
+        const ddLeft = Math.max(16, (window.innerWidth - Math.min(window.innerWidth - 32, 398)) / 2);
+        const ddWidth = Math.min(window.innerWidth - 32, 398);
+        const pointerLeft = Math.max(24, Math.min(ddWidth - 28, bellCenterX - ddLeft - 7));
+        if (notifPointer) {
+          notifPointer.style.left = `${pointerLeft.toFixed(1)}px`;
+          notifPointer.style.right = 'auto';
+        }
+        notifDropdown.style.transformOrigin = `${(pointerLeft + 7).toFixed(1)}px -8px`;
 
+        renderNotifRows(true);
         notifBackdrop.classList.add('is-open');
         requestAnimationFrame(() => {
           notifDropdown.classList.add('is-open');
           notifDropdown.setAttribute('aria-hidden', 'false');
-          notifList.querySelectorAll('.notif-card-item').forEach((card, idx) => {
-            setTimeout(() => card.classList.add('is-shown'), 50 + idx * 50);
-          });
         });
       }
 
@@ -4148,7 +4227,6 @@
           openNotifDropdown(btn);
         });
       });
-      document.getElementById('notif-dropdown-close').addEventListener('click', closeNotifDropdown);
       notifBackdrop.addEventListener('click', closeNotifDropdown);
 
       document.addEventListener('keydown', (e) => {
