@@ -1461,7 +1461,7 @@ template = r"""<!DOCTYPE html>
       inline-size: 100%;
       block-size: 100%;
       pointer-events: none;
-      z-index: 4;
+      z-index: 2;
       filter: drop-shadow(0 6px 10px rgba(10, 26, 62, 0.14));
     }
 
@@ -1475,7 +1475,7 @@ template = r"""<!DOCTYPE html>
       pointer-events: none;
       user-select: none;
       will-change: transform;
-      z-index: 3;
+      z-index: 4;
       filter: drop-shadow(0 3px 5px rgba(10, 26, 62, 0.2));
     }
 
@@ -1487,7 +1487,7 @@ template = r"""<!DOCTYPE html>
       transform-origin: 50% 19px;
       perspective: 1000px;
       will-change: transform;
-      z-index: 2;
+      z-index: 3;
       cursor: grab;
     }
     .sid-lanyard-rig:active .sid-card-tilt-wrap { cursor: grabbing; }
@@ -3620,21 +3620,27 @@ template = r"""<!DOCTYPE html>
         constructor(rigEl) {
           this.rigEl = rigEl;
           this.canvas = document.getElementById('sid-ribbon-canvas');
-          this.ctx = this.canvas ? this.canvas.getContext('2d') : null;
+          this.gl = null;
+          this.glOk = false;
+          this.ctx = null;
           this.claspEl = document.getElementById('sid-clasp-img');
           this.cardWrap = document.getElementById('sid-card-flip');
           this.card3d = document.getElementById('sid-card-3d');
+
+          this.initGL();
 
           this.strapImg = new Image();
           this.strapLoaded = false;
           this.strapImg.onload = () => {
             this.strapLoaded = true;
+            this.uploadStrapTexture();
             this.render();
           };
           if (this.canvas && this.canvas.dataset.strapSrc) {
             this.strapImg.src = this.canvas.dataset.strapSrc;
             if (this.strapImg.complete && this.strapImg.naturalWidth > 0) {
               this.strapLoaded = true;
+              this.uploadStrapTexture();
             }
           }
 
@@ -3950,13 +3956,80 @@ template = r"""<!DOCTYPE html>
           ctx.restore();
         }
 
+        initGL() {
+          if (!this.canvas) return;
+          try {
+            const gl = this.canvas.getContext('webgl', { alpha: true, antialias: true, premultipliedAlpha: true });
+            if (!gl) throw new Error('no-webgl');
+            const vsSrc = `
+              attribute vec2 a_pos;
+              attribute vec2 a_uv;
+              attribute float a_shade;
+              uniform vec2 u_res;
+              varying vec2 v_uv;
+              varying float v_shade;
+              void main() {
+                vec2 clip = (a_pos / u_res) * 2.0 - 1.0;
+                gl_Position = vec4(clip.x, -clip.y, 0.0, 1.0);
+                v_uv = a_uv;
+                v_shade = a_shade;
+              }
+            `;
+            const fsSrc = `
+              precision mediump float;
+              uniform sampler2D u_tex;
+              varying vec2 v_uv;
+              varying float v_shade;
+              void main() {
+                vec4 c = texture2D(u_tex, v_uv);
+                gl_FragColor = vec4(c.rgb * v_shade, c.a);
+              }
+            `;
+            const compile = (type, src) => {
+              const s = gl.createShader(type);
+              gl.shaderSource(s, src);
+              gl.compileShader(s);
+              if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s));
+              return s;
+            };
+            const prog = gl.createProgram();
+            gl.attachShader(prog, compile(gl.VERTEX_SHADER, vsSrc));
+            gl.attachShader(prog, compile(gl.FRAGMENT_SHADER, fsSrc));
+            gl.linkProgram(prog);
+            if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(prog));
+
+            this.gl = gl;
+            this.glProg = prog;
+            this.aPos = gl.getAttribLocation(prog, 'a_pos');
+            this.aUv = gl.getAttribLocation(prog, 'a_uv');
+            this.aShade = gl.getAttribLocation(prog, 'a_shade');
+            this.uRes = gl.getUniformLocation(prog, 'u_res');
+            this.uTex = gl.getUniformLocation(prog, 'u_tex');
+            this.glBuf = gl.createBuffer();
+            this.glTex = gl.createTexture();
+            this.glOk = true;
+          } catch (_) {
+            this.gl = null;
+            this.glOk = false;
+            this.ctx = this.canvas.getContext('2d');
+          }
+        }
+
+        uploadStrapTexture() {
+          if (!this.glOk || !this.gl || !this.strapLoaded) return;
+          const gl = this.gl;
+          gl.bindTexture(gl.TEXTURE_2D, this.glTex);
+          gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true);
+          gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, this.strapImg);
+          gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+          gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+          gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+          gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+          this.glTexReady = true;
+        }
+
         renderStrap() {
-          if (!this.ctx || !this.strapLoaded) return;
-          const ctx = this.ctx;
-          ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
-          ctx.clearRect(0, 0, this.rigW, this.rigH);
-          ctx.imageSmoothingEnabled = true;
-          ctx.imageSmoothingQuality = 'high';
+          if (!this.strapLoaded || (!this.glOk && !this.ctx)) return;
 
           const img = this.strapImg;
           const sw = img.naturalWidth;
@@ -3979,11 +4052,12 @@ template = r"""<!DOCTYPE html>
           const dist = Math.hypot(p3x - p0x, p3y - p0y);
           const slack = Math.max(0, this.baseRopeLen - dist);
 
-          const steps = 26;
+          const steps = 28;
           const leftPts = new Array(steps + 1);
           const rightPts = new Array(steps + 1);
           const zVals = new Array(steps + 1);
           const yVals = new Array(steps + 1);
+          const vShades = new Array(steps + 1);
 
           for (let i = 0; i <= steps; i++) {
             const t = i / steps;
@@ -4017,22 +4091,88 @@ template = r"""<!DOCTYPE html>
             yVals[i] = by;
           }
 
-          // Build quads and painter-sort back-to-front by Z so the folded arc overlaps cleanly over itself
-          const quads = new Array(steps);
-          for (let i = 0; i < steps; i++) {
-            const avgZ = (zVals[i] + zVals[i + 1]) * 0.5;
-            const dySeg = yVals[i + 1] - yVals[i];
-            const dzSeg = zVals[i + 1] - zVals[i];
+          // Smooth per-vertex cylindrical fold shading
+          for (let i = 0; i <= steps; i++) {
+            const i0 = Math.max(0, i - 1);
+            const i1 = Math.min(steps, i + 1);
+            const dySeg = yVals[i1] - yVals[i0];
+            const dzSeg = zVals[i1] - zVals[i0];
             const seg3d = Math.hypot(dySeg, dzSeg) || 1;
-            // Alpha-preserving cylindrical 3D fold shading right at the rounded fold crease
             const facing = Math.abs(dySeg) / seg3d;
             const shade = slack > 2 ? (1 - facing) * 0.22 + (dySeg < 0 ? 0.0 : 0.04 * (slack / this.baseRopeLen)) : 0;
-            quads[i] = { i, avgZ, brightness: Math.max(0.72, 1 - shade), segH: Math.abs(dySeg) };
+            vShades[i] = Math.max(0.74, 1 - shade);
+          }
+
+          // Painter-sort quads back-to-front by Z so the folded arc overlaps cleanly over itself
+          const quads = new Array(steps);
+          for (let i = 0; i < steps; i++) {
+            quads[i] = {
+              i,
+              avgZ: (zVals[i] + zVals[i + 1]) * 0.5,
+              segH: Math.abs(yVals[i + 1] - yVals[i]),
+            };
           }
           quads.sort((a, b) => a.avgZ - b.avgZ || a.i - b.i);
 
+          // WebGL GPU rendering of real lanyard_strap.png -> ZERO white seams between triangles!
+          if (this.glOk && this.gl && this.glTexReady) {
+            const gl = this.gl;
+            gl.viewport(0, 0, this.canvas.width, this.canvas.height);
+            gl.clearColor(0, 0, 0, 0);
+            gl.clear(gl.COLOR_BUFFER_BIT);
+            gl.enable(gl.BLEND);
+            gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+            gl.useProgram(this.glProg);
+            gl.uniform2f(this.uRes, this.rigW, this.rigH);
+            gl.activeTexture(gl.TEXTURE0);
+            gl.bindTexture(gl.TEXTURE_2D, this.glTex);
+            gl.uniform1i(this.uTex, 0);
+
+            const verts = new Float32Array(steps * 6 * 5);
+            let p = 0;
+            for (let q = 0; q < quads.length; q++) {
+              const i = quads[q].i;
+              const v0 = i / steps;
+              const v1 = (i + 1) / steps;
+              const [lx0, ly0] = leftPts[i];
+              const [rx0, ry0] = rightPts[i];
+              const [lx1, ly1] = leftPts[i + 1];
+              const [rx1, ry1] = rightPts[i + 1];
+              const s0 = vShades[i];
+              const s1 = vShades[i + 1];
+
+              // Tri 1: L0, R0, L1
+              verts[p++] = lx0; verts[p++] = ly0; verts[p++] = 0; verts[p++] = v0; verts[p++] = s0;
+              verts[p++] = rx0; verts[p++] = ry0; verts[p++] = 1; verts[p++] = v0; verts[p++] = s0;
+              verts[p++] = lx1; verts[p++] = ly1; verts[p++] = 0; verts[p++] = v1; verts[p++] = s1;
+              // Tri 2: R0, R1, L1
+              verts[p++] = rx0; verts[p++] = ry0; verts[p++] = 1; verts[p++] = v0; verts[p++] = s0;
+              verts[p++] = rx1; verts[p++] = ry1; verts[p++] = 1; verts[p++] = v1; verts[p++] = s1;
+              verts[p++] = lx1; verts[p++] = ly1; verts[p++] = 0; verts[p++] = v1; verts[p++] = s1;
+            }
+
+            gl.bindBuffer(gl.ARRAY_BUFFER, this.glBuf);
+            gl.bufferData(gl.ARRAY_BUFFER, verts, gl.DYNAMIC_DRAW);
+            const stride = 5 * 4;
+            gl.enableVertexAttribArray(this.aPos);
+            gl.vertexAttribPointer(this.aPos, 2, gl.FLOAT, false, stride, 0);
+            gl.enableVertexAttribArray(this.aUv);
+            gl.vertexAttribPointer(this.aUv, 2, gl.FLOAT, false, stride, 2 * 4);
+            gl.enableVertexAttribArray(this.aShade);
+            gl.vertexAttribPointer(this.aShade, 1, gl.FLOAT, false, stride, 4 * 4);
+            gl.drawArrays(gl.TRIANGLES, 0, steps * 6);
+            return;
+          }
+
+          // Canvas 2D fallback (only if WebGL is unavailable)
+          if (!this.ctx) return;
+          const ctx = this.ctx;
+          ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
+          ctx.clearRect(0, 0, this.rigW, this.rigH);
+          ctx.imageSmoothingEnabled = true;
+          ctx.imageSmoothingQuality = 'high';
           for (let q = 0; q < quads.length; q++) {
-            const { i, brightness, segH } = quads[q];
+            const { i, segH } = quads[q];
             const v0 = (i / steps) * sh;
             const v1 = ((i + 1) / steps) * sh;
             const [lx0, ly0] = leftPts[i];
@@ -4040,7 +4180,7 @@ template = r"""<!DOCTYPE html>
             const [lx1, ly1] = leftPts[i + 1];
             const [rx1, ry1] = rightPts[i + 1];
             const expAmt = Math.min(0.55, Math.max(0.15, segH * 0.35));
-
+            const brightness = (vShades[i] + vShades[i + 1]) * 0.5;
             this.drawTexturedTri(ctx, img, lx0, ly0, rx0, ry0, lx1, ly1, 0, v0, sw, v0, 0, v1, expAmt, brightness);
             this.drawTexturedTri(ctx, img, rx0, ry0, rx1, ry1, lx1, ly1, sw, v0, sw, v1, 0, v1, expAmt, brightness);
           }
