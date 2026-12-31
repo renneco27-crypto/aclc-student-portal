@@ -2707,6 +2707,15 @@ template = r"""<!DOCTYPE html>
       padding: 0 !important;
       background: transparent !important;
       box-shadow: none !important;
+      max-block-size: 5rem;
+      opacity: 1;
+      overflow: hidden;
+      transition: max-block-size 280ms var(--ease), opacity 200ms var(--ease);
+    }
+    .home-cal-shell.is-expanded .week-strip {
+      max-block-size: 0;
+      opacity: 0;
+      pointer-events: none;
     }
     .inline-cal-panel {
       display: grid;
@@ -2718,7 +2727,7 @@ template = r"""<!DOCTYPE html>
     .home-cal-shell.is-expanded .inline-cal-panel {
       grid-template-rows: 1fr;
       opacity: 1;
-      margin-block-start: 0.5rem;
+      margin-block-start: 0;
     }
     .inline-cal-inner {
       overflow: hidden;
@@ -2736,11 +2745,11 @@ template = r"""<!DOCTYPE html>
     .inline-cal-close {
       appearance: none;
       border: 0;
-      background: rgba(13, 91, 217, 0.09);
-      color: #0d5bd9;
+      background: #0a101d;
+      color: #ffffff;
       border-radius: 999px;
-      padding: 0.22rem 0.58rem;
-      font-size: 0.66rem;
+      padding: 0.28rem 0.72rem;
+      font-size: 0.68rem;
       font-weight: 700;
       cursor: pointer;
     }
@@ -2755,8 +2764,8 @@ template = r"""<!DOCTYPE html>
     .inline-cal-grid-wrap { position: relative; }
     .cal-active-pill {
       position: absolute;
-      inline-size: 2rem;
-      block-size: 2rem;
+      inline-size: 32px;
+      block-size: 32px;
       border-radius: 50%;
       background: #0a1f44;
       pointer-events: none;
@@ -2775,7 +2784,10 @@ template = r"""<!DOCTYPE html>
       appearance: none;
       border: 0;
       background: transparent;
-      block-size: 2rem;
+      inline-size: 32px;
+      block-size: 32px;
+      justify-self: center;
+      align-self: center;
       border-radius: 50%;
       font-size: 0.72rem;
       font-weight: 700;
@@ -2787,7 +2799,7 @@ template = r"""<!DOCTYPE html>
       transition: color 200ms var(--ease);
     }
     .cal-cell.is-muted { opacity: 0.32; }
-    .cal-cell.is-today-ring { box-shadow: inset 0 0 0 1.5px #0d5bd9; }
+    .cal-cell.is-today-ring { box-shadow: inset 0 0 0 1.8px #0d5bd9; }
     .cal-cell.is-selected { color: #ffffff; }
     .inline-cal-sched {
       border-block-start: 1px solid var(--border-soft);
