@@ -425,7 +425,7 @@
     .signin-hero__slogan {
       position: absolute;
       inset-inline-start: 5.5%;
-      inset-block-end: 13%;
+      inset-block-end: 19%;
       margin: 0;
       display: flex;
       flex-direction: column;
@@ -643,7 +643,7 @@
     .icon-circle-btn {
       appearance: none;
       border: 0;
-      background: transparent;
+      background: #ffffff;
       color: var(--ink-navy);
       inline-size: 35px;
       block-size: 35px;
@@ -651,9 +651,14 @@
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      box-shadow: none;
+      box-shadow: var(--shadow-pill);
       cursor: pointer;
       flex-shrink: 0;
+      transition: background-color 180ms var(--ease), box-shadow 180ms var(--ease);
+    }
+    .icon-circle-btn[aria-expanded="true"] {
+      background: transparent;
+      box-shadow: none;
     }
     .icon-circle-btn svg { inline-size: 1.08rem; block-size: 1.08rem; }
 
@@ -3153,13 +3158,14 @@
       color: #edf3ff !important;
     }
     body.theme-dark .quick-action__circle,
+    body.theme-dark .icon-circle-btn,
     body.theme-dark .list-item__icon,
     body.theme-dark .receipt-row__icon,
     body.theme-dark .action-banner-card__go {
       background: #1e2d4a !important;
       color: #9ec0ff !important;
     }
-    body.theme-dark .icon-circle-btn {
+    body.theme-dark .icon-circle-btn[aria-expanded="true"] {
       background: transparent !important;
       box-shadow: none !important;
       color: #9ec0ff !important;

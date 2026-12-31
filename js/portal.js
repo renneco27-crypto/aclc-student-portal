@@ -2290,7 +2290,7 @@
           drawSheetSched(activeDate);
           setTimeout(() => { if (selectedCell) moveSheetPill(selectedCell); }, 80);
           root.querySelector('#sheet-cal-close').addEventListener('click', closePopup);
-        }, { sheet: true, sheetClean: true });
+        }, { sheet: true, sheetClean: true, sheetNotif: !!document.getElementById('screen-signin')?.classList.contains('is-current') });
       }
 
       function openInlineCalendar(targetDate) {
