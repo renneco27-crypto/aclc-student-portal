@@ -4337,14 +4337,48 @@
         positionPromoPill(currentSlide, !!animatePill);
       }
 
+      function easeStandard(t) {
+        // Matches cubic-bezier(0.4, 0, 0.2, 1)
+        return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+      }
+
+      let promoAnimRaf = null;
+      let isAutoScrolling = false;
       function goToSlide(idx) {
         const target = Math.max(0, Math.min(TOTAL_SLIDES - 1, idx));
-        promoTrack.scrollTo({ left: target * promoTrack.clientWidth, behavior: 'smooth' });
+        const slideW = promoTrack.clientWidth || 350;
+        const startLeft = promoTrack.scrollLeft;
+        const endLeft = target * slideW;
         updateCarouselUI(target, true);
+
+        const reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        if (reduced || Math.abs(endLeft - startLeft) < 1) {
+          promoTrack.scrollLeft = endLeft;
+          return;
+        }
+        if (promoAnimRaf) cancelAnimationFrame(promoAnimRaf);
+        isAutoScrolling = true;
+        promoTrack.style.scrollSnapType = 'none';
+        const duration = 500;
+        const t0 = performance.now();
+        const step = (now) => {
+          const p = Math.min(1, (now - t0) / duration);
+          promoTrack.scrollLeft = startLeft + (endLeft - startLeft) * easeStandard(p);
+          if (p < 1) {
+            promoAnimRaf = requestAnimationFrame(step);
+          } else {
+            promoTrack.scrollLeft = endLeft;
+            promoTrack.style.scrollSnapType = '';
+            isAutoScrolling = false;
+            promoAnimRaf = null;
+          }
+        };
+        promoAnimRaf = requestAnimationFrame(step);
       }
 
       let promoScrollTimer = null;
       promoTrack.addEventListener('scroll', () => {
+        if (isAutoScrolling) return;
         clearTimeout(promoScrollTimer);
         promoScrollTimer = setTimeout(() => {
           if (promoTrack.clientWidth > 0) {
@@ -4353,30 +4387,56 @@
         }, 60);
       });
 
+      let bannerAutoTimer = null;
+      function scheduleNextBannerTick() {
+        clearTimeout(bannerAutoTimer);
+        bannerAutoTimer = setTimeout(() => {
+          const homeScreen = document.getElementById('screen-home');
+          if (homeScreen && homeScreen.classList.contains('is-current') && !bannerUserTouching) {
+            if (currentSlide >= TOTAL_SLIDES - 1) slideDir = -1;
+            else if (currentSlide <= 0) slideDir = 1;
+            goToSlide(currentSlide + slideDir);
+          }
+          scheduleNextBannerTick();
+        }, 4000);
+      }
+
       promoArrowBtn.addEventListener('click', (e) => {
         e.stopPropagation();
         if (currentSlide === TOTAL_SLIDES - 1) { slideDir = -1; goToSlide(currentSlide - 1); }
         else if (currentSlide === 0) { slideDir = 1; goToSlide(currentSlide + 1); }
         else goToSlide(currentSlide + slideDir);
+        scheduleNextBannerTick();
       });
 
       promoDotBtns.forEach((btn) => {
-        btn.addEventListener('click', () => goToSlide(Number(btn.getAttribute('data-slide'))));
+        btn.addEventListener('click', () => {
+          goToSlide(Number(btn.getAttribute('data-slide')));
+          scheduleNextBannerTick();
+        });
       });
 
-      let bannerAutoPaused = false;
-      promoTrack.addEventListener('pointerdown', () => { bannerAutoPaused = true; });
-      promoTrack.addEventListener('pointerup', () => { setTimeout(() => { bannerAutoPaused = false; }, 1200); });
+      let bannerUserTouching = false;
+      const onBannerTouchStart = () => {
+        bannerUserTouching = true;
+        if (promoAnimRaf) {
+          cancelAnimationFrame(promoAnimRaf);
+          promoAnimRaf = null;
+          isAutoScrolling = false;
+          promoTrack.style.scrollSnapType = '';
+        }
+      };
+      const onBannerTouchEnd = () => {
+        bannerUserTouching = false;
+        scheduleNextBannerTick();
+      };
+      promoTrack.addEventListener('pointerdown', onBannerTouchStart, { passive: true });
+      promoTrack.addEventListener('pointerup', onBannerTouchEnd, { passive: true });
+      promoTrack.addEventListener('pointercancel', onBannerTouchEnd, { passive: true });
+      promoTrack.addEventListener('touchend', onBannerTouchEnd, { passive: true });
+      promoTrack.addEventListener('touchcancel', onBannerTouchEnd, { passive: true });
 
-      setInterval(() => {
-        if (bannerAutoPaused) return;
-        const homeScreen = document.getElementById('screen-home');
-        if (!homeScreen || !homeScreen.classList.contains('is-current')) return;
-        if (currentSlide >= TOTAL_SLIDES - 1) slideDir = -1;
-        else if (currentSlide <= 0) slideDir = 1;
-        goToSlide(currentSlide + slideDir);
-      }, 4000);
-
+      scheduleNextBannerTick();
       requestAnimationFrame(() => positionPromoPill(0, false));
       window.addEventListener('resize', () => positionPromoPill(currentSlide, false));
 
