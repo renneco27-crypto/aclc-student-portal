@@ -568,23 +568,24 @@ template = r"""<!DOCTYPE html>
       flex: 1 0 auto;
       display: flex;
       flex-direction: column;
-      gap: 0.58rem;
+      gap: 0.62rem;
       background: #ffffff;
-      border-start-start-radius: 1.45rem;
-      border-start-end-radius: 1.45rem;
-      margin-block-start: -0.85rem;
-      padding: 0.95rem 1.05rem 1.2rem;
+      border-start-start-radius: 2.25rem;
+      border-start-end-radius: 2.25rem;
+      margin-block-start: -1.55rem;
+      padding: 1.25rem 1.25rem 1.35rem;
       z-index: 2;
     }
 
     .signin-accent-bar {
       display: flex;
-      inline-size: 56%;
+      inline-size: 48%;
       block-size: 0.24rem;
       border-radius: 999px;
       overflow: clip;
-      margin-block-start: -1.06rem;
-      margin-block-end: 0.2rem;
+      margin-block-start: -1.36rem;
+      margin-inline-start: 0.85rem;
+      margin-block-end: 0.3rem;
     }
     .signin-accent-bar__red { flex: 52; background: #e31c25; }
     .signin-accent-bar__gold { flex: 28; background: #f4c414; }
@@ -2436,16 +2437,12 @@ template = r"""<!DOCTYPE html>
       pointer-events: none;
       will-change: transform, opacity;
     }
-    /* Original login layout restored: person fully visible, less round top corners, 400ms ease-out slide-up */
-    .phone-screen--signin .signin-card {
-      border-start-start-radius: 0.85rem;
-      border-start-end-radius: 0.85rem;
-    }
+    /* Curvy 2.25rem top corners + smooth fast-to-slow 760ms slide-up entrance */
     .phone-screen--signin.is-current .signin-card {
-      animation: signinPanelSlideUp 400ms ease-out both;
+      animation: signinPanelSlideUp 760ms cubic-bezier(0.16, 1, 0.3, 1) both;
     }
     @keyframes signinPanelSlideUp {
-      from { transform: translateY(100%); opacity: 0.2; }
+      from { transform: translateY(100%); opacity: 0.15; }
       to { transform: translateY(0); opacity: 1; }
     }
     .phone-screen--signin .signin-black-notch {
