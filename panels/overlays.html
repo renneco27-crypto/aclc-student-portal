@@ -1,0 +1,53 @@
+<div class="admin-floating-bar" id="admin-floating-bar">
+    <span class="admin-floating-bar__badge">
+      <span class="admin-floating-bar__pill">ADMIN1234</span>
+      <span>Teacher Simulation Active</span>
+    </span>
+    <button type="button" class="admin-floating-bar__btn" id="reopen-teacher-panel">Open Teacher Panel</button>
+  </div>
+
+%%SHARED_BOTTOM_NAV%%
+
+  <!-- Bell Notification Dropdown (Micro-animation D) -->
+  <div class="notif-dropdown-backdrop" id="notif-dropdown-backdrop"></div>
+  <div class="notif-dropdown" id="notif-dropdown" role="dialog" aria-label="Notifications" aria-hidden="true">
+    <span class="notif-dropdown__pointer" id="notif-dropdown-pointer" aria-hidden="true"></span>
+    <div class="notif-dropdown__header-row">
+      <div class="notif-dropdown__count" id="notif-dropdown-count">2 new</div>
+      <button type="button" class="notif-clear-word" id="notif-clear-word">Clear</button>
+    </div>
+    <div class="notif-dropdown__list" id="notif-dropdown-list"></div>
+  </div>
+
+  <!-- Shortcut-to-page circular expansion layer (Micro-animation C) -->
+  <div class="shortcut-morph-layer" id="shortcut-morph-layer" aria-hidden="true"></div>
+
+  <!-- Circular Theme Reveal Layer (Micro-animation L) -->
+  <div class="theme-reveal-layer" id="theme-reveal-layer" aria-hidden="true"></div>
+
+  <div class="subpanel-overlay" id="subpanel-overlay" role="dialog" aria-modal="true" aria-labelledby="subpanel-title">
+    <div class="subpanel-sheet">
+      <header class="subpanel-header">
+        <button type="button" class="subpanel-back" id="subpanel-close-btn">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5m6-6-6 6 6 6"/></svg>
+          <span>Back</span>
+        </button>
+        <h2 class="subpanel-title" id="subpanel-title">Panel</h2>
+        <span class="subpanel-tag" id="subpanel-tag">ACLC</span>
+      </header>
+      <div class="subpanel-content" id="subpanel-content"></div>
+    </div>
+  </div>
+
+  <div class="vpopup-backdrop" id="vpopup-backdrop" role="dialog" aria-modal="true" aria-labelledby="vpopup-title">
+    <div class="vpopup-card" id="vpopup-card">
+      <div class="vpopup-top">
+        <div class="vpopup-brand" id="vpopup-title">ACLC Action</div>
+        <div style="display:flex;align-items:center;gap:0.4rem;">
+          <span id="vpopup-chip" hidden></span>
+          <button type="button" class="vpopup-close" id="vpopup-close-btn" aria-label="Close pop-up">✕</button>
+        </div>
+      </div>
+      <div id="vpopup-body" style="display:flex;flex-direction:column;gap:0.72rem;"></div>
+    </div>
+  </div>

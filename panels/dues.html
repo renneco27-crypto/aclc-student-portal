@@ -1,0 +1,55 @@
+<section class="phone-screen" id="screen-dues" aria-label="Council Dues screen">
+      <div class="screen-scroll">
+        <header class="screen-header">
+          <div class="app-topbar">
+            <button type="button" class="subpage-back-btn" data-back-home aria-label="Back to Dashboard">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5m6-6-6 6 6 6"/></svg>
+              <span>Back</span>
+            </button>
+            %%BELL_BTN%%
+          </div>
+        </header>
+
+        <div class="screen-body">
+          <h2 class="page-heading">Your Council<br/>Dues</h2>
+
+          <article class="council-card">
+            <div class="council-card__month" id="dues-active-month">JANUARY 2027</div>
+            <div class="council-card__amount" id="dues-total-amount">&#8369;50.00</div>
+            <div class="council-card__footer">
+              <span class="council-card__student js-student-full">Juan Dela Cruz</span>
+              <button type="button" class="gcash-pay-btn" id="open-gcash-popup">
+                <span>Pay with</span>
+                <img class="gcash-logo-img" src="%%IMG_GCASH%%" alt="GCash" />
+              </button>
+            </div>
+          </article>
+
+          <div class="dues-stepper-card">
+            <div class="dues-stepper" id="dues-stepper"></div>
+          </div>
+
+          <h3 class="section-subtitle">Receipts</h3>
+
+          <div class="checklist-card" id="dues-receipts-list"></div>
+
+          <button type="button" class="action-banner-card action-banner-card--yellow js-open-subpanel" data-subpanel="cash-council">
+            <span class="action-banner-card__icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="3" y="6" width="18" height="12" rx="2"/>
+                <circle cx="12" cy="11" r="1.8"/>
+                <path d="M9.4 15.2c.6-1.1 1.5-1.7 2.6-1.7s2 .6 2.6 1.7"/>
+              </svg>
+            </span>
+            <div class="action-banner-card__body">
+              <div class="action-banner-card__title">Paid in cash?</div>
+              <div class="action-banner-card__sub">Show this to the Council</div>
+            </div>
+            <span class="action-banner-card__go" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14m-5-5 5 5-5 5"/></svg>
+            </span>
+          </button>
+        </div>
+      </div>
+
+    </section>

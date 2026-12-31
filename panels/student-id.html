@@ -1,0 +1,53 @@
+<section class="phone-screen phone-screen--student-id" id="screen-student-id" aria-label="Student ID screen">
+      <div class="screen-scroll screen-scroll--sid">
+        <div class="sid-body">
+          <div class="sid-top-stage">
+            <button type="button" class="sid-back-btn" data-goto="screen-home" aria-label="Back to Home">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M19 12H5m6-6-6 6 6 6"/>
+              </svg>
+            </button>
+            <h2 class="sid-heading">Student ID</h2>
+          </div>
+
+          <div class="sid-lanyard-rig" id="sid-lanyard-rig" aria-label="Drag to swing lanyard ID">
+            <canvas class="sid-ribbon-canvas" id="sid-ribbon-canvas" data-strap-src="%%IMG_LANYARD_STRAP%%" aria-hidden="true"></canvas>
+            <img class="sid-dring-img" id="sid-dring-img" src="%%IMG_LANYARD_HOOK_CLEAN%%" alt="" aria-hidden="true" />
+            <img class="sid-hook-img" id="sid-hook-img" src="%%IMG_LANYARD_HOOK_CLEAN%%" alt="" aria-hidden="true" />
+            <img class="sid-collar-loop" id="sid-collar-loop" src="%%IMG_LANYARD_COLLAR%%" alt="" aria-hidden="true" />
+            <div class="sid-card-tilt-wrap" id="sid-card-flip" aria-label="Student Identification Card">
+              <div class="sid-card-3d" id="sid-card-3d">
+                <div class="sid-card-face sid-card-face--front">
+                  <img src="%%IMG_ID_FRONT%%" alt="ACLC College Student Identification Card" />
+                  <img class="sid-id-avatar-overlay" src="%%IMG_AVATAR%%" alt="Student account photo" />
+                </div>
+                <div class="sid-card-face sid-card-face--back">
+                  <div class="sid-back-slot" aria-hidden="true"></div>
+                  <div class="sid-back-title">ACLC College Ormoc</div>
+                  <div class="sid-back-box">
+                    <strong>In Case of Emergency</strong>
+                    <span class="js-guardian-val">Maria Dela Cruz</span><br/>
+                    <span class="js-phone-val">+63 912 345 6789</span><br/>
+                    <span class="js-address-val">Ormoc City</span>
+                  </div>
+                  <div class="sid-back-box">
+                    <strong>Validated · 2nd Sem</strong>
+                    AY 2026–2027 · Enrolled
+                  </div>
+                  <div class="sid-back-note">
+                    Non-transferable property of ACLC College of Ormoc.
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="sid-footer-meta">
+            <p class="sid-flip-hint" id="sid-flip-hint">Drag to swing · Tap card to inspect</p>
+            <p class="sid-enrolled-status">2nd Sem 2026-2027, Enrolled</p>
+            <button type="button" class="sid-qr-outline-btn" id="open-qr-popup">Show QR full screen</button>
+          </div>
+        </div>
+      </div>
+
+    </section>

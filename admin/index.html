@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+  <title>ACLC Admin</title>
+  <link rel="stylesheet" href="/css/fonts.css" />
+  <link rel="stylesheet" href="/admin/admin.css" />
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js" defer></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js" defer></script>
+</head>
+<body>
+  <header class="top">
+    <img src="/admin/logo.png" alt="ACLC College Ormoc" width="122" />
+    <div class="top-actions">
+      <a href="/dashboard">Dashboard</a>
+      <a href="/">← Login</a>
+    </div>
+  </header>
+
+  <div class="hero">
+    <h1 id="hi">Welcome, Admin</h1>
+    <p id="day"></p>
+    <span class="status-pill" id="sb-pill">Connecting...</span>
+  </div>
+
+  <main>
+    <h2>Needs approval</h2>
+    <div id="lists"></div>
+
+    <h2>Tools</h2>
+    <button class="card" data-open="scan">Scan and enroll</button>
+    <button class="card" data-open="pay">Cash payment QR</button>
+    <button class="card" data-open="student">Student record</button>
+    <button class="card" data-open="cls">Add class</button>
+    <button class="card" data-open="module">Add module</button>
+    <button class="card" data-open="banner">Dashboard banner</button>
+
+    <h2>Simulation</h2>
+    <button class="btn" id="fill">Load sample data</button>
+    <button class="btn alt" id="blank">Start blank</button>
+  </main>
+
+  <div id="shade"></div>
+  <section id="sheet" role="dialog" aria-modal="true" aria-labelledby="title">
+    <div class="head">
+      <h2 id="title"></h2>
+      <button id="x" aria-label="Close">×</button>
+    </div>
+    <div id="body"></div>
+  </section>
+  <div id="toast" role="status"></div>
+
+  <script src="/admin/admin.js" defer></script>
+</body>
+</html>

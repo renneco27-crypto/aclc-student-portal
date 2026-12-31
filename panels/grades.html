@@ -1,0 +1,77 @@
+<section class="phone-screen" id="screen-grades" aria-label="Grades screen">
+      <div class="screen-scroll">
+        <header class="screen-header">
+          <div class="app-topbar">
+            <button type="button" class="subpage-back-btn" data-back-home aria-label="Back to Dashboard">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5m6-6-6 6 6 6"/></svg>
+              <span>Back</span>
+            </button>
+            %%BELL_BTN%%
+          </div>
+        </header>
+
+        <div class="screen-body">
+          <h2 class="page-heading">Your Grades<br/>This Sem</h2>
+
+          <div class="kpi-grid">
+            <button type="button" class="kpi-card kpi-card--blue js-open-subpanel" data-subpanel="gradeslip">
+              <div class="kpi-card__top">
+                <span class="kpi-card__badge" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M5 18v-5M10 18v-8M15 18v-4M19 18V7"/>
+                    <path d="m5 10 5-3 4 2 5-4"/>
+                  </svg>
+                </span>
+                <svg class="kpi-card__chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"/></svg>
+              </div>
+              <div class="kpi-card__label">Average</div>
+              <div class="kpi-card__value" id="grades-avg-val">90</div>
+            </button>
+
+            <button type="button" class="kpi-card kpi-card--yellow js-open-subpanel" data-subpanel="attendance">
+              <div class="kpi-card__top">
+                <span class="kpi-card__badge" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <rect x="3.5" y="4.5" width="17" height="16" rx="2.2"/>
+                    <path d="M8 2.8v3.4M16 2.8v3.4M3.5 9.5h17M9.5 14.5l1.8 1.8 3.4-3.4"/>
+                  </svg>
+                </span>
+                <svg class="kpi-card__chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"/></svg>
+              </div>
+              <div class="kpi-card__label">Attendance</div>
+              <div class="kpi-card__value" id="grades-att-val">93%</div>
+            </button>
+          </div>
+
+          <h3 class="section-subtitle">Progress</h3>
+
+          <div class="progress-card">
+            <div class="bars-viewport" id="bars-viewport" aria-label="Subject progress bars — swipe horizontally when 4 bars are active">
+              <div class="bars-track" id="bars-track"></div>
+            </div>
+          </div>
+
+          <h3 class="section-subtitle">Up next</h3>
+
+          <button type="button" class="action-banner-card" id="upnext-class-card">
+            <span class="action-banner-card__icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M3 6.5A2.5 2.5 0 0 1 5.5 4H12v15H5.5A2.5 2.5 0 0 0 3 21.5v-15Z"/>
+                <path d="M21 6.5A2.5 2.5 0 0 0 18.5 4H12v15h6.5a2.5 2.5 0 0 1 2.5 2.5v-15Z"/>
+              </svg>
+            </span>
+            <div class="action-banner-card__body">
+              <div class="action-banner-card__title" id="upnext-class-title">Loading next class...</div>
+              <div class="action-banner-card__sub" id="upnext-class-sub">Checking schedule</div>
+            </div>
+            <span class="action-banner-card__go" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14m-5-5 5 5-5 5"/></svg>
+            </span>
+          </button>
+
+          <h3 class="section-subtitle">Class Schedule</h3>
+          <div class="schedule-groups" id="academics-schedule-list"></div>
+        </div>
+      </div>
+
+    </section>

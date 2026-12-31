@@ -1,0 +1,198 @@
+<section class="phone-screen" id="screen-home" aria-label="Home screen">
+      <div class="screen-scroll">
+        <header class="screen-header">
+          <div class="app-topbar">
+            <button type="button" class="user-greet" data-goto="screen-profile">
+              <img class="user-greet__avatar" src="%%IMG_AVATAR%%" alt="Juan Dela Cruz" />
+              <div class="user-greet__text">
+                <span class="user-greet__hello" id="home-topbar-greeting">Good morning,</span>
+                <span class="user-greet__name js-student-first">Juan</span>
+              </div>
+            </button>
+            <div class="topbar-right">
+              %%LOGO_HOME%%
+              %%BELL_BTN%%
+            </div>
+          </div>
+        </header>
+
+        <div class="screen-body">
+          <h2 class="page-heading">Your Day at<br/>ACLC</h2>
+          <p class="page-submeta">
+            <span id="home-time-icon" style="display:inline-flex;align-items:center;" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round">
+                <circle cx="12" cy="12" r="4.2"/>
+                <path d="M12 2.5v2.2M12 19.3v2.2M4.9 4.9l1.6 1.6M17.5 17.5l1.6 1.6M2.5 12h2.2M19.3 12h2.2M4.9 19.1l1.6-1.6M17.5 6.5l1.6-1.6"/>
+              </svg>
+            </span>
+            <span><span class="js-home-city">Ormoc City</span> · <span id="home-real-date">Thu, Dec 31</span></span>
+          </p>
+
+          <form class="search-pill" id="portal-search-form" aria-label="Search portal">
+            <input type="search" id="portal-search-input" placeholder="Search like Grades" />
+            <button type="submit" class="search-pill__btn" aria-label="Search">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+                <circle cx="11" cy="11" r="7"/>
+                <path d="m20 20-3.5-3.5"/>
+              </svg>
+            </button>
+          </form>
+          <div class="search-results-box" id="search-results-box" aria-live="polite"></div>
+
+          <div class="quick-actions">
+            <button type="button" class="quick-action" data-goto="screen-grades">
+              <span class="quick-action__circle">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8l-5-5Z"/>
+                  <path d="M14 3v5h5M9 13h6M9 17h4"/>
+                </svg>
+              </span>
+              <span class="quick-action__label">Grades</span>
+            </button>
+
+            <button type="button" class="quick-action js-open-subpanel" data-subpanel="schedule">
+              <span class="quick-action__circle">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                  <rect x="3.5" y="4.5" width="17" height="16" rx="2.2"/>
+                  <path d="M8 2.8v3.4M16 2.8v3.4M3.5 9.5h17M8 13.5h8M8 17h5"/>
+                </svg>
+              </span>
+              <span class="quick-action__label">Schedule</span>
+            </button>
+
+            <button type="button" class="quick-action js-open-subpanel" data-subpanel="attendance">
+              <span class="quick-action__circle">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                  <rect x="3.5" y="4.5" width="17" height="16" rx="2.2"/>
+                  <path d="M8 2.8v3.4M16 2.8v3.4M3.5 9.5h17M9.5 14.5l1.8 1.8 3.4-3.4"/>
+                </svg>
+              </span>
+              <span class="quick-action__label">Attendance</span>
+            </button>
+
+            <button type="button" class="quick-action js-open-subpanel" data-subpanel="modules">
+              <span class="quick-action__circle">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v16H6.5A2.5 2.5 0 0 0 4 21.5v-16Z"/>
+                  <path d="M8 7.5h8M8 11.5h6"/>
+                </svg>
+              </span>
+              <span class="quick-action__label">Modules</span>
+            </button>
+
+            <button type="button" class="quick-action" data-goto="screen-dues">
+              <span class="quick-action__circle">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                  <rect x="3" y="5.5" width="18" height="13.5" rx="2.5"/>
+                  <path d="M16 12.2h5"/>
+                </svg>
+                <span class="quick-action__badge" id="home-dues-badge" aria-label="Pending dues"></span>
+              </span>
+              <span class="quick-action__label">Dues</span>
+            </button>
+          </div>
+
+          <!-- Swipeable 4-Slide Banner Carousel -->
+          <div class="promo-carousel-wrap" id="promo-carousel">
+            <div class="promo-carousel-track" id="promo-carousel-track" aria-label="Campus announcements carousel">
+              <article class="promo-slide" data-slide-idx="0" role="button" tabindex="0" aria-label="Midterm Examinations, January 18">
+                <img class="promo-slide__img promo-slide__img--midterm" src="%%IMG_MIDTERM%%" alt="Midterm Examinations — ACLC students" />
+                <div class="promo-banner__copy">
+                  <div class="promo-banner__title-row">
+                    <span class="promo-banner__cal" aria-hidden="true">
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <rect x="3.5" y="4.5" width="17" height="16" rx="2.2"/>
+                        <path d="M8 2.8v3.4M16 2.8v3.4M3.5 9.5h17"/>
+                      </svg>
+                    </span>
+                    <h3 class="promo-banner__heading">
+                      Midterm Examinations,
+                      <span class="promo-banner__date">January 18</span>
+                    </h3>
+                  </div>
+                  <div class="promo-banner__rule" aria-hidden="true"></div>
+                  <p class="promo-banner__note">Don't forget to review<br/>your modules.</p>
+                </div>
+              </article>
+
+              <article class="promo-slide" data-slide-idx="1" role="button" tabindex="0" aria-label="Enroll Now — BS Hospitality Management & BS Tourism Management">
+                <img class="promo-slide__img" src="%%IMG_BANNER_HMTM%%" alt="Enroll Now: BS Hospitality Management & BS Tourism Management A.Y. 2026-2027" />
+              </article>
+
+              <article class="promo-slide" data-slide-idx="2" role="button" tabindex="0" aria-label="New Course — BS Criminology">
+                <img class="promo-slide__img" src="%%IMG_BANNER_CRIM%%" alt="New Course: BS Criminology Enroll Now A.Y. 2026-2027" />
+              </article>
+
+              <article class="promo-slide" data-slide-idx="3" role="button" tabindex="0" aria-label="Enroll Now — BS Information Technology & BS Computer Science">
+                <img class="promo-slide__img" src="%%IMG_BANNER_ITCS%%" alt="Enroll Now: BS Information Technology & BS Computer Science A.Y. 2026-2027" />
+              </article>
+            </div>
+
+            <button type="button" class="promo-arrow-btn" id="promo-arrow-btn" aria-label="Next slide">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                <path d="m9 6 6 6-6 6"/>
+              </svg>
+            </button>
+          </div>
+
+          <div class="promo-dots" id="promo-dots" role="tablist" aria-label="Announcement slides">
+            <span class="promo-dots__pill" id="promo-dots-pill" aria-hidden="true"></span>
+            <button type="button" class="promo-dot-btn is-active" data-slide="0" aria-label="Slide 1"></button>
+            <button type="button" class="promo-dot-btn" data-slide="1" aria-label="Slide 2"></button>
+            <button type="button" class="promo-dot-btn" data-slide="2" aria-label="Slide 3"></button>
+            <button type="button" class="promo-dot-btn" data-slide="3" aria-label="Slide 4"></button>
+          </div>
+
+          <div class="home-cal-shell" id="home-cal-shell">
+            <div class="week-strip" id="home-week-strip" aria-label="Current week"></div>
+            <div class="inline-cal-panel" id="inline-cal-panel" aria-hidden="true">
+              <div class="inline-cal-header">
+                <span class="inline-cal-month" id="inline-cal-month">December 2026</span>
+                <button type="button" class="inline-cal-close" id="inline-cal-close" aria-label="Collapse calendar">Collapse</button>
+              </div>
+              <div class="inline-cal-dows" aria-hidden="true">
+                <span>M</span><span>T</span><span>W</span><span>T</span><span>F</span><span>S</span><span>S</span>
+              </div>
+              <div class="inline-cal-grid-wrap" id="inline-cal-grid-wrap">
+                <span class="cal-active-pill" id="cal-active-pill" aria-hidden="true"></span>
+                <div class="inline-cal-grid" id="inline-cal-grid"></div>
+              </div>
+              <div class="inline-cal-sched" id="inline-cal-sched"></div>
+            </div>
+          </div>
+
+          <div class="dual-mini-cards">
+            <button type="button" class="mini-stat-card mini-stat-card--blue js-open-subpanel" data-subpanel="exams-abcd">
+              <span class="mini-stat-card__icon" style="position:relative;overflow:visible;" aria-hidden="true">
+                <span class="mini-card-dot" id="home-exams-badge" aria-label="Pending exams"></span>
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                  <rect x="5" y="4" width="14" height="17" rx="2"/>
+                  <path d="M9.5 13l2 2 3.5-3.5"/>
+                </svg>
+              </span>
+              <div class="mini-stat-card__body">
+                <div class="mini-stat-card__title">Exams</div>
+                <div class="mini-stat-card__sub" id="home-exams-sub">2 to take</div>
+              </div>
+              <svg class="mini-stat-card__chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"/></svg>
+            </button>
+
+            <button type="button" class="mini-stat-card mini-stat-card--peach" data-goto="screen-requirements">
+              <span class="mini-stat-card__icon" style="position:relative;overflow:visible;" aria-hidden="true">
+                <span class="mini-card-dot" id="home-req-badge" aria-label="Missing requirements"></span>
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8l-5-5Z"/>
+                  <path d="M9 12h6M9 16h4"/>
+                </svg>
+              </span>
+              <div class="mini-stat-card__body">
+                <div class="mini-stat-card__title">Requirements</div>
+                <div class="mini-stat-card__sub" id="home-req-sub">5 missing</div>
+              </div>
+              <svg class="mini-stat-card__chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"/></svg>
+            </button>
+          </div>
+        </div>
+      </div>
+
+    </section>
