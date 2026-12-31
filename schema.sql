@@ -145,3 +145,14 @@ CREATE TABLE IF NOT EXISTS notifications (
     created_at  TEXT    NOT NULL DEFAULT CURRENT_TIMESTAMP,
     FOREIGN KEY (student_id) REFERENCES students(id) ON DELETE CASCADE ON UPDATE CASCADE
 );
+
+-- 11. DASHBOARD BANNERS (Mirrors Supabase public.banners when offline/unconfigured)
+CREATE TABLE IF NOT EXISTS banners (
+    id          INTEGER PRIMARY KEY AUTOINCREMENT,
+    title       TEXT    NOT NULL DEFAULT '',
+    subtitle    TEXT    NOT NULL DEFAULT '',
+    image_url   TEXT    NOT NULL,
+    sort_order  INTEGER NOT NULL DEFAULT 0,
+    created_at  TEXT    NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+

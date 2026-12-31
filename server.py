@@ -1,17 +1,119 @@
 #!/usr/bin/env python3
 """ACLC Student Portal — SQLite Backend & Static Server (Zero External Dependencies)."""
 
+import base64
 import datetime
 import json
 import os
 import random
+import re
 import sqlite3
+import urllib.error
 import urllib.parse
+import urllib.request
+import uuid
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 DB_PATH = os.path.join(BASE_DIR, "aclc_portal.db")
 SCHEMA_PATH = os.path.join(BASE_DIR, "schema.sql")
+
+
+def _load_dotenv_files():
+    """Load key=value pairs from repo .env or ~/.env without overriding real env vars."""
+    candidates = [
+        os.path.join(BASE_DIR, ".env"),
+        os.path.expanduser("~/.env"),
+    ]
+    for path in candidates:
+        if not os.path.isfile(path):
+            continue
+        try:
+            with open(path, "r", encoding="utf-8") as fh:
+                for raw_line in fh:
+                    line = raw_line.strip()
+                    if not line or line.startswith("#") or "=" not in line:
+                        continue
+                    k, v = line.split("=", 1)
+                    k = k.strip()
+                    v = v.strip().strip('"').strip("'")
+                    if k and k not in os.environ:
+                        os.environ[k] = v
+        except Exception:
+            pass
+
+
+_load_dotenv_files()
+
+
+def get_supabase_config():
+    url = (
+        os.environ.get("SUPABASE_URL")
+        or os.environ.get("NEXT_PUBLIC_SUPABASE_URL")
+        or os.environ.get("VITE_SUPABASE_URL")
+        or ""
+    ).strip().rstrip("/")
+    key = (
+        os.environ.get("SUPABASE_SERVICE_ROLE_KEY")
+        or os.environ.get("SUPABASE_KEY")
+        or os.environ.get("SUPABASE_ANON_KEY")
+        or os.environ.get("NEXT_PUBLIC_SUPABASE_ANON_KEY")
+        or os.environ.get("VITE_SUPABASE_ANON_KEY")
+        or ""
+    ).strip()
+    return (url, key) if (url and key) else (None, None)
+
+
+def _supabase_request(method, endpoint, body_bytes=None, content_type="application/json", extra_headers=None):
+    url, key = get_supabase_config()
+    if not url or not key:
+        raise RuntimeError("Supabase not configured")
+    req = urllib.request.Request(f"{url}{endpoint}", data=body_bytes, method=method)
+    req.add_header("apikey", key)
+    req.add_header("Authorization", f"Bearer {key}")
+    if content_type:
+        req.add_header("Content-Type", content_type)
+    if extra_headers:
+        for hk, hv in extra_headers.items():
+            req.add_header(hk, hv)
+    with urllib.request.urlopen(req, timeout=12) as resp:
+        raw = resp.read()
+        return json.loads(raw.decode("utf-8")) if raw else None
+
+
+def supabase_upload_banner_image(data_url):
+    """Upload a base64 data URL image to Supabase Storage bucket 'banners' and return its public URL."""
+    url, _ = get_supabase_config()
+    m = re.match(r"^data:(image/[a-zA-Z0-9.+-]+);base64,(.+)$", data_url, re.S)
+    if not m:
+        return data_url
+    mime = m.group(1).lower()
+    raw_bytes = base64.b64decode(m.group(2))
+    ext_map = {"image/jpeg": "jpg", "image/jpg": "jpg", "image/png": "png", "image/webp": "webp", "image/gif": "gif"}
+    ext = ext_map.get(mime, "png")
+    filename = f"banner_{datetime.datetime.utcnow().strftime('%Y%m%d_%H%M%S')}_{uuid.uuid4().hex[:8]}.{ext}"
+    _supabase_request(
+        "POST",
+        f"/storage/v1/object/banners/{filename}",
+        body_bytes=raw_bytes,
+        content_type=mime,
+        extra_headers={"x-upsert": "true"},
+    )
+    return f"{url}/storage/v1/object/public/banners/{filename}"
+
+
+def list_banners(conn):
+    """Return banners from Supabase when configured, else local SQLite fallback."""
+    url, key = get_supabase_config()
+    if url and key:
+        try:
+            rows = _supabase_request("GET", "/rest/v1/banners?select=*&order=sort_order.asc,id.asc")
+            if isinstance(rows, list):
+                return rows, True
+        except Exception:
+            pass
+    local_rows = [dict(r) for r in conn.execute("SELECT * FROM banners ORDER BY sort_order ASC, id ASC").fetchall()]
+    return local_rows, False
 
 
 def get_db():
@@ -294,6 +396,8 @@ def build_portal_state(conn, student_id_no=None):
         for r in conn.execute("SELECT * FROM cash_qr_tokens WHERE used = 0 ORDER BY id DESC LIMIT 5").fetchall()
     ]
 
+    banners_list, sb_ok = list_banners(conn)
+
     return {
         "student": dict(row),
         "pendingCourseRequest": dict(pending_req) if pending_req else None,
@@ -308,6 +412,8 @@ def build_portal_state(conn, student_id_no=None):
         "receipts": receipts,
         "notifications": notifications,
         "cashTokens": active_cash_tokens,
+        "banners": banners_list,
+        "supabaseConnected": sb_ok,
     }
 
 
@@ -660,6 +766,56 @@ class PortalHandler(SimpleHTTPRequestHandler):
 
             if path == "/api/notifications/clear":
                 conn.execute("DELETE FROM notifications WHERE student_id = ?", (sid,))
+                conn.commit()
+                self._send_json({"ok": True, "state": build_portal_state(conn)})
+                return
+
+            if path == "/api/admin/banners/add":
+                title = (data.get("title") or "").strip()
+                subtitle = (data.get("subtitle") or "").strip()
+                image_src = (data.get("image_data") or data.get("image_url") or "").strip()
+                if not image_src:
+                    self._send_json({"ok": False, "error": "Please upload a banner image or provide an image URL."}, 400)
+                    return
+                sb_url, sb_key = get_supabase_config()
+                stored_in_supabase = False
+                if sb_url and sb_key:
+                    try:
+                        final_url = image_src
+                        if final_url.startswith("data:image/"):
+                            final_url = supabase_upload_banner_image(final_url)
+                        payload = json.dumps({
+                            "title": title,
+                            "subtitle": subtitle,
+                            "image_url": final_url,
+                        }).encode("utf-8")
+                        _supabase_request(
+                            "POST",
+                            "/rest/v1/banners",
+                            body_bytes=payload,
+                            extra_headers={"Prefer": "return=representation"},
+                        )
+                        stored_in_supabase = True
+                    except Exception:
+                        stored_in_supabase = False
+                if not stored_in_supabase:
+                    conn.execute(
+                        "INSERT INTO banners (title, subtitle, image_url) VALUES (?, ?, ?)",
+                        (title, subtitle, image_src),
+                    )
+                    conn.commit()
+                self._send_json({"ok": True, "supabase": stored_in_supabase, "state": build_portal_state(conn)})
+                return
+
+            if path == "/api/admin/banners/delete":
+                bid = int(data.get("id", 0))
+                sb_url, sb_key = get_supabase_config()
+                if sb_url and sb_key:
+                    try:
+                        _supabase_request("DELETE", f"/rest/v1/banners?id=eq.{bid}")
+                    except Exception:
+                        pass
+                conn.execute("DELETE FROM banners WHERE id = ?", (bid,))
                 conn.commit()
                 self._send_json({"ok": True, "state": build_portal_state(conn)})
                 return

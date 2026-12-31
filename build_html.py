@@ -5123,9 +5123,11 @@ template = r"""<!DOCTYPE html>
          ========================================================== */
       const promoTrack = document.getElementById('promo-carousel-track');
       const promoArrowBtn = document.getElementById('promo-arrow-btn');
-      const promoDotBtns = Array.from(document.querySelectorAll('#promo-dots .promo-dot-btn'));
+      const promoDotsWrap = document.getElementById('promo-dots');
+      let promoDotBtns = Array.from(document.querySelectorAll('#promo-dots .promo-dot-btn'));
       const promoPill = document.getElementById('promo-dots-pill');
-      const TOTAL_SLIDES = 4;
+      const DEFAULT_BANNER_SLIDES_HTML = promoTrack ? promoTrack.innerHTML : '';
+      let TOTAL_SLIDES = 4;
       let currentSlide = 0;
       let slideDir = 1;
 
@@ -5204,7 +5206,7 @@ template = r"""<!DOCTYPE html>
         clearTimeout(bannerAutoTimer);
         bannerAutoTimer = setTimeout(() => {
           const homeScreen = document.getElementById('screen-home');
-          if (homeScreen && homeScreen.classList.contains('is-current') && !bannerUserTouching) {
+          if (homeScreen && homeScreen.classList.contains('is-current') && !bannerUserTouching && TOTAL_SLIDES > 1) {
             if (currentSlide >= TOTAL_SLIDES - 1) slideDir = -1;
             else if (currentSlide <= 0) slideDir = 1;
             goToSlide(currentSlide + slideDir);
@@ -5212,6 +5214,68 @@ template = r"""<!DOCTYPE html>
           scheduleNextBannerTick();
         }, 4000);
       }
+
+      function bindPromoDotClicks() {
+        promoDotBtns.forEach((btn) => {
+          btn.addEventListener('click', () => {
+            goToSlide(Number(btn.getAttribute('data-slide')));
+            scheduleNextBannerTick();
+          });
+        });
+      }
+
+      function bindDefaultSlideClicks() {
+        promoTrack.querySelectorAll('.promo-slide').forEach((slide) => {
+          slide.addEventListener('click', () => {
+            const customTitle = slide.getAttribute('data-custom-title');
+            const customSub = slide.getAttribute('data-custom-sub');
+            if (slide.hasAttribute('data-custom-banner')) {
+              if (customTitle || customSub) {
+                openOkConfirm(customTitle || 'Campus Announcement', customSub || '', '');
+              }
+              return;
+            }
+            const idx = Number(slide.getAttribute('data-slide-idx'));
+            if (idx === 0) launchSubpanelByKey('exams');
+            else if (idx === 1) openOkConfirm('BS HM & BS TM Enrollment', 'Enroll now for A.Y. 2026–2027 at ACLC College of Ormoc Admissions Office.', '');
+            else if (idx === 2) openOkConfirm('BS Criminology — New Course', 'Now accepting freshmen and transferees for BS Criminology A.Y. 2026–2027.', '');
+            else openOkConfirm('BSIT & BSCS Enrollment', 'Enroll now in BS Information Technology or BS Computer Science at ACLC College of Ormoc.', '');
+          });
+        });
+      }
+
+      function syncDashboardBanners(customBanners) {
+        if (!promoTrack || !promoDotsWrap) return;
+        const extras = Array.isArray(customBanners) ? customBanners : [];
+        const customHtml = extras.map((b, i) => {
+          const esc = (v) => String(v || '').replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
+          return `
+            <article class="promo-slide" data-slide-idx="${4 + i}" data-custom-banner="1" data-custom-title="${esc(b.title)}" data-custom-sub="${esc(b.subtitle)}" role="button" tabindex="0" aria-label="${esc(b.title || 'Custom Banner')}">
+              <img class="promo-slide__img" src="${esc(b.image_url)}" alt="${esc(b.title || 'Campus Banner')}" />
+            </article>
+          `;
+        }).join('');
+        promoTrack.innerHTML = DEFAULT_BANNER_SLIDES_HTML + customHtml;
+        TOTAL_SLIDES = 4 + extras.length;
+
+        // Rebuild dots preserving the stretching pill element
+        promoDotsWrap.querySelectorAll('.promo-dot-btn').forEach((el) => el.remove());
+        for (let i = 0; i < TOTAL_SLIDES; i++) {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = `promo-dot-btn${i === 0 ? ' is-active' : ''}`;
+          btn.setAttribute('data-slide', String(i));
+          btn.setAttribute('aria-label', `Slide ${i + 1}`);
+          promoDotsWrap.appendChild(btn);
+        }
+        promoDotBtns = Array.from(promoDotsWrap.querySelectorAll('.promo-dot-btn'));
+        bindPromoDotClicks();
+        bindDefaultSlideClicks();
+        currentSlide = Math.min(currentSlide, TOTAL_SLIDES - 1);
+        updateCarouselUI(currentSlide, false);
+        requestAnimationFrame(() => positionPromoPill(currentSlide, false));
+      }
+      window.syncDashboardBanners = syncDashboardBanners;
 
       promoArrowBtn.addEventListener('click', (e) => {
         e.stopPropagation();
@@ -5221,12 +5285,7 @@ template = r"""<!DOCTYPE html>
         scheduleNextBannerTick();
       });
 
-      promoDotBtns.forEach((btn) => {
-        btn.addEventListener('click', () => {
-          goToSlide(Number(btn.getAttribute('data-slide')));
-          scheduleNextBannerTick();
-        });
-      });
+      bindPromoDotClicks();
 
       let bannerUserTouching = false;
       const onBannerTouchStart = () => {
@@ -7622,6 +7681,11 @@ template = r"""<!DOCTYPE html>
         state.exams = sv.exams || [];
         state.examSubmissions = sv.examSubmissions || [];
         state.cashTokens = sv.cashTokens || [];
+        state.banners = Array.isArray(sv.banners) ? sv.banners : [];
+        state.supabaseConnected = !!sv.supabaseConnected;
+        if (typeof window.syncDashboardBanners === 'function') {
+          window.syncDashboardBanners(state.banners);
+        }
 
         if (Array.isArray(sv.requirements) && sv.requirements.length) {
           state.requirements = sv.requirements.map((r) => ({
@@ -8225,6 +8289,33 @@ template = r"""<!DOCTYPE html>
             <input class="bento-input" id="adm-mod-url" placeholder="https://..." />
             <button type="button" class="bento-action-btn" id="adm-add-mod">Add Module</button>
           </div>
+
+          <div class="bento-form-card">
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:0.4rem;">
+              <strong style="font-size:0.84rem;">9. Dashboard Banners (${(state.banners || []).length} custom)</strong>
+              <span style="font-size:0.65rem;font-weight:800;padding:0.14rem 0.48rem;border-radius:999px;background:${state.supabaseConnected ? '#dcfce7' : '#eef2f8'};color:${state.supabaseConnected ? '#15803d' : '#475569'};">
+                ${state.supabaseConnected ? 'Supabase Live' : 'Local SQLite'}
+              </span>
+            </div>
+            <div class="bento-input-row">
+              <input class="bento-input" id="adm-banner-title" placeholder="Title (optional)" />
+              <input class="bento-input" id="adm-banner-sub" placeholder="Details (optional)" />
+            </div>
+            <input class="bento-input" id="adm-banner-url" placeholder="Paste image URL (or upload below)" />
+            <input type="file" id="adm-banner-file" accept="image/*" style="font-size:0.72rem;" />
+            <button type="button" class="bento-action-btn bento-action-btn--blue" id="adm-add-banner">Add Banner</button>
+            ${(state.banners || []).length === 0
+              ? '<div style="font-size:0.72rem;color:var(--ink-muted);">No custom banners yet. Add as many as you want!</div>'
+              : (state.banners || []).map((b) => `
+                  <div class="toggle-row" style="gap:0.5rem;">
+                    <span style="display:flex;align-items:center;gap:0.48rem;min-inline-size:0;">
+                      <img src="${b.image_url}" alt="" style="inline-size:3.2rem;block-size:1.9rem;object-fit:cover;border-radius:0.42rem;flex-shrink:0;border:1px solid var(--border-soft);" />
+                      <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:0.74rem;font-weight:700;">${b.title || 'Custom Banner'}</span>
+                    </span>
+                    <button type="button" class="inline-mini-btn inline-mini-btn--ghost" data-banner-del="${b.id}">Delete</button>
+                  </div>
+                `).join('')}
+          </div>
         `;
 
         container.querySelector('#adm-save-student').addEventListener('click', async () => {
@@ -8287,6 +8378,44 @@ template = r"""<!DOCTYPE html>
           });
           openOkConfirm('Module Added', 'Learning material is now visible in Modules.', '');
         });
+        container.querySelector('#adm-add-banner').addEventListener('click', async () => {
+          const title = (container.querySelector('#adm-banner-title').value || '').trim();
+          const subtitle = (container.querySelector('#adm-banner-sub').value || '').trim();
+          const urlVal = (container.querySelector('#adm-banner-url').value || '').trim();
+          const fileInput = container.querySelector('#adm-banner-file');
+          const file = fileInput && fileInput.files && fileInput.files[0];
+
+          const submitBanner = async (imgSrc) => {
+            if (!imgSrc) {
+              openOkConfirm('Missing Image', 'Please upload an image or paste an image URL first.', '');
+              return;
+            }
+            const resp = await apiPost('/api/admin/banners/add', {
+              title,
+              subtitle,
+              image_data: imgSrc.startsWith('data:') ? imgSrc : '',
+              image_url: imgSrc.startsWith('data:') ? '' : imgSrc,
+            });
+            if (resp && resp.ok) {
+              renderFullAdminPanel(container);
+              openOkConfirm('Banner Added', resp.supabase ? 'Saved to Supabase and live on the Dashboard.' : 'Saved and live on the Dashboard.', '');
+            } else {
+              openOkConfirm('Banner Error', (resp && resp.error) || 'Could not save banner.', '');
+            }
+          };
+
+          if (file) {
+            const reader = new FileReader();
+            reader.onload = () => submitBanner(String(reader.result));
+            reader.readAsDataURL(file);
+          } else {
+            await submitBanner(urlVal);
+          }
+        });
+        container.querySelectorAll('[data-banner-del]').forEach((b) => b.addEventListener('click', async () => {
+          await apiPost('/api/admin/banners/delete', { id: Number(b.getAttribute('data-banner-del')) });
+          renderFullAdminPanel(container);
+        }));
       }
 
       // Hook up new subpanels (schedule, modules, exams-abcd, cash-council -> QR scanner)
