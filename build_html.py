@@ -1455,13 +1455,12 @@ template = r"""<!DOCTYPE html>
     }
     .sid-lanyard-rig:active { cursor: grabbing; }
 
-    .sid-ribbon-svg {
+    .sid-ribbon-canvas {
       position: absolute;
       inset: 0;
       inline-size: 100%;
       block-size: 100%;
       pointer-events: none;
-      overflow: visible;
       z-index: 2;
       filter: drop-shadow(0 6px 10px rgba(10, 26, 62, 0.14));
     }
@@ -1480,14 +1479,8 @@ template = r"""<!DOCTYPE html>
       z-index: 4;
       filter: drop-shadow(0 3px 5px rgba(10, 26, 62, 0.2));
     }
-    /* D-ring stays seated in the stitched strap collar (no swivel wobble) */
-    .sid-dring-img {
-      clip-path: inset(0 0 59.5% 0);
-    }
-    /* Single swivel joint sits right below the D-ring barrel; hook turns with the ID card */
-    .sid-hook-img {
-      clip-path: inset(38.5% 0 0 0);
-    }
+    .sid-dring-img { clip-path: inset(0 0 59.5% 0); }
+    .sid-hook-img { clip-path: inset(38.5% 0 0 0); }
 
     .sid-card-tilt-wrap {
       position: absolute;
@@ -2773,52 +2766,7 @@ template = r"""<!DOCTYPE html>
           </div>
 
           <div class="sid-lanyard-rig" id="sid-lanyard-rig" aria-label="Drag to swing lanyard ID">
-            <svg class="sid-ribbon-svg" id="sid-ribbon-svg" viewBox="0 0 390 584" preserveAspectRatio="none" aria-hidden="true">
-              <defs>
-                <linearGradient id="sid-strap-grad-back" x1="0%" y1="0%" x2="100%" y2="0%">
-                  <stop offset="0%" stop-color="#143775"/>
-                  <stop offset="50%" stop-color="#1e4fa3"/>
-                  <stop offset="100%" stop-color="#143775"/>
-                </linearGradient>
-                <linearGradient id="sid-strap-grad-front" x1="0%" y1="0%" x2="100%" y2="0%">
-                  <stop offset="0%" stop-color="#194491"/>
-                  <stop offset="48%" stop-color="#2a68d1"/>
-                  <stop offset="100%" stop-color="#194491"/>
-                </linearGradient>
-                <linearGradient id="sid-collar-grad" x1="0%" y1="0%" x2="100%" y2="0%">
-                  <stop offset="0%" stop-color="#153a7c"/>
-                  <stop offset="30%" stop-color="#245dc2"/>
-                  <stop offset="52%" stop-color="#2e70dc"/>
-                  <stop offset="72%" stop-color="#245dc2"/>
-                  <stop offset="100%" stop-color="#153a7c"/>
-                </linearGradient>
-                <pattern id="sid-twill" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
-                  <line x1="0" y1="0" x2="0" y2="6" stroke="rgba(255,255,255,0.08)" stroke-width="1.5"/>
-                  <line x1="3" y1="0" x2="3" y2="6" stroke="rgba(8,20,52,0.10)" stroke-width="1.5"/>
-                </pattern>
-                <path id="sid-text-path-left" d="M 171 -14 C 171 54 185 104 195 144"/>
-                <path id="sid-text-path-right" d="M 219 -14 C 219 54 205 104 195 144"/>
-              </defs>
-              <!-- Back leg (left V-strand) -->
-              <path id="sid-leg-left" d="M 171 -14 C 171 54 185 104 195 144" fill="none" stroke="url(#sid-strap-grad-back)" stroke-width="25" stroke-linecap="butt"/>
-              <path id="sid-leg-left-twill" d="M 171 -14 C 171 54 185 104 195 144" fill="none" stroke="url(#sid-twill)" stroke-width="25" stroke-linecap="butt"/>
-              <text fill="#dce9ff" opacity="0.88" font-family="Plus Jakarta Sans, sans-serif" font-weight="800" font-size="14.5" letter-spacing="1.8" dominant-baseline="central">
-                <textPath href="#sid-text-path-left" startOffset="12%">ACLC</textPath>
-              </text>
-              <!-- Front leg (right V-strand) -->
-              <path id="sid-leg-right" d="M 219 -14 C 219 54 205 104 195 144" fill="none" stroke="url(#sid-strap-grad-front)" stroke-width="26" stroke-linecap="butt"/>
-              <path id="sid-leg-right-twill" d="M 219 -14 C 219 54 205 104 195 144" fill="none" stroke="url(#sid-twill)" stroke-width="26" stroke-linecap="butt"/>
-              <text fill="#eef5ff" font-family="Plus Jakarta Sans, sans-serif" font-weight="800" font-size="15" letter-spacing="1.8" dominant-baseline="central">
-                <textPath href="#sid-text-path-right" startOffset="18%">ACLC</textPath>
-              </text>
-              <!-- Stitched collar loop seated cleanly around D-ring top bar -->
-              <g id="sid-svg-collar" transform="translate(195, 144)">
-                <rect x="-15.5" y="-17" width="31" height="23" rx="3.5" fill="url(#sid-collar-grad)"/>
-                <rect x="-15.5" y="-17" width="31" height="23" rx="3.5" fill="url(#sid-twill)"/>
-                <line x1="-13" y1="-10.5" x2="13" y2="-10.5" stroke="rgba(8,22,58,0.52)" stroke-width="1.6" stroke-dasharray="3.2 2.2"/>
-                <line x1="-13" y1="-9" x2="13" y2="-9" stroke="rgba(210,230,255,0.22)" stroke-width="0.9" stroke-dasharray="3.2 2.2"/>
-              </g>
-            </svg>
+            <canvas class="sid-ribbon-canvas" id="sid-ribbon-canvas" data-strap-src="%%IMG_LANYARD_STRAP%%" aria-hidden="true"></canvas>
             <img class="sid-dring-img" id="sid-dring-img" src="%%IMG_LANYARD_HOOK_CLEAN%%" alt="" aria-hidden="true" />
             <img class="sid-hook-img" id="sid-hook-img" src="%%IMG_LANYARD_HOOK_CLEAN%%" alt="" aria-hidden="true" />
             <div class="sid-card-tilt-wrap" id="sid-card-flip" aria-label="Student Identification Card">
@@ -3667,39 +3615,53 @@ template = r"""<!DOCTYPE html>
       setInterval(renderScheduleAndUpNext, 60000);
 
       /* ==========================================================
-         STUDENT ID: CLEAN SVG ACLC STRAP + SINGLE D-RING/HOOK SWIVEL
-         (One clean vector strap with ACLC textPath along the curve;
-         D-ring stays seated in collar with zero wobble; one subtle
-         swivel joint between D-ring and hook capped at scaleX >= 0.80
-         that settles flat for easy QR scanning)
+         STUDENT ID: REAL-IMAGE LANYARD + SMOOTH 4-WAY SPRING PHYSICS
+         (Uses real lanyard_strap.png textured onto a smooth Bezier
+         mesh + metal hook clasp; effortless 4-way drag including up,
+         zero buckling, zero snapping, mathematically locked hook)
          ========================================================== */
-      class LanyardSwivelSim {
+      class LanyardImageSim {
         constructor(rigEl) {
           this.rigEl = rigEl;
-          this.svg = document.getElementById('sid-ribbon-svg');
-          this.legLeft = document.getElementById('sid-leg-left');
-          this.legLeftTwill = document.getElementById('sid-leg-left-twill');
-          this.textPathLeft = document.getElementById('sid-text-path-left');
-          this.legRight = document.getElementById('sid-leg-right');
-          this.legRightTwill = document.getElementById('sid-leg-right-twill');
-          this.textPathRight = document.getElementById('sid-text-path-right');
-          this.collarEl = document.getElementById('sid-svg-collar');
+          this.canvas = document.getElementById('sid-ribbon-canvas');
+          this.gl = null;
+          this.glOk = false;
+          this.ctx = null;
           this.dringEl = document.getElementById('sid-dring-img');
           this.hookEl = document.getElementById('sid-hook-img');
           this.cardWrap = document.getElementById('sid-card-flip');
           this.card3d = document.getElementById('sid-card-3d');
+
+          this.initGL();
+
+          this.strapImg = new Image();
+          this.strapLoaded = false;
+          this.strapImg.onload = () => {
+            this.strapLoaded = true;
+            this.uploadStrapTexture();
+            this.render();
+          };
+          if (this.canvas && this.canvas.dataset.strapSrc) {
+            this.strapImg.src = this.canvas.dataset.strapSrc;
+            if (this.strapImg.complete && this.strapImg.naturalWidth > 0) {
+              this.strapLoaded = true;
+              this.uploadStrapTexture();
+            }
+          }
 
           this.cardW = 204;
           this.cardH = 340;
           this.holeOffset = 19;
           this.dRingOriginY = 10;
           this.CLASP_LEN = 66;
+          this.HOLE_TO_COM = this.cardH / 2 - this.holeOffset; // 151px
 
           this.rigW = 390;
-          this.rigH = 584;
+          this.rigH = 556;
+          this.dpr = 1;
           this.pinX = 195;
           this.pinY = -14;
-          this.baseRopeLen = 158;
+          this.baseRopeLen = 164;
 
           // Smooth clip (D-ring) state
           this.clipX = this.pinX;
@@ -3708,20 +3670,19 @@ template = r"""<!DOCTYPE html>
           this.vy = 0;
           this.prevVx = 0;
 
-          // Smooth lower curve control point
+          // Smooth Bezier control point for natural strap drape & whip
           this.ctrlX = this.pinX;
-          this.ctrlY = this.pinY + this.baseRopeLen * 0.65;
+          this.ctrlY = this.pinY + this.baseRopeLen * 0.5;
           this.ctrlVx = 0;
           this.ctrlVy = 0;
+          this.bowSign = 0.65;
 
           // Secondary card pendulum angle (radians; 0 = straight down, + = bottom right)
           this.swayClock = 0;
-          this.cardAng = 0.14;
+          this.cardAng = 0.155; // ~9 deg natural sway start (never stuck dead upright)
           this.cardAngVel = 0;
           this.claspAng = 0;
           this.lastSlackRatio = 0;
-
-          // Single swivel joint between D-ring and hook (clamped so scaleX >= 0.80, settles flat to 0)
           this.swivelAng = 0;
           this.swivelVel = 0;
 
@@ -3759,12 +3720,14 @@ template = r"""<!DOCTYPE html>
           const sizeChanged = !this.measuredOnce || Math.abs(w - this.rigW) > 2 || Math.abs(h - this.rigH) > 2;
           this.rigW = w;
           this.rigH = h;
+          this.dpr = Math.min(window.devicePixelRatio || 1, 2.5);
           this.pinX = Math.round(this.rigW * 0.50);
           this.pinY = -14;
           this.baseRopeLen = 158;
 
-          if (this.svg) {
-            this.svg.setAttribute('viewBox', `0 0 ${this.rigW} ${this.rigH}`);
+          if (this.canvas) {
+            this.canvas.width = Math.round(this.rigW * this.dpr);
+            this.canvas.height = Math.round(this.rigH * this.dpr);
           }
 
           if (sizeChanged) {
@@ -3774,10 +3737,10 @@ template = r"""<!DOCTYPE html>
             this.vy = 0;
             this.prevVx = 0;
             this.ctrlX = this.pinX;
-            this.ctrlY = this.pinY + this.baseRopeLen * 0.65;
+            this.ctrlY = this.pinY + this.baseRopeLen * 0.5;
             this.ctrlVx = 0;
             this.ctrlVy = 0;
-            this.cardAng = 0.14;
+            this.cardAng = 0;
             this.cardAngVel = 0;
             this.claspAng = 0;
             this.swivelAng = 0;
@@ -3788,7 +3751,6 @@ template = r"""<!DOCTYPE html>
           if (withEntranceSwing) {
             this.vx = 165;
             this.cardAngVel = -0.65;
-            // Subtle lifelike swivel on entrance that settles flat after a few swings
             this.swivelVel = 2.4;
           }
           this.render();
@@ -3797,13 +3759,13 @@ template = r"""<!DOCTYPE html>
         softClampTarget(rawX, rawY) {
           const minX = 74;
           const maxX = this.rigW - 74;
-          const minY = 26;
+          const minY = 26; // Allows effortless upward lift near top of viewport
           const maxY = this.rigH - 180;
 
           let tx = Math.max(minX, Math.min(maxX, rawX));
           let ty = Math.max(minY, Math.min(maxY, rawY));
 
-          // Smooth asymptotic rubber-band beyond rest length
+          // Smooth asymptotic rubber-band beyond rest length (never a hard snap wall)
           const dx = tx - this.pinX;
           const dy = ty - this.pinY;
           const d = Math.hypot(dx, dy) || 1;
@@ -3846,9 +3808,9 @@ template = r"""<!DOCTYPE html>
             if (!this.drag.active) return;
             this.drag.active = false;
             this.drag.pointerId = null;
+            // Preserve smooth release velocity without zeroing or snapping
             this.vx = Math.max(-1100, Math.min(1100, this.vx));
             this.vy = Math.max(-1100, Math.min(1100, this.vy));
-            // Give the single swivel joint a gentle spin impulse on release
             this.swivelVel = Math.max(-3.6, Math.min(3.6, this.swivelVel - this.vx * 0.0032));
           };
           this.rigEl.addEventListener('pointerup', end);
@@ -3859,6 +3821,7 @@ template = r"""<!DOCTYPE html>
           this.prevVx = this.vx;
 
           if (this.drag.active) {
+            // Ultra-responsive critically-damped 1:1 follow in all 4 directions
             const follow = 1 - Math.exp(-36 * dt);
             const nx = this.clipX + (this.drag.targetX - this.clipX) * follow;
             const ny = this.clipY + (this.drag.targetY - this.clipY) * follow;
@@ -3870,6 +3833,7 @@ template = r"""<!DOCTYPE html>
             this.clipX = nx;
             this.clipY = ny;
           } else {
+            // Free gravity + unilateral elastic rope tension (pulls when taut, free-falls smoothly when slack)
             const gravity = 2050;
             this.vy += gravity * dt;
 
@@ -3887,6 +3851,7 @@ template = r"""<!DOCTYPE html>
               this.vy += ry * aRad * dt;
             }
 
+            // Smooth viscous air damping
             const air = Math.exp(-1.2 * dt);
             this.vx *= air;
             this.vy *= air;
@@ -3894,6 +3859,7 @@ template = r"""<!DOCTYPE html>
             this.clipX += this.vx * dt;
             this.clipY += this.vy * dt;
 
+            // Gentle safety cap on extreme flicks so card never leaves screen
             const ndx = this.clipX - this.pinX;
             const ndy = this.clipY - this.pinY;
             const nd = Math.hypot(ndx, ndy) || 1;
@@ -3912,8 +3878,10 @@ template = r"""<!DOCTYPE html>
             this.clipY = Math.max(20, Math.min(this.rigH - 170, this.clipY));
           }
 
+          // Advance continuous sway clock
           this.swayClock += dt;
 
+          // Smooth cubic Bezier lower control point (no sideways hairpin kinks!)
           const dx = this.clipX - this.pinX;
           const dy = this.clipY - this.pinY;
           const dist = Math.hypot(dx, dy) || 1;
@@ -3933,6 +3901,8 @@ template = r"""<!DOCTYPE html>
           // Gentle continuous natural sway (~6° to 12° pendulum feel, never frozen dead-upright)
           const idleTargetAng = (9.0 * Math.sin(this.swayClock * 1.15) + 2.6 * Math.sin(this.swayClock * 0.53)) * (Math.PI / 180);
 
+          // Secondary card pendulum angle (smooth inertia, zero hard clamps!)
+          // A slack ribbon exerts no torque on the card — only taut tension couples the angle
           const taut = Math.max(0, 1 - this.lastSlackRatio * 1.15);
           const ropeEndAng = Math.atan2(this.clipX - this.ctrlX, Math.max(18, this.clipY - this.ctrlY));
           const clipAx = Math.max(-1800, Math.min(1800, (this.vx - this.prevVx) / dt));
@@ -3941,6 +3911,7 @@ template = r"""<!DOCTYPE html>
             + (ropeEndAng - this.cardAng) * (9.5 * taut)
             - clipAx * 0.00052;
 
+          // Soft smooth angular restoring cushion past ±34 deg (never snaps)
           const softLim = 0.59;
           if (Math.abs(this.cardAng) > softLim) {
             angTorque -= (this.cardAng - Math.sign(this.cardAng) * softLim) * 42;
@@ -3952,9 +3923,7 @@ template = r"""<!DOCTYPE html>
 
           this.claspAng = ropeEndAng * (0.42 * taut) + this.cardAng * (1 - 0.42 * taut);
 
-          // Single swivel joint between D-ring and hook:
-          // Driven gently by drag/swing acceleration, capped at ±0.6435 rad (cos >= 0.80),
-          // and smoothly settles completely flat (0 rad / scaleX = 1.0) after a few swings!
+          // Single swivel joint between D-ring and hook (capped at scaleX >= 0.80, settles flat)
           const maxSwivel = 0.6435; // acos(0.80) ≈ 36.87 deg
           const swivelAcc = -24 * this.swivelAng - 2.3 * this.swivelVel - clipAx * 0.00085;
           this.swivelVel += swivelAcc * dt;
@@ -3969,37 +3938,276 @@ template = r"""<!DOCTYPE html>
           }
         }
 
+        drawTexturedTri(ctx, img, x0, y0, x1, y1, x2, y2, u0, v0, u1, v1, u2, v2, expAmt, brightness) {
+          const area2 = Math.abs((x1 - x0) * (y2 - y0) - (x2 - x0) * (y1 - y0));
+          if (area2 < 0.25) return;
+
+          // Slight outward expansion eliminates anti-aliasing hairline seams without poking past fold crests
+          const cx = (x0 + x1 + x2) / 3;
+          const cy = (y0 + y1 + y2) / 3;
+          const exp = expAmt;
+          const ex = (x, y) => {
+            const dx = x - cx;
+            const dy = y - cy;
+            const l = Math.hypot(dx, dy) || 1;
+            return [x + (dx / l) * exp, y + (dy / l) * exp];
+          };
+          const [px0, py0] = ex(x0, y0);
+          const [px1, py1] = ex(x1, y1);
+          const [px2, py2] = ex(x2, y2);
+
+          const denom = u0 * (v1 - v2) + u1 * (v2 - v0) + u2 * (v0 - v1);
+          if (Math.abs(denom) < 1e-6) return;
+
+          const a = (x0 * (v1 - v2) + x1 * (v2 - v0) + x2 * (v0 - v1)) / denom;
+          const b = (y0 * (v1 - v2) + y1 * (v2 - v0) + y2 * (v0 - v1)) / denom;
+          const c = (x0 * (u2 - u1) + x1 * (u0 - u2) + x2 * (u1 - u0)) / denom;
+          const d = (y0 * (u2 - u1) + y1 * (u0 - u2) + y2 * (u1 - u0)) / denom;
+          const e = (x0 * (u1 * v2 - u2 * v1) + x1 * (u2 * v0 - u0 * v2) + x2 * (u0 * v1 - u1 * v0)) / denom;
+          const f = (y0 * (u1 * v2 - u2 * v1) + y1 * (u2 * v0 - u0 * v2) + y2 * (u0 * v1 - u1 * v0)) / denom;
+
+          ctx.save();
+          if (brightness < 0.99) {
+            ctx.filter = `brightness(${brightness.toFixed(2)})`;
+          }
+          ctx.beginPath();
+          ctx.moveTo(px0, py0);
+          ctx.lineTo(px1, py1);
+          ctx.lineTo(px2, py2);
+          ctx.closePath();
+          ctx.clip();
+          ctx.transform(a, b, c, d, e, f);
+          ctx.drawImage(img, 0, 0);
+          ctx.restore();
+        }
+
+        initGL() {
+          if (!this.canvas) return;
+          try {
+            const gl = this.canvas.getContext('webgl', { alpha: true, antialias: true, premultipliedAlpha: true });
+            if (!gl) throw new Error('no-webgl');
+            const vsSrc = `
+              attribute vec2 a_pos;
+              attribute vec2 a_uv;
+              attribute float a_shade;
+              uniform vec2 u_res;
+              varying vec2 v_uv;
+              varying float v_shade;
+              void main() {
+                vec2 clip = (a_pos / u_res) * 2.0 - 1.0;
+                gl_Position = vec4(clip.x, -clip.y, 0.0, 1.0);
+                v_uv = a_uv;
+                v_shade = a_shade;
+              }
+            `;
+            const fsSrc = `
+              precision mediump float;
+              uniform sampler2D u_tex;
+              varying vec2 v_uv;
+              varying float v_shade;
+              void main() {
+                vec4 c = texture2D(u_tex, v_uv);
+                gl_FragColor = vec4(c.rgb * v_shade, c.a);
+              }
+            `;
+            const compile = (type, src) => {
+              const s = gl.createShader(type);
+              gl.shaderSource(s, src);
+              gl.compileShader(s);
+              if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s));
+              return s;
+            };
+            const prog = gl.createProgram();
+            gl.attachShader(prog, compile(gl.VERTEX_SHADER, vsSrc));
+            gl.attachShader(prog, compile(gl.FRAGMENT_SHADER, fsSrc));
+            gl.linkProgram(prog);
+            if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(prog));
+
+            this.gl = gl;
+            this.glProg = prog;
+            this.aPos = gl.getAttribLocation(prog, 'a_pos');
+            this.aUv = gl.getAttribLocation(prog, 'a_uv');
+            this.aShade = gl.getAttribLocation(prog, 'a_shade');
+            this.uRes = gl.getUniformLocation(prog, 'u_res');
+            this.uTex = gl.getUniformLocation(prog, 'u_tex');
+            this.glBuf = gl.createBuffer();
+            this.glTex = gl.createTexture();
+            this.glOk = true;
+          } catch (_) {
+            this.gl = null;
+            this.glOk = false;
+            this.ctx = this.canvas.getContext('2d');
+          }
+        }
+
+        uploadStrapTexture() {
+          if (!this.glOk || !this.gl || !this.strapLoaded) return;
+          const gl = this.gl;
+          gl.bindTexture(gl.TEXTURE_2D, this.glTex);
+          gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true);
+          gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, this.strapImg);
+          gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+          gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+          gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+          gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+          this.glTexReady = true;
+        }
+
         renderStrap() {
+          if (!this.strapLoaded || (!this.glOk && !this.ctx)) return;
+
+          const img = this.strapImg;
+          const sw = img.naturalWidth;
+          const sh = img.naturalHeight;
+          const halfW = ((this.baseRopeLen + 4) * (sw / sh)) * 0.5;
+
+          // Base monotonic cubic Bezier: p0 & p1 stay straight down at the top edge
+          // and p1y never drops below p3y so the cross-section normal NEVER flips!
+          const p0x = this.pinX;
           const p0y = this.pinY;
-          const endX = this.clipX + Math.sin(this.claspAng) * 2;
-          const endY = this.clipY + Math.cos(this.claspAng) * 2;
-          const spanY = Math.max(16, endY - p0y);
+          const p3x = this.clipX + Math.sin(this.claspAng) * 4;
+          const p3y = this.clipY + Math.cos(this.claspAng) * 4;
+          const spanY = Math.max(18, p3y - p0y);
+          const p1x = this.pinX;
+          const p1y = p0y + Math.min(72, spanY * 0.48);
+          const p2x = this.ctrlX;
+          const p2y = Math.max(p1y + 4, Math.min(p3y - 2, this.ctrlY));
 
-          // Fixed top V-anchors (never move at top edge)
-          const lTopX = this.pinX - 24;
-          const rTopX = this.pinX + 24;
-          const p1y = p0y + Math.min(68, spanY * 0.46);
+          // 3D Y-Z arc fold amount when lifted upward (folds smoothly over itself in Z, zero 2D inversion!)
+          const dist = Math.hypot(p3x - p0x, p3y - p0y);
+          const slack = Math.max(0, this.baseRopeLen - dist);
 
-          // Smooth lower cubic curve into collar; when lifted up, legs flex outward gently in a clean arc
-          const slack = Math.max(0, this.baseRopeLen - Math.hypot(endX - this.pinX, endY - p0y));
-          const flexOut = slack * 0.32;
-          const lC2x = this.ctrlX - 10 - flexOut;
-          const rC2x = this.ctrlX + 10 + flexOut;
-          const c2y = Math.max(p1y + 6, endY - Math.max(26, spanY * 0.25) + slack * 0.35);
+          const steps = 28;
+          const leftPts = new Array(steps + 1);
+          const rightPts = new Array(steps + 1);
+          const zVals = new Array(steps + 1);
+          const yVals = new Array(steps + 1);
+          const vShades = new Array(steps + 1);
 
-          const dLeft = `M ${lTopX.toFixed(1)} ${p0y.toFixed(1)} C ${lTopX.toFixed(1)} ${p1y.toFixed(1)} ${lC2x.toFixed(1)} ${c2y.toFixed(1)} ${(endX - 3).toFixed(1)} ${endY.toFixed(1)}`;
-          const dRight = `M ${rTopX.toFixed(1)} ${p0y.toFixed(1)} C ${rTopX.toFixed(1)} ${p1y.toFixed(1)} ${rC2x.toFixed(1)} ${c2y.toFixed(1)} ${(endX + 3).toFixed(1)} ${endY.toFixed(1)}`;
+          for (let i = 0; i <= steps; i++) {
+            const t = i / steps;
+            const mt = 1 - t;
+            const mt2 = mt * mt;
+            const t2 = t * t;
 
-          if (this.legLeft) this.legLeft.setAttribute('d', dLeft);
-          if (this.legLeftTwill) this.legLeftTwill.setAttribute('d', dLeft);
-          if (this.textPathLeft) this.textPathLeft.setAttribute('d', dLeft);
-          if (this.legRight) this.legRight.setAttribute('d', dRight);
-          if (this.legRightTwill) this.legRightTwill.setAttribute('d', dRight);
-          if (this.textPathRight) this.textPathRight.setAttribute('d', dRight);
+            const bx = mt2 * mt * p0x + 3 * mt2 * t * p1x + 3 * mt * t2 * p2x + t2 * t * p3x;
+            const baseY = mt2 * mt * p0y + 3 * mt2 * t * p1y + 3 * mt * t2 * p2y + t2 * t * p3y;
 
-          if (this.collarEl) {
-            const collarDeg = (-this.claspAng * 180 / Math.PI).toFixed(2);
-            this.collarEl.setAttribute('transform', `translate(${endX.toFixed(2)}, ${endY.toFixed(2)}) rotate(${collarDeg})`);
+            // Smooth 3D cloth arc in Y-Z plane (arches down into a smooth belly and curves cleanly up in front)
+            const foldY = slack > 0.5 ? slack * 0.54 * Math.sin(Math.PI * t) : 0;
+            const z = slack > 0.5 ? slack * 0.48 * (1 - Math.cos(Math.PI * t)) : 0;
+            const by = baseY + foldY;
+
+            // Width normal comes from the monotonic base curve (ty > 0 always -> ZERO triangle flips!)
+            let tx = 3 * mt2 * (p1x - p0x) + 6 * mt * t * (p2x - p1x) + 3 * t2 * (p3x - p2x);
+            let ty = 3 * mt2 * (p1y - p0y) + 6 * mt * t * (p2y - p1y) + 3 * t2 * (p3y - p2y);
+            ty = Math.max(12, ty);
+            const len = Math.hypot(tx, ty) || 1;
+            tx /= len;
+            ty /= len;
+            const nx = ty;
+            const ny = -tx;
+
+            // Subtle 3D perspective lift as the front of the fold arches closer to the viewer
+            const perspW = halfW * (1 + z * 0.00075);
+            leftPts[i] = [bx - nx * perspW, by - ny * perspW];
+            rightPts[i] = [bx + nx * perspW, by + ny * perspW];
+            zVals[i] = z;
+            yVals[i] = by;
+          }
+
+          // Smooth per-vertex cylindrical fold shading
+          for (let i = 0; i <= steps; i++) {
+            const i0 = Math.max(0, i - 1);
+            const i1 = Math.min(steps, i + 1);
+            const dySeg = yVals[i1] - yVals[i0];
+            const dzSeg = zVals[i1] - zVals[i0];
+            const seg3d = Math.hypot(dySeg, dzSeg) || 1;
+            const facing = Math.abs(dySeg) / seg3d;
+            const shade = slack > 2 ? (1 - facing) * 0.22 + (dySeg < 0 ? 0.0 : 0.04 * (slack / this.baseRopeLen)) : 0;
+            vShades[i] = Math.max(0.74, 1 - shade);
+          }
+
+          // Painter-sort quads back-to-front by Z so the folded arc overlaps cleanly over itself
+          const quads = new Array(steps);
+          for (let i = 0; i < steps; i++) {
+            quads[i] = {
+              i,
+              avgZ: (zVals[i] + zVals[i + 1]) * 0.5,
+              segH: Math.abs(yVals[i + 1] - yVals[i]),
+            };
+          }
+          quads.sort((a, b) => a.avgZ - b.avgZ || a.i - b.i);
+
+          // WebGL GPU rendering of real lanyard_strap.png -> ZERO white seams between triangles!
+          if (this.glOk && this.gl && this.glTexReady) {
+            const gl = this.gl;
+            gl.viewport(0, 0, this.canvas.width, this.canvas.height);
+            gl.clearColor(0, 0, 0, 0);
+            gl.clear(gl.COLOR_BUFFER_BIT);
+            gl.enable(gl.BLEND);
+            gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+            gl.useProgram(this.glProg);
+            gl.uniform2f(this.uRes, this.rigW, this.rigH);
+            gl.activeTexture(gl.TEXTURE0);
+            gl.bindTexture(gl.TEXTURE_2D, this.glTex);
+            gl.uniform1i(this.uTex, 0);
+
+            const verts = new Float32Array(steps * 6 * 5);
+            let p = 0;
+            for (let q = 0; q < quads.length; q++) {
+              const i = quads[q].i;
+              const v0 = i / steps;
+              const v1 = (i + 1) / steps;
+              const [lx0, ly0] = leftPts[i];
+              const [rx0, ry0] = rightPts[i];
+              const [lx1, ly1] = leftPts[i + 1];
+              const [rx1, ry1] = rightPts[i + 1];
+              const s0 = vShades[i];
+              const s1 = vShades[i + 1];
+
+              // Tri 1: L0, R0, L1
+              verts[p++] = lx0; verts[p++] = ly0; verts[p++] = 0; verts[p++] = v0; verts[p++] = s0;
+              verts[p++] = rx0; verts[p++] = ry0; verts[p++] = 1; verts[p++] = v0; verts[p++] = s0;
+              verts[p++] = lx1; verts[p++] = ly1; verts[p++] = 0; verts[p++] = v1; verts[p++] = s1;
+              // Tri 2: R0, R1, L1
+              verts[p++] = rx0; verts[p++] = ry0; verts[p++] = 1; verts[p++] = v0; verts[p++] = s0;
+              verts[p++] = rx1; verts[p++] = ry1; verts[p++] = 1; verts[p++] = v1; verts[p++] = s1;
+              verts[p++] = lx1; verts[p++] = ly1; verts[p++] = 0; verts[p++] = v1; verts[p++] = s1;
+            }
+
+            gl.bindBuffer(gl.ARRAY_BUFFER, this.glBuf);
+            gl.bufferData(gl.ARRAY_BUFFER, verts, gl.DYNAMIC_DRAW);
+            const stride = 5 * 4;
+            gl.enableVertexAttribArray(this.aPos);
+            gl.vertexAttribPointer(this.aPos, 2, gl.FLOAT, false, stride, 0);
+            gl.enableVertexAttribArray(this.aUv);
+            gl.vertexAttribPointer(this.aUv, 2, gl.FLOAT, false, stride, 2 * 4);
+            gl.enableVertexAttribArray(this.aShade);
+            gl.vertexAttribPointer(this.aShade, 1, gl.FLOAT, false, stride, 4 * 4);
+            gl.drawArrays(gl.TRIANGLES, 0, steps * 6);
+            return;
+          }
+
+          // Canvas 2D fallback (only if WebGL is unavailable)
+          if (!this.ctx) return;
+          const ctx = this.ctx;
+          ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
+          ctx.clearRect(0, 0, this.rigW, this.rigH);
+          ctx.imageSmoothingEnabled = true;
+          ctx.imageSmoothingQuality = 'high';
+          for (let q = 0; q < quads.length; q++) {
+            const { i, segH } = quads[q];
+            const v0 = (i / steps) * sh;
+            const v1 = ((i + 1) / steps) * sh;
+            const [lx0, ly0] = leftPts[i];
+            const [rx0, ry0] = rightPts[i];
+            const [lx1, ly1] = leftPts[i + 1];
+            const [rx1, ry1] = rightPts[i + 1];
+            const expAmt = Math.min(0.55, Math.max(0.15, segH * 0.35));
+            const brightness = (vShades[i] + vShades[i + 1]) * 0.5;
+            this.drawTexturedTri(ctx, img, lx0, ly0, rx0, ry0, lx1, ly1, 0, v0, sw, v0, 0, v1, expAmt, brightness);
+            this.drawTexturedTri(ctx, img, rx0, ry0, rx1, ry1, lx1, ly1, sw, v0, sw, v1, 0, v1, expAmt, brightness);
           }
         }
 
@@ -4007,31 +4215,28 @@ template = r"""<!DOCTYPE html>
           const radToDeg = 180 / Math.PI;
           const claspDeg = -this.claspAng * radToDeg;
           const cardDeg = -this.cardAng * radToDeg;
-          // Single swivel scale strictly bounded to [0.80, 1.0]
-          const swivelScale = Math.max(0.80, Math.cos(this.swivelAng));
-          const swivelDeg = this.swivelAng * radToDeg;
 
+          // Mathematically welded hook throat position
           const holeX = this.clipX + Math.sin(this.claspAng) * this.CLASP_LEN;
           const holeY = this.clipY + Math.cos(this.claspAng) * this.CLASP_LEN;
 
           this.renderStrap();
 
-          // 1. D-ring stays seated in the stitched collar (NO swivel wobble!)
+          const swivelScale = Math.max(0.80, Math.cos(this.swivelAng));
+          const swivelDeg = this.swivelAng * radToDeg;
+
           if (this.dringEl) {
             this.dringEl.style.transform = `translate3d(${(this.clipX - 23).toFixed(2)}px, ${(this.clipY - this.dRingOriginY).toFixed(2)}px, 0) rotate(${claspDeg.toFixed(2)}deg)`;
           }
 
-          // 2. Lobster hook swivels gently right below the D-ring (scaleX >= 0.80)
           if (this.hookEl) {
             this.hookEl.style.transform = `translate3d(${(this.clipX - 23).toFixed(2)}px, ${(this.clipY - this.dRingOriginY).toFixed(2)}px, 0) rotate(${claspDeg.toFixed(2)}deg) scaleX(${swivelScale.toFixed(3)})`;
           }
 
-          // 3. ID card swings from the exact hook throat
           if (this.cardWrap) {
             this.cardWrap.style.transform = `translate3d(${(holeX - 102).toFixed(2)}px, ${(holeY - this.holeOffset).toFixed(2)}px, 0) rotate(${cardDeg.toFixed(2)}deg)`;
           }
 
-          // 4. ID card turns in lockstep with the hook's single swivel (capped at scaleX >= 0.80, settles flat!)
           if (this.card3d) {
             const tiltX = Math.max(-5, Math.min(5, this.vy * 0.006));
             this.card3d.style.transform = `rotateX(${tiltX.toFixed(2)}deg) rotateY(${swivelDeg.toFixed(2)}deg)`;
@@ -4055,7 +4260,7 @@ template = r"""<!DOCTYPE html>
       }
 
       const sidRig = document.getElementById('sid-lanyard-rig');
-      const lanyardSim = sidRig ? new LanyardSwivelSim(sidRig) : null;
+      const lanyardSim = sidRig ? new LanyardImageSim(sidRig) : null;
       window.__aclcLanyardSync = (withEntrance) => {
         if (lanyardSim) {
           requestAnimationFrame(() => lanyardSim.measure(!!withEntrance));
@@ -4069,7 +4274,8 @@ template = r"""<!DOCTYPE html>
           clip: { x: Math.round(lanyardSim.clipX), y: Math.round(lanyardSim.clipY) },
           hole: { x: Math.round(holeX), y: Math.round(holeY) },
           cardAngleDeg: Number((-lanyardSim.cardAng * 180 / Math.PI).toFixed(2)),
-          swivelScale: Number(Math.max(0.80, Math.cos(lanyardSim.swivelAng)).toFixed(3)),
+          slack: Number((lanyardSim.lastSlackRatio || 0).toFixed(2)),
+          strapLoaded: !!lanyardSim.strapLoaded,
         };
       };
       if (document.getElementById('screen-student-id')?.classList.contains('is-current')) {
@@ -4941,6 +5147,7 @@ replacements = {
     "%%IMG_BANNER_HMTM%%": b64["images"]["banner_hm_tm"],
     "%%IMG_BANNER_CRIM%%": b64["images"]["banner_crim"],
     "%%IMG_BANNER_ITCS%%": b64["images"]["banner_it_cs"],
+    "%%IMG_LANYARD_STRAP%%": b64["images"]["lanyard_strap"],
     "%%IMG_LANYARD_HOOK_CLEAN%%": b64["images"]["lanyard_hook_clean"],
     "%%IMG_ID_FRONT%%": b64["images"]["id_card_front"],
     "%%IMG_GCASH%%": b64["images"]["gcash_logo"],
