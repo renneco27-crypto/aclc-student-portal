@@ -1482,6 +1482,34 @@ template = r"""<!DOCTYPE html>
     .sid-dring-img { clip-path: inset(0 0 59.5% 0); }
     .sid-hook-img { clip-path: inset(38.5% 0 0 0); }
 
+    /* Permanent stitched fabric loop over the strap-end / D-ring top bar joint (zero gap at any angle) */
+    .sid-collar-loop {
+      position: absolute;
+      inset-block-start: 0;
+      inset-inline-start: 0;
+      inline-size: 38px;
+      block-size: 20px;
+      border-radius: 3px 3px 5px 5px;
+      background:
+        repeating-linear-gradient(
+          45deg,
+          rgba(255, 255, 255, 0.06) 0px,
+          rgba(255, 255, 255, 0.06) 1.5px,
+          rgba(8, 20, 54, 0.08) 1.5px,
+          rgba(8, 20, 54, 0.08) 3px
+        ),
+        linear-gradient(90deg, #173f88 0%, #245ec4 28%, #2e6fd9 50%, #245ec4 72%, #173f88 100%);
+      box-shadow:
+        inset 0 5px 0 -3.5px rgba(8, 22, 54, 0.55),
+        inset 0 7px 0 -5.5px rgba(190, 218, 255, 0.25),
+        inset 0 -2px 4px rgba(8, 22, 54, 0.35),
+        0 2px 4px rgba(10, 28, 68, 0.22);
+      transform-origin: 50% 60%;
+      pointer-events: none;
+      will-change: transform;
+      z-index: 5;
+    }
+
     .sid-card-tilt-wrap {
       position: absolute;
       inset-block-start: 0;
@@ -2769,6 +2797,7 @@ template = r"""<!DOCTYPE html>
             <canvas class="sid-ribbon-canvas" id="sid-ribbon-canvas" data-strap-src="%%IMG_LANYARD_STRAP%%" aria-hidden="true"></canvas>
             <img class="sid-dring-img" id="sid-dring-img" src="%%IMG_LANYARD_HOOK_CLEAN%%" alt="" aria-hidden="true" />
             <img class="sid-hook-img" id="sid-hook-img" src="%%IMG_LANYARD_HOOK_CLEAN%%" alt="" aria-hidden="true" />
+            <div class="sid-collar-loop" id="sid-collar-loop" aria-hidden="true"></div>
             <div class="sid-card-tilt-wrap" id="sid-card-flip" aria-label="Student Identification Card">
               <div class="sid-card-3d" id="sid-card-3d">
                 <div class="sid-card-face sid-card-face--front">
@@ -3629,6 +3658,7 @@ template = r"""<!DOCTYPE html>
           this.ctx = null;
           this.dringEl = document.getElementById('sid-dring-img');
           this.hookEl = document.getElementById('sid-hook-img');
+          this.collarEl = document.getElementById('sid-collar-loop');
           this.cardWrap = document.getElementById('sid-card-flip');
           this.card3d = document.getElementById('sid-card-3d');
 
@@ -4065,8 +4095,9 @@ template = r"""<!DOCTYPE html>
           // and p1y never drops below p3y so the cross-section normal NEVER flips!
           const p0x = this.pinX;
           const p0y = this.pinY;
-          const p3x = this.clipX + Math.sin(this.claspAng) * 4;
-          const p3y = this.clipY + Math.cos(this.claspAng) * 4;
+          // Tuck strap end 9px into D-ring along claspAng so collar & D-ring are permanently welded
+          const p3x = this.clipX + Math.sin(this.claspAng) * 9;
+          const p3y = this.clipY + Math.cos(this.claspAng) * 9;
           const spanY = Math.max(18, p3y - p0y);
           const p1x = this.pinX;
           const p1y = p0y + Math.min(72, spanY * 0.48);
@@ -4093,20 +4124,31 @@ template = r"""<!DOCTYPE html>
             const bx = mt2 * mt * p0x + 3 * mt2 * t * p1x + 3 * mt * t2 * p2x + t2 * t * p3x;
             const baseY = mt2 * mt * p0y + 3 * mt2 * t * p1y + 3 * mt * t2 * p2y + t2 * t * p3y;
 
-            // Smooth 3D cloth arc in Y-Z plane (arches down into a smooth belly and curves cleanly up in front)
-            const foldY = slack > 0.5 ? slack * 0.54 * Math.sin(Math.PI * t) : 0;
-            const z = slack > 0.5 ? slack * 0.48 * (1 - Math.cos(Math.PI * t)) : 0;
+            // Smooth 3D cloth arc in Y-Z plane: z(0)=0 and z(1)=0 so bottom collar width ALWAYS matches D-ring 1:1
+            const foldY = slack > 0.5 ? slack * 0.52 * Math.sin(Math.PI * t) : 0;
+            const z = slack > 0.5 ? slack * 0.55 * Math.sin(Math.PI * t) : 0;
             const by = baseY + foldY;
 
-            // Width normal comes from the monotonic base curve (ty > 0 always -> ZERO triangle flips!)
+            // Width normal comes from monotonic base curve, smoothly welded to exact claspAng at bottom (t -> 1)
             let tx = 3 * mt2 * (p1x - p0x) + 6 * mt * t * (p2x - p1x) + 3 * t2 * (p3x - p2x);
             let ty = 3 * mt2 * (p1y - p0y) + 6 * mt * t * (p2y - p1y) + 3 * t2 * (p3y - p2y);
             ty = Math.max(12, ty);
             const len = Math.hypot(tx, ty) || 1;
             tx /= len;
             ty /= len;
-            const nx = ty;
-            const ny = -tx;
+            let nx = ty;
+            let ny = -tx;
+            if (t > 0.70) {
+              const wWeld = (t - 0.70) / 0.30;
+              const sWeld = wWeld * wWeld * (3 - 2 * wWeld);
+              const cNx = Math.cos(this.claspAng);
+              const cNy = -Math.sin(this.claspAng);
+              nx = nx * (1 - sWeld) + cNx * sWeld;
+              ny = ny * (1 - sWeld) + cNy * sWeld;
+              const nl = Math.hypot(nx, ny) || 1;
+              nx /= nl;
+              ny /= nl;
+            }
 
             // Subtle 3D perspective lift as the front of the fold arches closer to the viewer
             const perspW = halfW * (1 + z * 0.00075);
@@ -4227,6 +4269,10 @@ template = r"""<!DOCTYPE html>
 
           if (this.dringEl) {
             this.dringEl.style.transform = `translate3d(${(this.clipX - 23).toFixed(2)}px, ${(this.clipY - this.dRingOriginY).toFixed(2)}px, 0) rotate(${claspDeg.toFixed(2)}deg)`;
+          }
+
+          if (this.collarEl) {
+            this.collarEl.style.transform = `translate3d(${(this.clipX - 19).toFixed(2)}px, ${(this.clipY - 12).toFixed(2)}px, 0) rotate(${claspDeg.toFixed(2)}deg)`;
           }
 
           if (this.hookEl) {
