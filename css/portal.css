@@ -2291,7 +2291,7 @@
       animation: sheetSlideUp 350ms var(--ease) forwards;
     }
     .vpopup-card.is-sheet.is-closing {
-      animation: sheetSlideDown 260ms var(--ease) forwards;
+      animation: sheetSlideDown 260ms var(--ease) forwards !important;
     }
     @keyframes sheetSlideUp {
       from { opacity: 0; transform: translateY(100%); }

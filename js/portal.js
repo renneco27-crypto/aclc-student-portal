@@ -140,27 +140,34 @@
         const isSheet = opts && opts.sheet;
         const isSheetClean = opts && opts.sheetClean;
         const isSheetNotif = opts && opts.sheetNotif;
+        const isSheetCal = opts && opts.sheetCal;
         const isAlert = opts && opts.alert;
-        vpopupBackdrop.classList.toggle('is-sheet-flush', !!isSheetNotif);
+        const useSigninWidth = !!(isSheetNotif || isSheetCal);
+        vpopupBackdrop.classList.toggle('is-sheet-flush', useSigninWidth);
         vpopupCard.classList.toggle('is-sheet', !!(isSheet || isSheetClean));
         vpopupCard.classList.toggle('is-sheet-300', !!(isSheet || isSheetClean));
         vpopupCard.classList.toggle('is-sheet-clean', !!isSheetClean);
-        vpopupCard.classList.toggle('is-sheet-notif', !!isSheetNotif);
+        vpopupCard.classList.toggle('is-sheet-notif', useSigninWidth);
         vpopupCard.classList.toggle('is-alert', !!isAlert);
         vpopupCard.classList.remove('is-closing');
         vpopupCard.style.inlineSize = '';
         vpopupCard.style.maxInlineSize = '';
         vpopupCard.style.blockSize = '';
         vpopupCard.style.minBlockSize = '';
-        if (isSheetNotif) {
+        vpopupCard.style.maxBlockSize = '';
+        if (useSigninWidth) {
           const signinCard = document.querySelector('#screen-signin .signin-card');
           if (signinCard) {
             const rect = signinCard.getBoundingClientRect();
             if (rect.width > 0 && rect.height > 0) {
+              const targetH = isSheetCal
+                ? Math.min(Math.round(window.innerHeight * 0.62), Math.round(rect.height + 115))
+                : rect.height;
               vpopupCard.style.inlineSize = `${rect.width}px`;
               vpopupCard.style.maxInlineSize = `${rect.width}px`;
-              vpopupCard.style.blockSize = `${rect.height}px`;
-              vpopupCard.style.minBlockSize = `${rect.height}px`;
+              vpopupCard.style.blockSize = `${targetH}px`;
+              vpopupCard.style.minBlockSize = `${targetH}px`;
+              vpopupCard.style.maxBlockSize = `${targetH}px`;
             }
           }
         }
@@ -189,10 +196,15 @@
           vpopupCard.style.maxInlineSize = '';
           vpopupCard.style.blockSize = '';
           vpopupCard.style.minBlockSize = '';
+          vpopupCard.style.maxBlockSize = '';
+          if (typeof activeBellBtn !== 'undefined' && activeBellBtn) {
+            activeBellBtn.setAttribute('aria-expanded', 'false');
+            activeBellBtn = null;
+          }
         };
         if (vpopupCard.classList.contains('is-sheet') && vpopupBackdrop.classList.contains('is-open')) {
           vpopupCard.classList.add('is-closing');
-          setTimeout(clearInlineSheetSize, 240);
+          setTimeout(clearInlineSheetSize, 260);
         } else {
           clearInlineSheetSize();
         }
@@ -2199,11 +2211,33 @@
         `;
       }
 
+      function getLoginCalendarAnnouncements(dateObj) {
+        const items = [];
+        const isToday = sameDay(dateObj, todayReal);
+        const isJan18 = dateObj.getMonth() === 0 && dateObj.getDate() === 18;
+        if (state.isMidterm) {
+          if (isJan18) {
+            items.push({ time: 'Midterm', subject: 'Midterm Examinations Begin' });
+          } else if (isToday) {
+            items.push({ time: 'Midterm', subject: 'Midterm Examinations — Jan 18' });
+          }
+        }
+        if (isToday && Array.isArray(state.banners) && state.banners.length > 0) {
+          state.banners.forEach((b) => {
+            const title = (b && (b.title || b.subtitle)) ? String(b.title || b.subtitle).trim() : '';
+            if (title) items.push({ time: 'Admin', subject: title });
+          });
+        }
+        return items;
+      }
+
       function openCalendarSheet(targetDate) {
+        const isOnLogin = !!document.getElementById('screen-signin')?.classList.contains('is-current');
         const activeDate = targetDate || selectedCalDate || todayReal;
         const y = activeDate.getFullYear();
         const m = activeDate.getMonth();
         const monthTitle = activeDate.toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
+        const getRows = isOnLogin ? getLoginCalendarAnnouncements : getScheduleRowsForDate;
 
         openPopup('', '', `
           <div class="sheet-handle" aria-hidden="true"></div>
@@ -2237,15 +2271,18 @@
 
           function drawSheetSched(d) {
             const label = d.toLocaleDateString('en-US', { weekday: 'long', month: 'short', day: 'numeric' });
-            const rows = getScheduleRowsForDate(d);
-            const countText = rows.length === 0 ? 'Free day' : `${rows.length} ${rows.length === 1 ? 'class' : 'classes'}`;
+            const rows = getRows(d);
+            const countText = isOnLogin
+              ? (rows.length === 0 ? 'No announcements' : `${rows.length} ${rows.length === 1 ? 'announcement' : 'announcements'}`)
+              : (rows.length === 0 ? 'Free day' : `${rows.length} ${rows.length === 1 ? 'class' : 'classes'}`);
+            const emptyText = isOnLogin ? 'No announcements for this day.' : 'No classes scheduled for this day.';
             sched.innerHTML = `
               <div class="inline-cal-sched__head">
                 <span class="inline-cal-sched__title">${label}</span>
                 <span class="inline-cal-sched__count">${countText}</span>
               </div>
               ${rows.length === 0
-                ? '<div class="inline-cal-empty">No classes scheduled for this day.</div>'
+                ? `<div class="inline-cal-empty">${emptyText}</div>`
                 : rows.map((r, idx) => `
                     <div class="inline-cal-row" style="animation-delay:${idx * 35}ms;">
                       <span class="inline-cal-row__time"><span class="inline-cal-row__dot" aria-hidden="true"></span>${r.time}</span>
@@ -2272,7 +2309,7 @@
             const cell = document.createElement('button');
             cell.type = 'button';
             cell.className = 'cal-cell';
-            if (getScheduleRowsForDate(d).length > 0) cell.classList.add('has-events');
+            if (getRows(d).length > 0) cell.classList.add('has-events');
             if (sameDay(d, todayReal)) cell.classList.add('is-today-ring');
             if (sameDay(d, activeDate)) { cell.classList.add('is-selected'); selectedCell = cell; }
             cell.textContent = String(day);
@@ -2290,7 +2327,7 @@
           drawSheetSched(activeDate);
           setTimeout(() => { if (selectedCell) moveSheetPill(selectedCell); }, 80);
           root.querySelector('#sheet-cal-close').addEventListener('click', closePopup);
-        }, { sheet: true, sheetClean: true, sheetNotif: !!document.getElementById('screen-signin')?.classList.contains('is-current') });
+        }, { sheet: true, sheetClean: true, sheetCal: isOnLogin });
       }
 
       function openInlineCalendar(targetDate) {
