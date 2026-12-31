@@ -247,8 +247,19 @@
 
       function getVisibleNotifications() {
         const onLoginScreen = document.getElementById('screen-signin')?.classList.contains('is-current');
-        const hasLoggedInBefore = localStorage.getItem('aclc_has_logged_in') === '1';
         const isMidterm = !!state.isMidterm;
+
+        // On Login screen: only show announcements happening today or tomorrow
+        if (onLoginScreen) {
+          const today = new Date();
+          const tomorrow = new Date(today.getFullYear(), today.getMonth(), today.getDate() + 1);
+          const todayItems = (typeof getLoginCalendarAnnouncements === 'function' ? getLoginCalendarAnnouncements(today) : [])
+            .map((it, idx) => ({ id: `login-today-${idx}`, time: 'Today', title: it.subject, detail: it.detail || it.time || '', unread: true }));
+          const tmrwItems = (typeof getLoginCalendarAnnouncements === 'function' ? getLoginCalendarAnnouncements(tomorrow) : [])
+            .map((it, idx) => ({ id: `login-tmrw-${idx}`, time: 'Tomorrow', title: it.subject, detail: it.detail || it.time || '', unread: true }));
+          return todayItems.concat(tmrwItems);
+        }
+
         const midtermNotice = {
           id: 'midterm-public',
           time: 'Midterm',
@@ -256,12 +267,6 @@
           detail: 'Exams start January 18. Review your modules and bring your exam permit.',
           unread: true,
         };
-
-        // Before first login: keep private notifications (dues, requirements) hidden; show only Midterm when active
-        if (onLoginScreen && !hasLoggedInBefore) {
-          return isMidterm ? [midtermNotice] : [];
-        }
-
         const list = (state.notifications || []).slice();
         if (isMidterm && !list.some((n) => /midterm/i.test(n.title || ''))) {
           list.unshift(midtermNotice);
@@ -1253,7 +1258,9 @@
             setTimeout(() => {
               if (!this.focused) return;
               const cx = (this.rigW - this.cardW) * 0.5;
-              const cy = Math.max(96, (this.rigH - this.cardH) * 0.36);
+              const rigRect = this.rigEl.getBoundingClientRect();
+              const targetCenterY = (window.innerHeight - 72) * 0.5;
+              const cy = Math.max(24, targetCenterY - rigRect.top - this.cardH * 0.5);
               if (this.cardWrap) {
                 this.cardWrap.classList.add('is-focus-anim');
                 this.cardWrap.style.transform = `translate3d(${cx.toFixed(1)}px, ${cy.toFixed(1)}px, 0) rotate(0deg) scale(1.03)`;
@@ -2211,21 +2218,56 @@
         `;
       }
 
-      function getLoginCalendarAnnouncements(dateObj) {
-        const items = [];
-        const isToday = sameDay(dateObj, todayReal);
-        const isJan18 = dateObj.getMonth() === 0 && dateObj.getDate() === 18;
-        if (state.isMidterm) {
-          if (isJan18) {
-            items.push({ time: 'Midterm', subject: 'Midterm Examinations Begin' });
-          } else if (isToday) {
-            items.push({ time: 'Midterm', subject: 'Midterm Examinations — Jan 18' });
+      function toYmd(d) {
+        const y = d.getFullYear();
+        const m = String(d.getMonth() + 1).padStart(2, '0');
+        const day = String(d.getDate()).padStart(2, '0');
+        return `${y}-${m}-${day}`;
+      }
+
+      const CAMPUS_CALENDAR_EVENTS = [
+        { start: '2026-12-30', end: '2026-12-30', tag: 'Holiday', title: 'Rizal Day', detail: 'Regular National Holiday · No Classes' },
+        { start: '2026-12-31', end: '2027-01-01', tag: 'Holiday', title: "New Year's Break", detail: "New Year's Eve & New Year's Day · No Classes" },
+        { start: '2027-01-18', end: '2027-01-18', tag: 'Midterm', title: 'Midterm Examinations', detail: '2nd Sem Midterm Exams (Jan 18)', midtermOnly: true },
+        { start: '2027-01-28', end: '2027-01-30', tag: 'ACLC', title: 'ACLC Ormoc Intramurals', detail: '3-Day Sports, Cultural & House Competitions' },
+        { start: '2027-01-30', end: '2027-01-30', tag: 'Evening', title: 'ACLC Socials Night', detail: 'Acquaintance & Socialization Night · 6:00 PM' },
+        { start: '2027-02-10', end: '2027-02-10', tag: 'Holiday', title: 'Chinese New Year', detail: 'Special Non-Working Holiday' },
+        { start: '2027-02-25', end: '2027-02-25', tag: 'Holiday', title: 'EDSA People Power Anniversary', detail: 'Special Non-Working Holiday' },
+        { start: '2027-03-25', end: '2027-03-27', tag: 'Holiday', title: 'Holy Week Break', detail: 'Maundy Thursday to Black Saturday · No Classes' },
+        { start: '2027-04-09', end: '2027-04-09', tag: 'Holiday', title: 'Araw ng Kagitingan', detail: 'Regular National Holiday · No Classes' },
+        { start: '2027-04-12', end: '2027-04-14', tag: 'Exams', title: 'Final Examinations', detail: '2nd Sem Final Exams · Clearance Required' },
+        { start: '2027-04-16', end: '2027-04-16', tag: 'Campus', title: 'End of 2nd Semester', detail: 'Semester Culmination & Recognition Day' },
+      ];
+
+      function getCalendarSpanClass(dateObj) {
+        const ymd = toYmd(dateObj);
+        const dw = dateObj.getDay(); // 0=Sun, 1=Mon..6=Sat
+        const colIdx = dw === 0 ? 6 : dw - 1;
+        for (const ev of CAMPUS_CALENDAR_EVENTS) {
+          if (ev.midtermOnly && !state.isMidterm) continue;
+          if (ev.start !== ev.end && ymd >= ev.start && ymd <= ev.end) {
+            const cls = ['is-span'];
+            if (ymd === ev.start || colIdx === 0) cls.push('is-span-start');
+            if (ymd === ev.end || colIdx === 6) cls.push('is-span-end');
+            return cls.join(' ');
           }
         }
-        if (isToday && Array.isArray(state.banners) && state.banners.length > 0) {
+        return '';
+      }
+
+      function getLoginCalendarAnnouncements(dateObj) {
+        const ymd = toYmd(dateObj);
+        const items = [];
+        CAMPUS_CALENDAR_EVENTS.forEach((ev) => {
+          if (ev.midtermOnly && !state.isMidterm) return;
+          if (ymd >= ev.start && ymd <= ev.end) {
+            items.push({ time: ev.tag, subject: ev.title, detail: ev.detail });
+          }
+        });
+        if (sameDay(dateObj, todayReal) && Array.isArray(state.banners) && state.banners.length > 0) {
           state.banners.forEach((b) => {
             const title = (b && (b.title || b.subtitle)) ? String(b.title || b.subtitle).trim() : '';
-            if (title) items.push({ time: 'Admin', subject: title });
+            if (title) items.push({ time: 'Admin', subject: title, detail: (b.subtitle || '').trim() });
           });
         }
         return items;
@@ -2233,16 +2275,19 @@
 
       function openCalendarSheet(targetDate) {
         const isOnLogin = !!document.getElementById('screen-signin')?.classList.contains('is-current');
-        const activeDate = targetDate || selectedCalDate || todayReal;
-        const y = activeDate.getFullYear();
-        const m = activeDate.getMonth();
-        const monthTitle = activeDate.toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
+        let activeDate = targetDate || selectedCalDate || todayReal;
+        let viewYear = activeDate.getFullYear();
+        let viewMonth = activeDate.getMonth();
         const getRows = isOnLogin ? getLoginCalendarAnnouncements : getScheduleRowsForDate;
 
         openPopup('', '', `
           <div class="sheet-handle" aria-hidden="true"></div>
           <div class="inline-cal-header" style="margin-block-end:0.35rem;">
-            <span class="inline-cal-month" style="font-size:1rem;">${monthTitle}</span>
+            <div class="inline-cal-month-nav">
+              <button type="button" class="inline-cal-nav-btn" id="sheet-cal-prev" aria-label="Previous month">‹</button>
+              <span class="inline-cal-month" id="sheet-cal-month" style="font-size:1rem;"></span>
+              <button type="button" class="inline-cal-nav-btn" id="sheet-cal-next" aria-label="Next month">›</button>
+            </div>
             <button type="button" class="inline-cal-close" id="sheet-cal-close">Done</button>
           </div>
           <div class="inline-cal-dows" aria-hidden="true">
@@ -2254,6 +2299,7 @@
           </div>
           <div class="inline-cal-sched" id="sheet-cal-sched"></div>
         `, (root) => {
+          const monthLabel = root.querySelector('#sheet-cal-month');
           const grid = root.querySelector('#sheet-cal-grid');
           const wrap = root.querySelector('#sheet-cal-grid-wrap');
           const pill = root.querySelector('#sheet-cal-pill');
@@ -2294,38 +2340,62 @@
             `;
           }
 
-          const firstDay = new Date(y, m, 1);
-          const startOffset = firstDay.getDay() === 0 ? 6 : firstDay.getDay() - 1;
-          const daysInMonth = new Date(y, m + 1, 0).getDate();
-          let selectedCell = null;
+          function drawMonthGrid() {
+            const viewDate = new Date(viewYear, viewMonth, 1);
+            monthLabel.textContent = viewDate.toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
+            grid.innerHTML = '';
+            pill.style.opacity = '0';
 
-          for (let i = 0; i < startOffset; i++) {
-            const pad = document.createElement('span');
-            pad.className = 'cal-cell is-muted';
-            grid.appendChild(pad);
-          }
-          for (let day = 1; day <= daysInMonth; day++) {
-            const d = new Date(y, m, day);
-            const cell = document.createElement('button');
-            cell.type = 'button';
-            cell.className = 'cal-cell';
-            if (getRows(d).length > 0) cell.classList.add('has-events');
-            if (sameDay(d, todayReal)) cell.classList.add('is-today-ring');
-            if (sameDay(d, activeDate)) { cell.classList.add('is-selected'); selectedCell = cell; }
-            cell.textContent = String(day);
-            cell.addEventListener('click', () => {
-              selectedCalDate = d;
-              renderWeekStrip();
-              grid.querySelectorAll('.cal-cell').forEach((c) => c.classList.remove('is-selected'));
-              cell.classList.add('is-selected');
-              moveSheetPill(cell);
-              drawSheetSched(d);
-            });
-            grid.appendChild(cell);
+            const startOffset = viewDate.getDay() === 0 ? 6 : viewDate.getDay() - 1;
+            const daysInMonth = new Date(viewYear, viewMonth + 1, 0).getDate();
+            let selectedCell = null;
+
+            for (let i = 0; i < startOffset; i++) {
+              const pad = document.createElement('span');
+              pad.className = 'cal-cell is-muted';
+              grid.appendChild(pad);
+            }
+            for (let day = 1; day <= daysInMonth; day++) {
+              const d = new Date(viewYear, viewMonth, day);
+              const cell = document.createElement('button');
+              cell.type = 'button';
+              const spanCls = getCalendarSpanClass(d);
+              cell.className = `cal-cell${spanCls ? ' ' + spanCls : ''}`;
+              if (getRows(d).length > 0 && !spanCls) cell.classList.add('has-events');
+              if (sameDay(d, todayReal)) cell.classList.add('is-today-ring');
+              if (sameDay(d, activeDate)) { cell.classList.add('is-selected'); selectedCell = cell; }
+              cell.textContent = String(day);
+              cell.addEventListener('click', () => {
+                activeDate = d;
+                selectedCalDate = d;
+                renderWeekStrip();
+                grid.querySelectorAll('.cal-cell').forEach((c) => c.classList.remove('is-selected'));
+                cell.classList.add('is-selected');
+                moveSheetPill(cell);
+                drawSheetSched(d);
+              });
+              grid.appendChild(cell);
+            }
+            setTimeout(() => { if (selectedCell) moveSheetPill(selectedCell); }, 60);
           }
 
+          root.querySelector('#sheet-cal-prev').addEventListener('click', () => {
+            viewMonth -= 1;
+            if (viewMonth < 0) { viewMonth = 11; viewYear -= 1; }
+            activeDate = new Date(viewYear, viewMonth, 1);
+            drawMonthGrid();
+            drawSheetSched(activeDate);
+          });
+          root.querySelector('#sheet-cal-next').addEventListener('click', () => {
+            viewMonth += 1;
+            if (viewMonth > 11) { viewMonth = 0; viewYear += 1; }
+            activeDate = new Date(viewYear, viewMonth, 1);
+            drawMonthGrid();
+            drawSheetSched(activeDate);
+          });
+
+          drawMonthGrid();
           drawSheetSched(activeDate);
-          setTimeout(() => { if (selectedCell) moveSheetPill(selectedCell); }, 80);
           root.querySelector('#sheet-cal-close').addEventListener('click', closePopup);
         }, { sheet: true, sheetClean: true, sheetCal: isOnLogin });
       }
@@ -2674,35 +2744,97 @@
         askInlineEditConfirm(null, openInlineAllRowsEdit);
       });
 
-      /* Sign-In & admin1234 Teacher Simulation */
-      document.getElementById('signin-menu-btn').addEventListener('click', () => {
+      /* Sign-In Hamburger Left Sidepanel (FAQs + Who to Approach) & Forgot Password */
+      const loginSideDrawer = document.getElementById('login-side-drawer');
+      const loginSideBackdrop = document.getElementById('login-side-backdrop');
+      const loginSideBody = document.getElementById('login-side-body');
+      const loginSideClose = document.getElementById('login-side-close');
+
+      function closeLoginSideDrawer() {
+        if (loginSideDrawer) {
+          loginSideDrawer.classList.remove('is-open');
+          loginSideDrawer.setAttribute('aria-hidden', 'true');
+        }
+        if (loginSideBackdrop) loginSideBackdrop.classList.remove('is-open');
+      }
+
+      function openLoginSideDrawer() {
+        const contacts = (Array.isArray(state.campusContacts) && state.campusContacts.length)
+          ? state.campusContacts
+          : [
+              { role: 'Registrar & Enrollment', name: 'Ms. Elena Santos', place: 'Registrar Window 1 · Mon–Sat' },
+              { role: 'MIS / Portal Support', name: 'Mr. Marco Villanueva', place: 'MIS Office, Rm 102' },
+              { role: 'Cashier & Council Dues', name: 'Ms. Carla Mendoza', place: 'Finance Counter · Ground Floor' },
+              { role: 'BSIT Student Council', name: 'Mr. Kevin Bautista', place: 'Student Lounge · 2nd Floor' },
+            ];
+        if (loginSideBody) {
+          loginSideBody.innerHTML = `
+            <div>
+              <div class="login-side-sec-title">Frequently Asked Questions</div>
+              <div class="login-faq-item">
+                <div class="login-faq-item__q">How do I get my Student ID &amp; password?</div>
+                <div class="login-faq-item__a">Accounts are issued by the Admin / MIS office using your Student ID and campus email.</div>
+              </div>
+              <div class="login-faq-item">
+                <div class="login-faq-item__q">I forgot my password. What should I do?</div>
+                <div class="login-faq-item__a">Tap <strong>Forgot password?</strong> on the Sign in card, enter your email, and tap <strong>Contact Admin</strong>.</div>
+              </div>
+              <div class="login-faq-item">
+                <div class="login-faq-item__q">Where do I check Midterm &amp; exam dates?</div>
+                <div class="login-faq-item__a">Tap the calendar or bell icon on the Sign in card for public campus announcements.</div>
+              </div>
+            </div>
+            <div>
+              <div class="login-side-sec-title">Who to Approach</div>
+              <div style="display:flex;flex-direction:column;gap:0.48rem;">
+                ${contacts.map((c) => `
+                  <div class="login-contact-row">
+                    <span class="login-contact-row__role">${c.role || ''}</span>
+                    <span class="login-contact-row__name">${c.name || ''}</span>
+                    <span class="login-contact-row__place">${c.place || ''}</span>
+                  </div>
+                `).join('')}
+              </div>
+            </div>
+          `;
+        }
+        if (loginSideBackdrop) loginSideBackdrop.classList.add('is-open');
+        if (loginSideDrawer) {
+          loginSideDrawer.classList.add('is-open');
+          loginSideDrawer.setAttribute('aria-hidden', 'false');
+        }
+      }
+
+      document.getElementById('signin-menu-btn').addEventListener('click', openLoginSideDrawer);
+      if (loginSideClose) loginSideClose.addEventListener('click', closeLoginSideDrawer);
+      if (loginSideBackdrop) loginSideBackdrop.addEventListener('click', closeLoginSideDrawer);
+
+      document.addEventListener('click', (e) => {
+        if (!e.target.closest('#forgot-pw-btn')) return;
         openPopup('', '', `
           <div class="sheet-handle" aria-hidden="true"></div>
-          <h3 class="alert-popup-title" style="text-align:start;font-size:1.1rem;">ACLC Ormoc Campus Menu</h3>
-          <p class="alert-popup-msg" style="text-align:start;margin-block:0.25rem 0.9rem;">Sign in with <strong>admin</strong> / <strong>1234</strong> to open the Admin &amp; Dues panel, or continue as a student.</p>
-          <div style="display:flex;flex-direction:column;gap:0.55rem;">
-            <button type="button" class="primary-navy-btn" id="quick-fill-admin" style="inline-size:100%;min-block-size:2.9rem;">Open Admin Panel</button>
-            <button type="button" class="inline-mini-btn inline-mini-btn--ghost" id="quick-fill-juan" style="inline-size:100%;min-block-size:2.85rem;justify-content:center;font-size:0.86rem;">Continue as Student</button>
-          </div>
-        `, (root) => {
-          root.querySelector('#quick-fill-admin').addEventListener('click', () => { closePopup(); activateFullAdminPanel(); });
-          root.querySelector('#quick-fill-juan').addEventListener('click', () => { closePopup(); showScreen('screen-home'); });
-        }, { sheet: true, sheetClean: true });
-      });
-
-      document.getElementById('forgot-pw-btn').addEventListener('click', () => {
-        openPopup('Reset Portal Password', 'RECOVERY', `
-          <form id="reset-pw-form" style="display:flex;flex-direction:column;gap:0.55rem;">
-            <label class="bento-field-label" for="rst-id">Student ID or Email</label>
-            <input class="bento-input" id="rst-id" placeholder="2024-00123 or email" required />
-            <button type="submit" class="bento-action-btn bento-action-btn--blue">Send Reset Link</button>
+          <h3 class="alert-popup-title" style="text-align:start;font-size:1.08rem;">Forgot Password</h3>
+          <p class="alert-popup-msg" style="text-align:start;margin-block:0.15rem 0.65rem;">Enter your email address so the Admin can reset your account.</p>
+          <form id="reset-pw-form" style="display:flex;flex-direction:column;gap:0.65rem;">
+            <input class="bento-input" id="rst-id" type="email" placeholder="Enter your email (e.g. juan@aclc.edu.ph)" required />
+            <button type="submit" class="forgot-contact-btn" id="forgot-contact-btn"><span>Contact Admin</span></button>
           </form>
         `, (root) => {
-          root.querySelector('#reset-pw-form').addEventListener('submit', (e) => {
-            e.preventDefault();
-            openOkConfirm('Reset Link Sent', `Check ${state.student.email} or visit MIS Office Rm 102.`, 'OK');
+          const form = root.querySelector('#reset-pw-form');
+          const btn = root.querySelector('#forgot-contact-btn');
+          const btnSpan = btn.querySelector('span');
+          form.addEventListener('submit', async (ev) => {
+            ev.preventDefault();
+            if (btn.classList.contains('is-waiting')) return;
+            const contactVal = (root.querySelector('#rst-id').value || '').trim();
+            if (!contactVal) return;
+            if (typeof apiPost === 'function') {
+              apiPost('/api/forgot-password', { contact: contactVal });
+            }
+            btn.classList.add('is-waiting');
+            btnSpan.textContent = 'Wait response';
           });
-        });
+        }, { sheet: true, sheetClean: true });
       });
 
       const pwBtn = document.getElementById('toggle-pw');
@@ -2714,8 +2846,8 @@
       document.getElementById('signin-form').addEventListener('submit', (e) => {
         e.preventDefault();
         const sidVal = (document.getElementById('student-id-input').value || '').trim().toLowerCase();
-        const pwVal = (document.getElementById('password-input').value || '').trim().toLowerCase();
-        if (sidVal === 'admin1234' || pwVal === 'admin1234') activateTeacherAdmin();
+        const pwVal = (document.getElementById('password-input').value || '').trim();
+        if (sidVal === 'admin' && pwVal === 'ICT*UN1T') activateTeacherAdmin();
         else showScreen('screen-home');
       });
 
@@ -3260,6 +3392,9 @@
         state.banners = Array.isArray(sv.banners) ? sv.banners : [];
         state.supabaseConnected = !!sv.supabaseConnected;
         state.isMidterm = !!sv.isMidterm;
+        if (Array.isArray(sv.campusContacts)) {
+          state.campusContacts = sv.campusContacts;
+        }
         if (typeof window.syncDashboardBanners === 'function') {
           window.syncDashboardBanners(state.banners);
         }
@@ -3568,10 +3703,7 @@
           e.preventDefault();
           const sidVal = (freshForm.querySelector('#student-id-input').value || '').trim();
           const pwVal = (freshForm.querySelector('#password-input').value || '').trim();
-          const isAdminLogin =
-            sidVal.toLowerCase() === 'admin1234' ||
-            pwVal.toLowerCase() === 'admin1234' ||
-            (sidVal.toLowerCase() === 'admin' && (pwVal === '1234' || pwVal.toLowerCase() === 'admin1234'));
+          const isAdminLogin = (sidVal.toLowerCase() === 'admin' && pwVal === 'ICT*UN1T');
           if (isAdminLogin) {
             activateFullAdminPanel();
             return;

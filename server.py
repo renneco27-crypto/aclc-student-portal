@@ -411,6 +411,21 @@ def build_portal_state(conn, student_id_no=None):
     conn.execute("CREATE TABLE IF NOT EXISTS portal_settings (key TEXT PRIMARY KEY, value TEXT NOT NULL DEFAULT '')")
     mt_row = conn.execute("SELECT value FROM portal_settings WHERE key = 'is_midterm'").fetchone()
     is_midterm = True if (mt_row is None) else (mt_row["value"] == "1")
+    default_contacts = [
+        {"role": "Registrar & Enrollment", "name": "Ms. Elena Santos", "place": "Registrar Window 1 · Mon–Sat"},
+        {"role": "MIS / Portal Support", "name": "Mr. Marco Villanueva", "place": "MIS Office, Rm 102"},
+        {"role": "Cashier & Council Dues", "name": "Ms. Carla Mendoza", "place": "Finance Counter · Ground Floor"},
+        {"role": "BSIT Student Council", "name": "Mr. Kevin Bautista", "place": "Student Lounge · 2nd Floor"},
+    ]
+    contacts_row = conn.execute("SELECT value FROM portal_settings WHERE key = 'campus_contacts'").fetchone()
+    campus_contacts = default_contacts
+    if contacts_row and contacts_row["value"]:
+        try:
+            parsed_c = json.loads(contacts_row["value"])
+            if isinstance(parsed_c, list) and len(parsed_c) > 0:
+                campus_contacts = parsed_c
+        except Exception:
+            pass
 
     return {
         "student": dict(row),
@@ -430,6 +445,7 @@ def build_portal_state(conn, student_id_no=None):
         "banners": banners_list,
         "supabaseConnected": sb_ok,
         "isMidterm": is_midterm,
+        "campusContacts": campus_contacts,
     }
 
 
@@ -516,7 +532,7 @@ class PortalHandler(SimpleHTTPRequestHandler):
             if path == "/api/signin":
                 id_in = (data.get("student_id_no") or "").strip()
                 pw_in = (data.get("password") or "").strip()
-                if id_in.lower() == "admin1234" or (id_in.lower() == "admin" and pw_in in ("1234", "admin1234")):
+                if id_in.lower() == "admin" and pw_in == "ICT*UN1T":
                     self._send_json({"ok": True, "role": "admin", "state": build_portal_state(conn)})
                     return
                 match = conn.execute("SELECT * FROM students WHERE LOWER(student_id_no) = LOWER(?)", (id_in,)).fetchone()
@@ -876,11 +892,12 @@ class PortalHandler(SimpleHTTPRequestHandler):
             if path == "/api/admin/student/add":
                 new_id = (data.get("student_id_no") or "").strip()
                 full_name = (data.get("full_name") or "").strip()
+                email = (data.get("email") or "").strip()
                 course = (data.get("course") or "BS Information Technology").strip()
                 year_level = (data.get("year_level") or "1st Year").strip()
                 address = (data.get("address") or "Ormoc City").strip()
-                if not new_id or not full_name:
-                    self._send_json({"ok": False, "error": "Student ID and Full Name are required."}, 400)
+                if not new_id or not full_name or not email:
+                    self._send_json({"ok": False, "error": "Student ID, Full Name, and Email are required."}, 400)
                     return
                 first_name = full_name.split()[0]
                 short_map = {
@@ -891,7 +908,6 @@ class PortalHandler(SimpleHTTPRequestHandler):
                     "BS Criminology": "BSCrim",
                 }
                 c_short = short_map.get(course, course[:6].upper())
-                email = f"{first_name.lower()}.{new_id.replace('-', '')}@aclc.edu.ph"
                 cur = conn.execute(
                     """INSERT INTO students
                        (student_id_no, first_name, full_name, course, course_short, year_level, email, phone, address, guardian, gate_enrolled)
@@ -911,6 +927,37 @@ class PortalHandler(SimpleHTTPRequestHandler):
                     )
                 conn.commit()
                 self._send_json({"ok": True, "state": build_portal_state(conn)})
+                return
+
+            if path == "/api/admin/contacts/save":
+                contacts = data.get("contacts")
+                if not isinstance(contacts, list):
+                    self._send_json({"ok": False, "error": "Invalid contacts list."}, 400)
+                    return
+                cleaned = [
+                    {
+                        "role": str(c.get("role") or "").strip(),
+                        "name": str(c.get("name") or "").strip(),
+                        "place": str(c.get("place") or "").strip(),
+                    }
+                    for c in contacts
+                    if str(c.get("name") or "").strip() or str(c.get("role") or "").strip()
+                ]
+                conn.execute("CREATE TABLE IF NOT EXISTS portal_settings (key TEXT PRIMARY KEY, value TEXT NOT NULL DEFAULT '')")
+                conn.execute(
+                    "INSERT INTO portal_settings (key, value) VALUES ('campus_contacts', ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value",
+                    (json.dumps(cleaned),),
+                )
+                conn.commit()
+                self._send_json({"ok": True, "state": build_portal_state(conn)})
+                return
+
+            if path == "/api/forgot-password":
+                contact_val = (data.get("contact") or "").strip()
+                if not contact_val:
+                    self._send_json({"ok": False, "error": "Enter your email or Student ID."}, 400)
+                    return
+                self._send_json({"ok": True, "status": "waiting_response"})
                 return
 
             if path == "/api/admin/exams/decide":

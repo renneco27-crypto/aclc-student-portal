@@ -2638,6 +2638,26 @@
       justify-content: space-between;
       padding-inline: 0.25rem;
     }
+    .inline-cal-month-nav {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
+    }
+    .inline-cal-nav-btn {
+      appearance: none;
+      border: 0;
+      background: #f1f5f9;
+      color: var(--ink-navy);
+      inline-size: 1.65rem;
+      block-size: 1.65rem;
+      border-radius: 50%;
+      font-size: 0.82rem;
+      font-weight: 800;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+    }
     .inline-cal-month { font-size: 0.8rem; font-weight: 800; color: var(--ink-navy); }
     .inline-cal-close {
       appearance: none;
@@ -2675,7 +2695,7 @@
       z-index: 1;
       display: grid;
       grid-template-columns: repeat(7, 1fr);
-      gap: 0.14rem;
+      gap: 0.14rem 0;
     }
     .cal-cell {
       appearance: none;
@@ -2694,6 +2714,23 @@
       align-items: center;
       justify-content: center;
       transition: color 200ms var(--ease);
+    }
+    .cal-cell.is-span {
+      inline-size: 100%;
+      background: rgba(13, 91, 217, 0.14);
+      color: #0a1f44;
+      border-radius: 0;
+    }
+    .cal-cell.is-span-start {
+      border-start-start-radius: 999px;
+      border-end-start-radius: 999px;
+    }
+    .cal-cell.is-span-end {
+      border-start-end-radius: 999px;
+      border-end-end-radius: 999px;
+    }
+    .cal-cell.is-span-single {
+      border-radius: 999px;
     }
     .cal-cell.is-muted { opacity: 0.32; }
     .cal-cell.is-today-ring { box-shadow: inset 0 0 0 1.8px #0d5bd9; }
@@ -3785,4 +3822,156 @@
     .phone-screen.is-current .checklist-row:nth-child(5),
     .subpanel-overlay.is-open .tt-class-card:nth-child(5) { animation-delay: 160ms; }
     .phone-screen.is-current .list-item:nth-child(6) { animation-delay: 200ms; }
+
+    /* Forgot Password: Black Contact Admin button -> left-to-right white fill saying Wait response */
+    .forgot-contact-btn {
+      position: relative;
+      overflow: hidden;
+      appearance: none;
+      border: 1.5px solid #0a101d;
+      background: #0a101d;
+      color: #ffffff;
+      border-radius: 0.72rem;
+      padding: 0.78rem 1.1rem;
+      min-block-size: 2.75rem;
+      inline-size: 100%;
+      font-size: 0.86rem;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      transition: color 340ms cubic-bezier(0.22, 1, 0.36, 1), border-color 340ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .forgot-contact-btn::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: #ffffff;
+      transform: scaleX(0);
+      transform-origin: left center;
+      transition: transform 480ms cubic-bezier(0.22, 1, 0.36, 1);
+      z-index: 0;
+    }
+    .forgot-contact-btn span {
+      position: relative;
+      z-index: 1;
+    }
+    .forgot-contact-btn.is-waiting {
+      color: #0a101d;
+      border-color: #cbd5e1;
+      cursor: default;
+    }
+    .forgot-contact-btn.is-waiting::before {
+      transform: scaleX(1);
+    }
+
+    /* Login Hamburger Left Sidepanel (FAQ + Campus Contacts) */
+    .login-side-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 84;
+      background: rgba(10, 22, 46, 0.32);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 260ms var(--ease);
+    }
+    .login-side-backdrop.is-open {
+      opacity: 1;
+      pointer-events: auto;
+    }
+    .login-side-drawer {
+      position: fixed;
+      inset-block: 0;
+      inset-inline-start: 0;
+      z-index: 85;
+      inline-size: min(84vw, 20.5rem);
+      background: #ffffff;
+      box-shadow: 12px 0 36px rgba(10, 22, 46, 0.18);
+      transform: translateX(-100%);
+      transition: transform 300ms cubic-bezier(0.22, 1, 0.36, 1);
+      display: flex;
+      flex-direction: column;
+      padding: calc(env(safe-area-inset-top, 0px) + 1rem) 1.15rem 1.4rem;
+      overflow-y: auto;
+      gap: 0.9rem;
+    }
+    .login-side-drawer.is-open {
+      transform: translateX(0);
+    }
+    .login-side-drawer__head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.6rem;
+      padding-block-end: 0.55rem;
+      border-block-end: 1px solid #e9eef6;
+    }
+    .login-side-drawer__title {
+      margin: 0;
+      font-size: 1.05rem;
+      font-weight: 800;
+      color: var(--ink-navy);
+    }
+    .login-side-drawer__close {
+      appearance: none;
+      border: 0;
+      background: #f1f5f9;
+      color: var(--ink-navy);
+      inline-size: 2rem;
+      block-size: 2rem;
+      border-radius: 50%;
+      font-size: 0.9rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .login-side-sec-title {
+      margin: 0.25rem 0 0.35rem;
+      font-size: 0.7rem;
+      font-weight: 800;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--ink-muted);
+    }
+    .login-faq-item {
+      border-block-end: 1px solid #eef2f7;
+      padding-block: 0.55rem;
+    }
+    .login-faq-item:last-child { border-block-end: 0; }
+    .login-faq-item__q {
+      font-size: 0.8rem;
+      font-weight: 700;
+      color: var(--ink-navy);
+      margin-block-end: 0.18rem;
+    }
+    .login-faq-item__a {
+      font-size: 0.73rem;
+      line-height: 1.4;
+      color: var(--ink-muted);
+    }
+    .login-contact-row {
+      display: flex;
+      flex-direction: column;
+      gap: 0.1rem;
+      padding: 0.55rem 0.7rem;
+      border-radius: 0.7rem;
+      background: #f6f8fc;
+      border: 1px solid #e6ecf5;
+    }
+    .login-contact-row__role {
+      font-size: 0.68rem;
+      font-weight: 700;
+      color: #0d5bd9;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+    .login-contact-row__name {
+      font-size: 0.82rem;
+      font-weight: 800;
+      color: var(--ink-navy);
+    }
+    .login-contact-row__place {
+      font-size: 0.72rem;
+      color: var(--ink-muted);
+    }
 

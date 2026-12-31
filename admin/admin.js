@@ -192,6 +192,7 @@
       <div class="divider-label">Add or Update Student ID</div>
       <input id="stu-id" placeholder="Student ID (e.g. 2026-00456)" value="${esc(st.student_id_no || '')}" />
       <input id="stu-name" placeholder="Full Name" value="${esc(st.full_name || '')}" />
+      <input id="stu-email" type="email" placeholder="Email (required, e.g. juan@aclc.edu.ph)" value="${esc(st.email || '')}" required />
       <div class="row-inline">
         <select id="stu-course">
           <option value="BS Information Technology">BSIT</option>
@@ -220,12 +221,32 @@
           <div class="student-row">
             <div class="meta">
               <b>${esc(s.full_name)}</b>
-              <span>${esc(s.student_id_no)} · ${esc(s.course_short || s.course)} (${esc(s.year_level)})</span>
+              <span>${esc(s.student_id_no)} · ${esc(s.email || '')} · ${esc(s.course_short || s.course)} (${esc(s.year_level)})</span>
             </div>
           </div>`
           )
           .join('') || '<p class="note">No students registered yet.</p>'}
       </div>
+    `;
+  }
+
+  function renderContactsSheet() {
+    const contacts = (portalState && portalState.campusContacts) || [];
+    return `
+      <p class="note" style="margin-bottom:10px;">Edit the names &amp; offices shown in the Login hamburger FAQ sidepanel.</p>
+      <div id="contacts-editor-list">
+        ${contacts
+          .map(
+            (c, idx) => `
+          <div class="contact-edit-group" data-contact-idx="${idx}" style="margin-bottom:10px;padding-bottom:10px;border-bottom:1px solid #e5e7eb;">
+            <input class="ce-role" placeholder="Role / Office" value="${esc(c.role || '')}" />
+            <input class="ce-name" placeholder="Person Name" value="${esc(c.name || '')}" />
+            <input class="ce-place" placeholder="Location / Hours" value="${esc(c.place || '')}" />
+          </div>`
+          )
+          .join('')}
+      </div>
+      <button class="btn" id="contacts-save-btn">Save Contacts</button>
     `;
   }
 
@@ -306,6 +327,7 @@
          <button class="btn alt" id="xl-import-btn" data-xl-kind="module" hidden>Import rows</button>`,
       ],
       banner: ['Dashboard banner', renderBannerSheet()],
+      contacts: ['Campus contacts & FAQ', renderContactsSheet()],
     };
 
     const [heading, html] = defs[key];
@@ -424,12 +446,13 @@
       const payload = {
         student_id_no: ($('stu-id').value || '').trim(),
         full_name: ($('stu-name').value || '').trim(),
+        email: ($('stu-email').value || '').trim(),
         course: $('stu-course').value,
         year_level: $('stu-year').value,
         address: ($('stu-addr').value || 'Ormoc City').trim(),
       };
-      if (!payload.student_id_no || !payload.full_name) {
-        return toast('Enter Student ID and Name');
+      if (!payload.student_id_no || !payload.full_name || !payload.email || !payload.email.includes('@')) {
+        return toast('Enter Student ID, Name, and valid Email');
       }
       const endpoint = t.id === 'stu-add-new' ? '/api/admin/student/add' : '/api/admin/student/issue';
       const resp = await apiPost(endpoint, payload);
@@ -437,6 +460,22 @@
       if (resp.state) hydrateFromState(resp.state);
       $('body').innerHTML = renderStudentSheet();
       toast(t.id === 'stu-add-new' ? `Added ${payload.student_id_no}` : 'Student updated');
+      return;
+    }
+
+    // Save Campus Contacts (shown in Login Hamburger FAQ Sidepanel)
+    if (t.id === 'contacts-save-btn') {
+      const groups = Array.from(document.querySelectorAll('#contacts-editor-list .contact-edit-group'));
+      const contacts = groups.map((g) => ({
+        role: (g.querySelector('.ce-role')?.value || '').trim(),
+        name: (g.querySelector('.ce-name')?.value || '').trim(),
+        place: (g.querySelector('.ce-place')?.value || '').trim(),
+      }));
+      const resp = await apiPost('/api/admin/contacts/save', { contacts });
+      if (!resp.ok) return toast(resp.error || 'Could not save contacts');
+      if (resp.state) hydrateFromState(resp.state);
+      closeSheet();
+      toast('Campus contacts saved');
       return;
     }
 

@@ -69,7 +69,7 @@
             <div class="field-group">
               <label class="field-label" for="student-id-input">Student ID</label>
               <div class="input-shell">
-                <input id="student-id-input" type="text" placeholder="Enter your Student ID (or admin1234)" autocomplete="username" />
+                <input id="student-id-input" type="text" placeholder="Enter your Student ID" autocomplete="username" />
               </div>
             </div>
 
@@ -730,6 +730,16 @@
     </div>
     <div class="notif-dropdown__list" id="notif-dropdown-list"></div>
   </div>
+
+  <!-- Login Hamburger Left Sidepanel (FAQs + Who to Approach) -->
+  <div class="login-side-backdrop" id="login-side-backdrop"></div>
+  <aside class="login-side-drawer" id="login-side-drawer" role="dialog" aria-modal="true" aria-label="Campus Help & FAQs" aria-hidden="true">
+    <div class="login-side-drawer__head">
+      <h2 class="login-side-drawer__title">Campus Help &amp; FAQs</h2>
+      <button type="button" class="login-side-drawer__close" id="login-side-close" aria-label="Close menu">✕</button>
+    </div>
+    <div id="login-side-body" style="display:flex;flex-direction:column;gap:0.75rem;"></div>
+  </aside>
 
   <!-- Shortcut-to-page circular expansion layer (Micro-animation C) -->
   <div class="shortcut-morph-layer" id="shortcut-morph-layer" aria-hidden="true"></div>
