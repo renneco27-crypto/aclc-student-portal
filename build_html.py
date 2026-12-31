@@ -1431,8 +1431,7 @@ template = r"""<!DOCTYPE html>
       block-size: 584px;
       min-block-size: 584px;
       margin-block-end: 0.35rem;
-      touch-action: none;
-      cursor: grab;
+      touch-action: pan-y;
       user-select: none;
       overflow-x: visible;
       overflow-y: clip;
@@ -1487,6 +1486,7 @@ template = r"""<!DOCTYPE html>
       transform-origin: 50% 19px;
       perspective: 1000px;
       will-change: transform;
+      touch-action: none;
       z-index: 3;
       cursor: grab;
     }
@@ -4802,21 +4802,20 @@ template = r"""<!DOCTYPE html>
         bindEvents() {
           this.rigEl.addEventListener('pointerdown', (e) => {
             if (!this.measuredOnce) this.measure(false);
+            const onCard = !!(e.target && e.target.closest && e.target.closest('#sid-card-flip'));
+            // Only intercept touch/drag on the ID card itself so swiping outside it scrolls the panel freely!
+            if (!onCard) return;
+
             this.drag.startX = e.clientX;
             this.drag.startY = e.clientY;
             this.drag.moved = 0;
-            this.drag.onCard = !!(e.target && e.target.closest && e.target.closest('#sid-card-flip'));
+            this.drag.onCard = true;
+            this.drag.active = true;
+            this.drag.pointerId = e.pointerId;
 
-            if (this.focused) {
-              this.drag.active = true;
-              return;
-            }
             const r = this.rigEl.getBoundingClientRect();
             const px = e.clientX - r.left;
             const py = e.clientY - r.top;
-
-            this.drag.active = true;
-            this.drag.pointerId = e.pointerId;
             this.drag.grabOffX = px - this.clipX;
             this.drag.grabOffY = py - this.clipY;
             this.drag.targetX = this.clipX;
@@ -4827,7 +4826,14 @@ template = r"""<!DOCTYPE html>
           this.rigEl.addEventListener('pointermove', (e) => {
             if (!this.drag.active) return;
             this.drag.moved = Math.max(this.drag.moved, Math.hypot(e.clientX - this.drag.startX, e.clientY - this.drag.startY));
-            if (this.focused) return;
+            // If user starts dragging while in focused inspect mode, smoothly exit focus so they can drag immediately!
+            if (this.focused) {
+              if (this.drag.moved > 12) {
+                this.exitFocusImmediate();
+              } else {
+                return;
+              }
+            }
             const r = this.rigEl.getBoundingClientRect();
             const px = e.clientX - r.left;
             const py = e.clientY - r.top;
@@ -4840,7 +4846,7 @@ template = r"""<!DOCTYPE html>
             if (!this.drag.active) return;
             this.drag.active = false;
             this.drag.pointerId = null;
-            if (e && e.type === 'pointerup' && this.drag.moved <= 8 && (this.drag.onCard || this.focused)) {
+            if (e && e.type === 'pointerup' && this.drag.moved <= 8 && this.drag.onCard) {
               this.toggleFocus();
               return;
             }
@@ -4851,6 +4857,18 @@ template = r"""<!DOCTYPE html>
           };
           this.rigEl.addEventListener('pointerup', end);
           this.rigEl.addEventListener('pointercancel', end);
+        }
+
+        exitFocusImmediate() {
+          this.focused = false;
+          this.rigEl.classList.remove('is-focused');
+          if (this.hintEl) this.hintEl.textContent = 'Drag to swing · Tap card to inspect';
+          if (this.canvas) { this.canvas.style.transition = ''; this.canvas.style.transform = 'translate3d(0, 0, 0)'; }
+          if (this.dringEl) this.dringEl.style.transition = '';
+          if (this.hookEl) this.hookEl.style.transition = '';
+          if (this.collarEl) this.collarEl.style.transition = '';
+          if (this.cardWrap) this.cardWrap.classList.remove('is-focus-anim');
+          if (this.card3d) this.card3d.classList.remove('is-focus-anim');
         }
 
         toggleFocus() {
@@ -4868,10 +4886,10 @@ template = r"""<!DOCTYPE html>
             setTimeout(() => {
               if (!this.focused) return;
               const cx = (this.rigW - this.cardW) * 0.5;
-              const cy = Math.max(108, (this.rigH - this.cardH) * 0.48);
+              const cy = Math.max(96, (this.rigH - this.cardH) * 0.36);
               if (this.cardWrap) {
                 this.cardWrap.classList.add('is-focus-anim');
-                this.cardWrap.style.transform = `translate3d(${cx.toFixed(1)}px, ${cy.toFixed(1)}px, 0) rotate(0deg) scale(1.13)`;
+                this.cardWrap.style.transform = `translate3d(${cx.toFixed(1)}px, ${cy.toFixed(1)}px, 0) rotate(0deg) scale(1.03)`;
               }
               if (this.card3d) {
                 this.card3d.classList.add('is-focus-anim');
