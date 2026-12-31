@@ -2750,22 +2750,76 @@
     .cal-cell.is-muted { opacity: 0.32; }
     .cal-cell.is-today-ring { box-shadow: inset 0 0 0 1.8px #0d5bd9; }
     .cal-cell.is-selected { color: #ffffff; }
+    .cal-cell { position: relative; }
+    .cal-cell.has-events::after {
+      content: "";
+      position: absolute;
+      inset-block-end: 2px;
+      inset-inline-start: 50%;
+      transform: translateX(-50%);
+      inline-size: 4px;
+      block-size: 4px;
+      border-radius: 50%;
+      background: #0d5bd9;
+      pointer-events: none;
+    }
+    .cal-cell.has-events.is-selected::after { background: #ffffff; }
+
+    /* Flat editorial timeline under month grid (zero nested boxes / div-in-a-div) */
     .inline-cal-sched {
       border-block-start: 1px solid var(--border-soft);
-      padding-block-start: 0.5rem;
+      margin-block-start: 4px;
+      padding-block-start: 12px;
       display: flex;
       flex-direction: column;
-      gap: 0.34rem;
     }
-    .inline-cal-sched__title { font-size: 0.72rem; font-weight: 800; color: var(--ink-navy); }
-    .inline-cal-sched__item {
-      font-size: 0.7rem;
-      font-weight: 600;
-      color: var(--ink-body);
-      background: #f3f7fd;
-      border-radius: 0.55rem;
-      padding: 0.42rem 0.6rem;
+    .inline-cal-sched__head {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 8px;
+      padding-inline: 2px;
+      margin-block-end: 4px;
+    }
+    .inline-cal-sched__title { font-size: 13px; font-weight: 800; color: var(--ink-navy); }
+    .inline-cal-sched__count { font-size: 11.5px; font-weight: 600; color: var(--ink-muted); }
+    .inline-cal-row {
+      display: grid;
+      grid-template-columns: 74px minmax(0, 1fr);
+      column-gap: 10px;
+      align-items: start;
+      padding: 9px 2px;
+      border-block-start: 1px solid var(--border-soft);
+      background: transparent;
       animation: schedSlideUp 200ms var(--ease) both;
+    }
+    .inline-cal-row:first-of-type { border-block-start: 0; }
+    .inline-cal-row__time {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 11.5px;
+      font-weight: 600;
+      color: var(--ink-muted);
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+      padding-block-start: 1px;
+    }
+    .inline-cal-row__dot {
+      inline-size: 6px;
+      block-size: 6px;
+      border-radius: 50%;
+      background: #0d5bd9;
+      flex-shrink: 0;
+    }
+    .inline-cal-row__body { min-inline-size: 0; display: flex; flex-direction: column; gap: 1px; }
+    .inline-cal-row__subj { font-size: 13px; font-weight: 700; color: var(--ink-navy); line-height: 1.3; }
+    .inline-cal-row__meta { font-size: 11.5px; font-weight: 500; color: var(--ink-muted); line-height: 1.3; }
+    .inline-cal-empty {
+      padding: 10px 2px 4px;
+      font-size: 12.5px;
+      font-weight: 500;
+      color: var(--ink-muted);
     }
     @keyframes schedSlideUp {
       from { opacity: 0; transform: translateY(10px); }
@@ -3143,7 +3197,6 @@
     body.theme-dark .input-shell,
     body.theme-dark .bento-input,
     body.theme-dark .inline-row-drawer,
-    body.theme-dark .inline-cal-sched__item,
     body.theme-dark .notif-card-item,
     body.theme-dark .search-result-item,
     body.theme-dark .gcash-instapay-box,
@@ -6071,12 +6124,24 @@
         el.textContent = formatRealDateShort(todayReal);
       });
 
-      function getScheduleForDate(dateObj) {
+      function getScheduleRowsForDate(dateObj) {
         const dow = dateObj.getDay(); // 0=Sun..6=Sat
-        const classes = CLASS_SCHEDULE.filter((c) => c.days.includes(dow));
-        if (classes.length) return classes.map((c) => `${c.time} · ${c.subject} (${c.room})`);
-        if (dow === 0) return ['Rest Day · Module Review'];
-        return ['No scheduled classes'];
+        if (Array.isArray(state.schedules) && state.schedules.length) {
+          return state.schedules
+            .filter((c) => Number(c.day_of_week) === dow)
+            .map((c) => ({
+              time: (c.time_range || '').split('–')[0].trim(),
+              subject: c.subject,
+              meta: `${c.time_range} · ${c.room}${c.teacher ? ' · ' + c.teacher : ''}`
+            }));
+        }
+        return CLASS_SCHEDULE
+          .filter((c) => c.days.includes(dow))
+          .map((c) => ({
+            time: (c.time || '').split('-')[0].trim(),
+            subject: c.subject,
+            meta: `${c.time} · ${c.room}`
+          }));
       }
 
       const calShell = document.getElementById('home-cal-shell');
@@ -6133,10 +6198,24 @@
 
       function renderInlineSchedule(d) {
         const label = d.toLocaleDateString('en-US', { weekday: 'long', month: 'short', day: 'numeric' });
-        const items = getScheduleForDate(d);
+        const rows = getScheduleRowsForDate(d);
+        const countText = rows.length === 0 ? 'Free day' : `${rows.length} ${rows.length === 1 ? 'class' : 'classes'}`;
         inlineCalSched.innerHTML = `
-          <div class="inline-cal-sched__title">${label}</div>
-          ${items.map((it, idx) => `<div class="inline-cal-sched__item" style="animation-delay:${idx * 35}ms;">${it}</div>`).join('')}
+          <div class="inline-cal-sched__head">
+            <span class="inline-cal-sched__title">${label}</span>
+            <span class="inline-cal-sched__count">${countText}</span>
+          </div>
+          ${rows.length === 0
+            ? '<div class="inline-cal-empty">No classes scheduled for this day.</div>'
+            : rows.map((r, idx) => `
+                <div class="inline-cal-row" style="animation-delay:${idx * 35}ms;">
+                  <span class="inline-cal-row__time"><span class="inline-cal-row__dot" aria-hidden="true"></span>${r.time}</span>
+                  <div class="inline-cal-row__body">
+                    <div class="inline-cal-row__subj">${r.subject}</div>
+                    <div class="inline-cal-row__meta">${r.meta}</div>
+                  </div>
+                </div>
+              `).join('')}
         `;
       }
 
@@ -6161,6 +6240,7 @@
           const cell = document.createElement('button');
           cell.type = 'button';
           cell.className = 'cal-cell';
+          if (getScheduleRowsForDate(d).length > 0) cell.classList.add('has-events');
           if (sameDay(d, todayReal)) cell.classList.add('is-today-ring');
           if (sameDay(d, targetDate)) { cell.classList.add('is-selected'); selectedCell = cell; }
           cell.textContent = String(day);
