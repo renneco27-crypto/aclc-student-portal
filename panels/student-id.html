@@ -15,11 +15,43 @@
             <img class="sid-dring-img" id="sid-dring-img" src="%%IMG_LANYARD_HOOK_CLEAN%%" alt="" aria-hidden="true" />
             <img class="sid-hook-img" id="sid-hook-img" src="%%IMG_LANYARD_HOOK_CLEAN%%" alt="" aria-hidden="true" />
             <img class="sid-collar-loop" id="sid-collar-loop" src="%%IMG_LANYARD_COLLAR%%" alt="" aria-hidden="true" />
-            <div class="sid-card-tilt-wrap" id="sid-card-flip" aria-label="Student Identification Card">
+            <div class="sid-card-tilt-wrap" id="sid-card-flip" role="button" tabindex="0" aria-label="Student Identification Card — tap to inspect">
               <div class="sid-card-3d" id="sid-card-3d">
                 <div class="sid-card-face sid-card-face--front">
-                  <img src="%%IMG_ID_FRONT%%" alt="ACLC College Student Identification Card" />
-                  <img class="sid-id-avatar-overlay" src="%%IMG_AVATAR%%" alt="Student account photo" />
+                  <div class="sid-card-front-ui">
+                    <svg class="sid-card-art-top" viewBox="0 0 252 72" preserveAspectRatio="none" aria-hidden="true">
+                      <polygon points="0,0 132,0 0,48" fill="#164b9a"/>
+                      <polygon points="0,0 92,0 0,34" fill="#0b2c68"/>
+                      <polyline points="0,56 52,37 64,29" fill="none" stroke="#164b9a" stroke-width="2.1"/>
+                      <polygon points="104,0 202,0 148,18 68,29" fill="#d62839"/>
+                      <polygon points="196,0 252,0 252,32 146,11" fill="#f6c937"/>
+                      <polyline points="178,0 252,42" fill="none" stroke="#f6c937" stroke-width="1.6"/>
+                      <rect x="97" y="13" width="58" height="15" rx="7.5" fill="#f4f7fc" stroke="#cbd5e1" stroke-width="1.2"/>
+                    </svg>
+                    <div class="sid-card-brand">
+                      <img class="sid-card-emblem" src="%%IMG_ACLC_DIAMOND%%" alt="" />
+                      <div class="sid-card-wordmark">
+                        <span class="sid-card-wordmark__aclc">ACLC</span>
+                        <span class="sid-card-wordmark__college">COLLEGE</span>
+                      </div>
+                    </div>
+                    <div class="sid-card-subtitle">STUDENT IDENTIFICATION CARD</div>
+                    <div class="sid-card-photo-frame">
+                      <img class="sid-id-avatar-overlay" src="%%IMG_AVATAR%%" alt="Student account photo" />
+                    </div>
+                    <div class="sid-card-info">
+                      <div class="sid-card-name js-student-full">Lawrence Cortes</div>
+                      <div class="sid-card-course js-student-course">BS Information Technology</div>
+                      <div class="sid-card-idno">ID No. <span class="js-student-id-no">2026-00123</span></div>
+                    </div>
+                    <div class="sid-card-qr" id="sid-card-qr" aria-label="Student ID QR Code">%%QR_SVG%%</div>
+                    <svg class="sid-card-art-bottom" viewBox="0 0 252 62" preserveAspectRatio="none" aria-hidden="true">
+                      <polygon points="0,28 84,62 0,62" fill="#e2e8f0"/>
+                      <polygon points="0,62 252,22 252,62" fill="#164b9a"/>
+                      <polygon points="0,62 252,44 252,62" fill="#0b2c68"/>
+                      <polyline points="178,42 198,27 252,18" fill="none" stroke="#164b9a" stroke-width="1.8"/>
+                    </svg>
+                  </div>
                 </div>
                 <div class="sid-card-face sid-card-face--back">
                   <div class="sid-back-slot" aria-hidden="true"></div>

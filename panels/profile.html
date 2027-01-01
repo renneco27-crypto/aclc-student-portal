@@ -11,12 +11,15 @@
           <h2 class="page-heading">Your Profile</h2>
           <p class="page-submeta"><span class="js-student-course-year">BSIT · 2nd Year</span> <span class="pending-course-pill" id="profile-pending-pill" hidden>Pending approval</span></p>
 
-          <div class="profile-hero-card">
+          <div class="profile-hero-card" id="profile-hero-card">
             <button type="button" class="profile-avatar-btn js-change-photo" aria-label="Change profile photo">
-              <img class="profile-hero-card__avatar" src="%%IMG_AVATAR%%" alt="Juan Dela Cruz" />
+              <img class="profile-hero-card__avatar" src="%%IMG_AVATAR%%" alt="Lawrence Cortes" />
             </button>
             <div class="profile-hero-card__info">
-              <h3 class="profile-hero-card__name js-student-full">Juan Dela Cruz</h3>
+              <div class="profile-name-wrap" id="profile-name-wrap">
+                <h3 class="profile-hero-card__name js-student-full" id="profile-hero-name">Lawrence Cortes</h3>
+              </div>
+              <span class="pending-course-pill profile-name-pending-pill" id="profile-name-pending-pill" hidden>Pending approval</span>
               <p class="profile-hero-card__meta"><span class="js-student-id-no">2026-00123</span> · <span class="js-student-course-year">BSIT · 2nd Year</span></p>
             </div>
             <div class="profile-hero-actions">
@@ -36,7 +39,7 @@
                 </svg>
               </span>
               <div class="list-item__content">
-                <div class="list-item__kicker">Email</div>
+                <div class="list-item__kicker">Email <span class="pending-course-pill" data-pending-field="email" hidden>Pending approval</span></div>
                 <div class="list-item__val js-email-val">juan.delacruz@aclc.edu.ph</div>
               </div>
               <svg class="list-item__chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"/></svg>
@@ -49,7 +52,7 @@
                 </svg>
               </span>
               <div class="list-item__content">
-                <div class="list-item__kicker">Phone</div>
+                <div class="list-item__kicker">Phone <span class="pending-course-pill" data-pending-field="phone" hidden>Pending approval</span></div>
                 <div class="list-item__val js-phone-val">+63 912 345 6789</div>
               </div>
               <svg class="list-item__chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"/></svg>
@@ -62,7 +65,7 @@
                 </svg>
               </span>
               <div class="list-item__content">
-                <div class="list-item__kicker">Address</div>
+                <div class="list-item__kicker">Address <span class="pending-course-pill" data-pending-field="address" hidden>Pending approval</span></div>
                 <div class="list-item__val js-address-val">Ormoc City</div>
               </div>
               <svg class="list-item__chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"/></svg>
@@ -75,7 +78,7 @@
                 </svg>
               </span>
               <div class="list-item__content">
-                <div class="list-item__kicker">Guardian</div>
+                <div class="list-item__kicker">Guardian <span class="pending-course-pill" data-pending-field="guardian" hidden>Pending approval</span></div>
                 <div class="list-item__val js-guardian-val">Maria Dela Cruz</div>
               </div>
               <svg class="list-item__chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"/></svg>
@@ -91,7 +94,7 @@
               </span>
               <div class="list-item__content">
                 <div class="list-item__kicker">Academic program</div>
-                <div class="list-item__val">Change course/year</div>
+                <div class="list-item__val" id="profile-course-row-val">Change course/year</div>
               </div>
               <svg class="list-item__chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"/></svg>
             </button>

@@ -157,6 +157,13 @@ def build():
     assets_payload = json.dumps({
         "QR_SVG": qr_svg,
         "IMG_GCASH": b64["images"]["gcash_logo"],
+        "MODULE_COVERS": {
+            "ds1": b64["images"]["mod_ds1"],
+            "ds2": b64["images"]["mod_ds2"],
+            "dbms": b64["images"]["mod_dbms"],
+            "networking": b64["images"]["mod_networking"],
+            "hci": b64["images"]["mod_hci"],
+        },
     })
     with open(assets_out, "w", encoding="utf-8") as f:
         f.write(f"window.__ACLC_ASSETS__ = {assets_payload};\n")
@@ -187,6 +194,7 @@ def build():
         "%%SHARED_BOTTOM_NAV%%": bottom_nav("home"),
         "%%IMG_LOGIN_HERO%%": b64["images"]["login_hero_hi"],
         "%%IMG_AVATAR%%": b64["images"]["student_avatar"],
+        "%%IMG_ACLC_DIAMOND%%": b64["images"]["aclc_diamond"],
         "%%IMG_MIDTERM%%": b64["images"]["midterm_full"],
         "%%IMG_BANNER_HMTM%%": b64["images"]["banner_hm_tm"],
         "%%IMG_BANNER_CRIM%%": b64["images"]["banner_crim"],

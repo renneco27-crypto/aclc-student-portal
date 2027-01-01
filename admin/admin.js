@@ -80,7 +80,23 @@
       }));
 
     approvalData = { course: courses, exam: exams, req: reqs };
+    renderSimStudentSelect();
     render();
+  }
+
+  function renderSimStudentSelect() {
+    const sel = $('sim-student-select');
+    if (!sel) return;
+    const regNames = ((portalState && portalState.students) || [])
+      .map((s) => s.full_name)
+      .filter(Boolean);
+    const defaults = ['Lawrence Cortes', 'Maria Santos', 'Carlo Reyes'];
+    const namesList = [...new Set([...regNames, ...defaults])];
+    const current = localStorage.getItem('aclc_proto_sim_student') || namesList[0] || '';
+    sel.innerHTML = namesList
+      .map((n) => `<option value="${esc(n)}">${esc(n)}</option>`)
+      .join('');
+    if (namesList.includes(current)) sel.value = current;
   }
 
   async function loadState() {
@@ -328,6 +344,13 @@
       ],
       banner: ['Dashboard banner', renderBannerSheet()],
       contacts: ['Campus contacts & FAQ', renderContactsSheet()],
+      grades: [
+        'Grades Excel import',
+        `<p class="note" style="margin-bottom:10px;">Import Excel: Name, Section, Subject, Component, Item, Score, Max</p>
+         <input type="file" id="xl-grades" accept=".xlsx,.xls,.csv" aria-label="Import Grades Excel" />
+         <p class="note" id="xl-grades-msg" style="margin-bottom:10px;"></p>
+         <button class="btn alt" id="xl-grades-reset">Reset to sample grades</button>`,
+      ],
     };
 
     const [heading, html] = defs[key];
@@ -577,6 +600,14 @@
       if (resp.state) hydrateFromState(resp.state);
       $('body').innerHTML = renderBannerSheet();
       toast('Banner removed');
+      return;
+    }
+
+    // Reset imported Grades Excel rows
+    if (t.id === 'xl-grades-reset') {
+      localStorage.removeItem('aclc_proto_grade_rows');
+      if ($('xl-grades-msg')) $('xl-grades-msg').textContent = 'Reset to sample grades.';
+      toast('Grades reset to sample data');
     }
   });
 
@@ -591,6 +622,30 @@
   });
 
   document.addEventListener('change', async (e) => {
+    if (e.target.id === 'sim-student-select') {
+      localStorage.setItem('aclc_proto_sim_student', e.target.value);
+      toast(`Simulating ${e.target.value}`);
+      return;
+    }
+
+    if (e.target.id === 'xl-grades' && e.target.files[0]) {
+      const msgEl = $('xl-grades-msg');
+      try {
+        const wb = XLSX.read(await e.target.files[0].arrayBuffer());
+        const imported = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]]);
+        if (!Array.isArray(imported) || !imported.length) {
+          if (msgEl) msgEl.textContent = 'Could not read that file.';
+          return;
+        }
+        localStorage.setItem('aclc_proto_grade_rows', JSON.stringify(imported));
+        if (msgEl) msgEl.textContent = `Imported ${imported.length} rows.`;
+        toast(`Imported ${imported.length} grade rows`);
+      } catch {
+        if (msgEl) msgEl.textContent = 'Could not read that file.';
+      }
+      return;
+    }
+
     if (e.target.id !== 'xl' || !e.target.files[0]) return;
     const out = $('found');
     const importBtn = $('xl-import-btn');
@@ -617,12 +672,14 @@
   }
 
   $('fill').onclick = async () => {
+    localStorage.removeItem('aclc_proto_grade_rows');
     const resp = await apiPost('/api/admin/simulation/load', {});
     if (resp.state) hydrateFromState(resp.state);
     toast('Sample data loaded for Admin & Dashboard');
   };
 
   $('blank').onclick = async () => {
+    localStorage.removeItem('aclc_proto_grade_rows');
     const resp = await apiPost('/api/admin/simulation/blank', {});
     if (resp.state) hydrateFromState(resp.state);
     toast('Blank slate active for Admin & Dashboard');

@@ -1,5 +1,5 @@
     (function () {
-      const ORIGINAL_AVATAR_SRC = "%%IMG_AVATAR%%";
+      const ORIGINAL_AVATAR_SRC = document.querySelector('.user-greet__avatar')?.getAttribute('src') || '';
       const PESO = "\u20B1";
 
       /* Editable Progress Bar Subjects */
@@ -47,8 +47,8 @@
       const state = {
         isAdminSession: false,
         student: {
-          first: 'Juan',
-          full: 'Juan Dela Cruz',
+          first: 'Lawrence',
+          full: 'Lawrence Cortes',
           email: 'juan.delacruz@aclc.edu.ph',
           phone: '+63 912 345 6789',
           address: 'Ormoc City',
@@ -56,6 +56,7 @@
           avatar: ORIGINAL_AVATAR_SRC
         },
         attendancePct: 93,
+        allGrades: INITIAL_PROGRESS_BARS.concat(PROGRESS_SUBJECT_QUEUE),
         activeBars: INITIAL_PROGRESS_BARS.slice(),
         subjectQueue: PROGRESS_SUBJECT_QUEUE.slice(),
         nextPhaseIsAdd: true,
@@ -141,13 +142,16 @@
         const isSheetClean = opts && opts.sheetClean;
         const isSheetNotif = opts && opts.sheetNotif;
         const isSheetCal = opts && opts.sheetCal;
+        const isSheetSignin = opts && opts.sheetSignin;
+        const isQrSheet = opts && opts.qrSheet;
         const isAlert = opts && opts.alert;
-        const useSigninWidth = !!(isSheetNotif || isSheetCal);
+        const useSigninWidth = !!(isSheetNotif || isSheetCal || isSheetSignin);
         vpopupBackdrop.classList.toggle('is-sheet-flush', useSigninWidth);
         vpopupCard.classList.toggle('is-sheet', !!(isSheet || isSheetClean));
         vpopupCard.classList.toggle('is-sheet-300', !!(isSheet || isSheetClean));
         vpopupCard.classList.toggle('is-sheet-clean', !!isSheetClean);
         vpopupCard.classList.toggle('is-sheet-notif', useSigninWidth);
+        vpopupCard.classList.toggle('is-qr-sheet', !!isQrSheet);
         vpopupCard.classList.toggle('is-alert', !!isAlert);
         vpopupCard.classList.remove('is-closing');
         vpopupCard.style.inlineSize = '';
@@ -191,7 +195,7 @@
       function closePopup() {
         const clearInlineSheetSize = () => {
           vpopupBackdrop.classList.remove('is-open', 'is-sheet-flush');
-          vpopupCard.classList.remove('is-closing', 'is-sheet', 'is-sheet-300', 'is-sheet-clean', 'is-sheet-notif', 'is-alert');
+          vpopupCard.classList.remove('is-closing', 'is-sheet', 'is-sheet-300', 'is-sheet-clean', 'is-sheet-notif', 'is-qr-sheet', 'is-alert');
           vpopupCard.style.inlineSize = '';
           vpopupCard.style.maxInlineSize = '';
           vpopupCard.style.blockSize = '';
@@ -212,16 +216,41 @@
       document.getElementById('vpopup-close-btn').addEventListener('click', closePopup);
       vpopupBackdrop.addEventListener('click', (e) => { if (e.target === vpopupBackdrop) closePopup(); });
 
+      let subpanelBackOverride = null;
+      let subpanelCleanup = null;
+
       function openSubpanel(title, tag, htmlContent, onMount) {
+        if (typeof window.__cancelInlineNameEdit === 'function') {
+          window.__cancelInlineNameEdit();
+        }
+        if (typeof subpanelCleanup === 'function') {
+          try { subpanelCleanup(); } catch (_) {}
+          subpanelCleanup = null;
+        }
+        subpanelBackOverride = null;
         subpanelTitle.textContent = title;
         subpanelTag.textContent = tag || 'ACLC';
+        subpanelTag.className = 'subpanel-tag';
         subpanelContent.innerHTML = htmlContent;
         subpanelOverlay.classList.add('is-open');
         if (typeof onMount === 'function') onMount(subpanelContent);
       }
 
-      function closeSubpanel() { subpanelOverlay.classList.remove('is-open'); }
-      document.getElementById('subpanel-close-btn').addEventListener('click', closeSubpanel);
+      function closeSubpanel() {
+        if (typeof subpanelCleanup === 'function') {
+          try { subpanelCleanup(); } catch (_) {}
+          subpanelCleanup = null;
+        }
+        subpanelBackOverride = null;
+        subpanelOverlay.classList.remove('is-open');
+      }
+      document.getElementById('subpanel-close-btn').addEventListener('click', () => {
+        if (typeof subpanelBackOverride === 'function') {
+          subpanelBackOverride();
+        } else {
+          closeSubpanel();
+        }
+      });
       subpanelOverlay.addEventListener('click', (e) => { if (e.target === subpanelOverlay) closeSubpanel(); });
 
       /* Bell Notification Pop-up (Dashboard) + Exact-Size Sheet (Login page) */
@@ -479,6 +508,12 @@
           sharedBottomNav.classList.toggle('is-hidden', !isMainTab);
           if (isMainTab) syncNavHighlight(SCREEN_TO_TAB[screenId]);
         }
+        if (screenId !== 'screen-profile' && typeof window.__cancelInlineNameEdit === 'function') {
+          window.__cancelInlineNameEdit();
+        }
+        if (screenId !== 'screen-grades' && typeof window.__exitProtoGradeDetail === 'function') {
+          window.__exitProtoGradeDetail(true);
+        }
         if (screenId === 'screen-student-id' && typeof window.__aclcLanyardSync === 'function') {
           window.__aclcLanyardSync(true);
         }
@@ -573,7 +608,15 @@
       });
 
       document.querySelectorAll('[data-back-home]').forEach((btn) => {
-        btn.addEventListener('click', returnToDashboardFromSubpage);
+        btn.addEventListener('click', () => {
+          if (btn.closest('#screen-requirements') && typeof window.__handleReqBack === 'function' && window.__handleReqBack()) {
+            return;
+          }
+          if (btn.closest('#screen-grades') && typeof window.__exitProtoGradeDetail === 'function' && window.__exitProtoGradeDetail(false)) {
+            return;
+          }
+          returnToDashboardFromSubpage();
+        });
       });
 
       /* Item 6: Hide bottom nav while keyboard is open */
@@ -959,18 +1002,25 @@
       }
 
       function renderScheduleAndUpNext() {
-        const next = getNextClass(new Date());
-        document.getElementById('upnext-class-title').textContent = next.subject;
-        document.getElementById('upnext-class-sub').textContent = `${next.dayLabel} · ${next.time} · ${next.room}`;
-
+        const upTitle = document.getElementById('upnext-class-title');
+        const upSub = document.getElementById('upnext-class-sub');
         const upCard = document.getElementById('upnext-class-card');
-        upCard.onclick = () => openOkConfirm(
-          'Up Next Class',
-          `<strong>${next.subject}</strong><br/>${next.dayLabel} · ${next.time}<br/>Room: ${next.room} (${next.group})`,
-          'NEXT'
-        );
-
         const listWrap = document.getElementById('academics-schedule-list');
+        if (!upTitle && !upSub && !upCard && !listWrap) return;
+
+        const next = getNextClass(new Date());
+        if (upTitle) upTitle.textContent = next.subject;
+        if (upSub) upSub.textContent = `${next.dayLabel} · ${next.time} · ${next.room}`;
+
+        if (upCard) {
+          upCard.onclick = () => openOkConfirm(
+            'Up Next Class',
+            `<strong>${next.subject}</strong><br/>${next.dayLabel} · ${next.time}<br/>Room: ${next.room} (${next.group})`,
+            'NEXT'
+          );
+        }
+
+        if (!listWrap) return;
         listWrap.innerHTML = '';
         ['MON/THU', 'WED', 'WED/SAT', 'SAT'].forEach((grp) => {
           const items = CLASS_SCHEDULE.filter((c) => c.group === grp);
@@ -1042,16 +1092,16 @@
           this.cardW = 204;
           this.cardH = 340;
           this.holeOffset = 19;
-          this.dRingOriginY = 10;
-          this.CLASP_LEN = 66;
+          this.dRingOriginY = 12;
+          this.CLASP_LEN = 80;
           this.HOLE_TO_COM = this.cardH / 2 - this.holeOffset; // 151px
 
           this.rigW = 390;
-          this.rigH = 556;
+          this.rigH = 548;
           this.dpr = 1;
           this.pinX = 195;
           this.pinY = -14;
-          this.baseRopeLen = 164;
+          this.baseRopeLen = 132;
 
           // Smooth clip (D-ring) state
           this.clipX = this.pinX;
@@ -1077,11 +1127,17 @@
           this.swivelVel = 0;
           this.focused = false;
           this.hintEl = document.getElementById('sid-flip-hint');
+          this.lastTapOpenedAt = 0;
+          this.lastDragEndedAt = 0;
 
           // Drag state
           this.drag = {
+            tracking: false,
             active: false,
             pointerId: null,
+            startX: 0,
+            startY: 0,
+            moved: 0,
             grabOffX: 0,
             grabOffY: 0,
             targetX: this.clipX,
@@ -1106,7 +1162,7 @@
 
         measure(withEntranceSwing) {
           const w = this.rigEl.clientWidth || 390;
-          const h = this.rigEl.clientHeight || 584;
+          const h = this.rigEl.clientHeight || 548;
           if (w < 40 || h < 40) return;
 
           const sizeChanged = !this.measuredOnce || Math.abs(w - this.rigW) > 2 || Math.abs(h - this.rigH) > 2;
@@ -1115,7 +1171,7 @@
           this.dpr = Math.min(window.devicePixelRatio || 1, 2.5);
           this.pinX = Math.round(this.rigW * 0.50);
           this.pinY = -14;
-          this.baseRopeLen = 110;
+          this.baseRopeLen = 132;
 
           if (this.canvas) {
             this.canvas.width = Math.round(this.rigW * this.dpr);
@@ -1178,11 +1234,11 @@
             // Only intercept touch/drag on the ID card itself so swiping outside it scrolls the panel freely!
             if (!onCard) return;
 
+            this.drag.tracking = true;
+            this.drag.active = false;
             this.drag.startX = e.clientX;
             this.drag.startY = e.clientY;
             this.drag.moved = 0;
-            this.drag.onCard = true;
-            this.drag.active = true;
             this.drag.pointerId = e.pointerId;
 
             const r = this.rigEl.getBoundingClientRect();
@@ -1192,19 +1248,21 @@
             this.drag.grabOffY = py - this.clipY;
             this.drag.targetX = this.clipX;
             this.drag.targetY = this.clipY;
-            try { this.rigEl.setPointerCapture(e.pointerId); } catch (_) {}
           });
 
           this.rigEl.addEventListener('pointermove', (e) => {
-            if (!this.drag.active) return;
-            this.drag.moved = Math.max(this.drag.moved, Math.hypot(e.clientX - this.drag.startX, e.clientY - this.drag.startY));
-            // If user starts dragging while in focused inspect mode, smoothly exit focus so they can drag immediately!
-            if (this.focused) {
-              if (this.drag.moved > 12) {
-                this.exitFocusImmediate();
-              } else {
-                return;
-              }
+            if (!this.drag.tracking) return;
+            this.drag.moved = Math.max(
+              this.drag.moved,
+              Math.hypot(e.clientX - this.drag.startX, e.clientY - this.drag.startY)
+            );
+            // Delay active drag & pointer capture until user clearly drags (> 14px) so taps always toggle focus cleanly
+            if (!this.drag.active) {
+              if (this.drag.moved <= 14) return;
+              if (this.focused) this.exitFocusImmediate();
+              this.drag.active = true;
+              this.rigEl.classList.add('is-dragging');
+              try { this.rigEl.setPointerCapture(e.pointerId); } catch (_) {}
             }
             const r = this.rigEl.getBoundingClientRect();
             const px = e.clientX - r.left;
@@ -1215,20 +1273,48 @@
           });
 
           const end = (e) => {
-            if (!this.drag.active) return;
+            if (!this.drag.tracking) return;
+            const wasDragging = this.drag.active;
+            const wasUp = e && e.type === 'pointerup';
+            const pid = this.drag.pointerId;
+            this.drag.tracking = false;
             this.drag.active = false;
             this.drag.pointerId = null;
-            if (e && e.type === 'pointerup' && this.drag.moved <= 8 && this.drag.onCard) {
+            this.rigEl.classList.remove('is-dragging');
+            if (wasDragging && pid !== null) {
+              try { this.rigEl.releasePointerCapture(pid); } catch (_) {}
+            }
+            if (wasUp && !wasDragging) {
+              this.lastTapOpenedAt = performance.now();
               this.toggleFocus();
               return;
             }
-            if (this.focused) return;
-            this.vx = Math.max(-1100, Math.min(1100, this.vx));
-            this.vy = Math.max(-1100, Math.min(1100, this.vy));
-            this.swivelVel = Math.max(-3.6, Math.min(3.6, this.swivelVel - this.vx * 0.0032));
+            if (wasDragging) {
+              this.lastDragEndedAt = performance.now();
+              if (this.focused) return;
+              this.vx = Math.max(-1100, Math.min(1100, this.vx));
+              this.vy = Math.max(-1100, Math.min(1100, this.vy));
+              this.swivelVel = Math.max(-3.6, Math.min(3.6, this.swivelVel - this.vx * 0.0032));
+            }
           };
           this.rigEl.addEventListener('pointerup', end);
           this.rigEl.addEventListener('pointercancel', end);
+
+          if (this.cardWrap) {
+            this.cardWrap.addEventListener('click', () => {
+              const now = performance.now();
+              if (now - this.lastDragEndedAt < 350 || now - this.lastTapOpenedAt < 350) return;
+              this.lastTapOpenedAt = now;
+              this.toggleFocus();
+            });
+            this.cardWrap.addEventListener('keydown', (e) => {
+              if (e.key === 'Enter' || e.key === ' ') {
+                e.preventDefault();
+                this.lastTapOpenedAt = performance.now();
+                this.toggleFocus();
+              }
+            });
+          }
         }
 
         exitFocusImmediate() {
@@ -1251,9 +1337,9 @@
             if (this.hintEl) this.hintEl.textContent = 'Tap card to go back';
             const slideUp = 'translate3d(0, -220px, 0)';
             if (this.canvas) { this.canvas.style.transition = 'transform 250ms cubic-bezier(0.4,0,0.2,1), opacity 250ms cubic-bezier(0.4,0,0.2,1)'; this.canvas.style.transform = slideUp; }
-            if (this.dringEl) { this.dringEl.style.transition = 'transform 250ms cubic-bezier(0.4,0,0.2,1), opacity 250ms cubic-bezier(0.4,0,0.2,1)'; this.dringEl.style.transform = `translate3d(${(this.clipX - 23).toFixed(1)}px, -220px, 0)`; }
-            if (this.hookEl) { this.hookEl.style.transition = 'transform 250ms cubic-bezier(0.4,0,0.2,1), opacity 250ms cubic-bezier(0.4,0,0.2,1)'; this.hookEl.style.transform = `translate3d(${(this.clipX - 23).toFixed(1)}px, -220px, 0)`; }
-            if (this.collarEl) { this.collarEl.style.transition = 'transform 250ms cubic-bezier(0.4,0,0.2,1), opacity 250ms cubic-bezier(0.4,0,0.2,1)'; this.collarEl.style.transform = `translate3d(${(this.clipX - 19).toFixed(1)}px, -220px, 0)`; }
+            if (this.dringEl) { this.dringEl.style.transition = 'transform 250ms cubic-bezier(0.4,0,0.2,1), opacity 250ms cubic-bezier(0.4,0,0.2,1)'; this.dringEl.style.transform = `translate3d(${(this.clipX - 28).toFixed(1)}px, -220px, 0)`; }
+            if (this.hookEl) { this.hookEl.style.transition = 'transform 250ms cubic-bezier(0.4,0,0.2,1), opacity 250ms cubic-bezier(0.4,0,0.2,1)'; this.hookEl.style.transform = `translate3d(${(this.clipX - 28).toFixed(1)}px, -220px, 0)`; }
+            if (this.collarEl) { this.collarEl.style.transition = 'transform 250ms cubic-bezier(0.4,0,0.2,1), opacity 250ms cubic-bezier(0.4,0,0.2,1)'; this.collarEl.style.transform = `translate3d(${(this.clipX - 24).toFixed(1)}px, -220px, 0)`; }
 
             setTimeout(() => {
               if (!this.focused) return;
@@ -1273,7 +1359,7 @@
               }
               if (this.card3d) {
                 this.card3d.classList.add('is-focus-anim');
-                this.card3d.style.transform = 'rotateX(0deg) rotateY(0deg)';
+                this.card3d.style.transform = 'none';
               }
             }, 130);
           } else {
@@ -1544,15 +1630,15 @@
           const img = this.strapImg;
           const sw = img.naturalWidth;
           const sh = img.naturalHeight;
-          const halfW = ((this.baseRopeLen + 4) * (sw / sh)) * 0.5;
+          const halfW = 72;
 
           // Base monotonic cubic Bezier: p0 & p1 stay straight down at the top edge
           // and p1y never drops below p3y so the cross-section normal NEVER flips!
           const p0x = this.pinX;
           const p0y = this.pinY;
-          // Tuck strap end 9px into D-ring along claspAng so collar & D-ring are permanently welded
-          const p3x = this.clipX + Math.sin(this.claspAng) * 9;
-          const p3y = this.clipY + Math.cos(this.claspAng) * 9;
+          // Tuck strap end 10px into D-ring along claspAng so collar & D-ring are permanently welded
+          const p3x = this.clipX + Math.sin(this.claspAng) * 10;
+          const p3y = this.clipY + Math.cos(this.claspAng) * 10;
           const spanY = Math.max(18, p3y - p0y);
           const p1x = this.pinX;
           const p1y = p0y + Math.min(72, spanY * 0.48);
@@ -1724,15 +1810,15 @@
           const swivelDeg = this.swivelAng * radToDeg;
 
           if (this.dringEl) {
-            this.dringEl.style.transform = `translate3d(${(this.clipX - 23).toFixed(2)}px, ${(this.clipY - this.dRingOriginY).toFixed(2)}px, 0) rotate(${claspDeg.toFixed(2)}deg)`;
+            this.dringEl.style.transform = `translate3d(${(this.clipX - 28).toFixed(2)}px, ${(this.clipY - this.dRingOriginY).toFixed(2)}px, 0) rotate(${claspDeg.toFixed(2)}deg)`;
           }
 
           if (this.collarEl) {
-            this.collarEl.style.transform = `translate3d(${(this.clipX - 19).toFixed(2)}px, ${(this.clipY - 21).toFixed(2)}px, 0) rotate(${claspDeg.toFixed(2)}deg)`;
+            this.collarEl.style.transform = `translate3d(${(this.clipX - 24).toFixed(2)}px, ${(this.clipY - 26).toFixed(2)}px, 0) rotate(${claspDeg.toFixed(2)}deg)`;
           }
 
           if (this.hookEl) {
-            this.hookEl.style.transform = `translate3d(${(this.clipX - 23).toFixed(2)}px, ${(this.clipY - this.dRingOriginY).toFixed(2)}px, 0) rotate(${claspDeg.toFixed(2)}deg) scaleX(${swivelScale.toFixed(3)})`;
+            this.hookEl.style.transform = `translate3d(${(this.clipX - 28).toFixed(2)}px, ${(this.clipY - this.dRingOriginY).toFixed(2)}px, 0) rotate(${claspDeg.toFixed(2)}deg) scaleX(${swivelScale.toFixed(3)})`;
           }
 
           if (this.cardWrap) {
@@ -1741,7 +1827,11 @@
 
           if (this.card3d) {
             const tiltX = Math.max(-5, Math.min(5, this.vy * 0.006));
-            this.card3d.style.transform = `rotateX(${tiltX.toFixed(2)}deg) rotateY(${swivelDeg.toFixed(2)}deg)`;
+            if (!this.drag.active && Math.abs(tiltX) < 0.08 && Math.abs(swivelDeg) < 0.08) {
+              this.card3d.style.transform = 'none';
+            } else {
+              this.card3d.style.transform = `rotateX(${tiltX.toFixed(2)}deg) rotateY(${swivelDeg.toFixed(2)}deg)`;
+            }
           }
         }
 
@@ -2130,13 +2220,38 @@
         el.textContent = formatRealDateShort(todayReal);
       });
 
+      function formatStartTimeAmPm(timeRange, startMin) {
+        if (startMin !== undefined && startMin !== null && Number.isFinite(Number(startMin)) && Number(startMin) >= 0) {
+          const mins = Math.round(Number(startMin));
+          const h24 = Math.floor(mins / 60) % 24;
+          const mm = String(mins % 60).padStart(2, '0');
+          const period = h24 >= 12 ? 'PM' : 'AM';
+          const h12 = h24 % 12 || 12;
+          return `${h12}:${mm} ${period}`;
+        }
+        const raw = String(timeRange || '').trim();
+        const firstPart = raw.split(/[–-]/)[0].trim();
+        if (/\b(AM|PM)\b/i.test(firstPart)) {
+          return firstPart.toUpperCase();
+        }
+        const m = firstPart.match(/^(\d{1,2}):(\d{2})$/);
+        if (m) {
+          const hr = Number(m[1]);
+          const mm = m[2];
+          if (hr >= 12) return `${hr % 12 || 12}:${mm} PM`;
+          if (hr >= 7 && hr <= 11) return `${hr}:${mm} AM`;
+          return `${hr}:${mm} PM`;
+        }
+        return firstPart;
+      }
+
       function getScheduleRowsForDate(dateObj) {
         const dow = dateObj.getDay(); // 0=Sun..6=Sat
         if (Array.isArray(state.schedules) && state.schedules.length) {
           return state.schedules
             .filter((c) => Number(c.day_of_week) === dow)
             .map((c) => ({
-              time: (c.time_range || '').split('–')[0].trim(),
+              time: formatStartTimeAmPm(c.time_range, c.start_min),
               subject: c.subject,
               meta: `${c.time_range} · ${c.room}${c.teacher ? ' · ' + c.teacher : ''}`
             }));
@@ -2144,7 +2259,7 @@
         return CLASS_SCHEDULE
           .filter((c) => c.days.includes(dow))
           .map((c) => ({
-            time: (c.time || '').split('-')[0].trim(),
+            time: formatStartTimeAmPm(c.time, c.startMin),
             subject: c.subject,
             meta: `${c.time} · ${c.room}`
           }));
@@ -2158,6 +2273,8 @@
       const inlineCalSched = document.getElementById('inline-cal-sched');
       const calActivePill = document.getElementById('cal-active-pill');
       let selectedCalDate = new Date(todayReal.getFullYear(), todayReal.getMonth(), todayReal.getDate());
+      let calOpenedAt = 0;
+      let lastHomeScrollTop = 0;
 
       // Wrap inline-cal-panel children in .inline-cal-inner for smooth CSS grid-template-rows stretch
       if (inlineCalPanel && !inlineCalPanel.querySelector('.inline-cal-inner')) {
@@ -2215,7 +2332,7 @@
             ? '<div class="inline-cal-empty">No classes scheduled for this day.</div>'
             : rows.map((r, idx) => `
                 <div class="inline-cal-row" style="animation-delay:${idx * 35}ms;">
-                  <span class="inline-cal-row__time"><span class="inline-cal-row__dot" aria-hidden="true"></span>${r.time}</span>
+                  <span class="inline-cal-row__time">${r.time}</span>
                   <div class="inline-cal-row__body">
                     <div class="inline-cal-row__subj">${r.subject}</div>
                   </div>
@@ -2337,7 +2454,7 @@
                 ? `<div class="inline-cal-empty">${emptyText}</div>`
                 : rows.map((r, idx) => `
                     <div class="inline-cal-row" style="animation-delay:${idx * 35}ms;">
-                      <span class="inline-cal-row__time"><span class="inline-cal-row__dot" aria-hidden="true"></span>${r.time}</span>
+                      <span class="inline-cal-row__time">${r.time}</span>
                       <div class="inline-cal-row__body">
                         <div class="inline-cal-row__subj">${r.subject}</div>
                       </div>
@@ -2406,6 +2523,34 @@
         }, { sheet: true, sheetClean: true, sheetCal: isOnLogin });
       }
 
+      const homeScreenEl = document.getElementById('screen-home');
+      const homeScrollEl = homeScreenEl ? homeScreenEl.querySelector('.screen-scroll') : null;
+      const dualMiniCardsEl = homeScreenEl ? homeScreenEl.querySelector('.dual-mini-cards') : null;
+
+      function collapseInlineCalendar(scrollToCards) {
+        if (!calShell || !calShell.classList.contains('is-expanded')) return;
+        calShell.classList.remove('is-expanded');
+        if (homeScreenEl) homeScreenEl.classList.remove('is-cal-expanded');
+        if (dualMiniCardsEl) dualMiniCardsEl.hidden = false;
+        inlineCalPanel.setAttribute('aria-hidden', 'true');
+        const now = new Date();
+        selectedCalDate = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+        renderWeekStrip();
+        if (scrollToCards && dualMiniCardsEl) {
+          setTimeout(() => {
+            dualMiniCardsEl.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+          }, 140);
+        }
+      }
+
+      function isCalendarHalfScreen() {
+        if (!calShell || !homeScrollEl || !calShell.classList.contains('is-expanded')) return false;
+        const scRect = homeScrollEl.getBoundingClientRect();
+        const calRect = calShell.getBoundingClientRect();
+        const visibleH = Math.max(0, Math.min(calRect.bottom, scRect.bottom) - Math.max(calRect.top, scRect.top));
+        return calRect.top <= scRect.top + scRect.height * 0.68 && visibleH >= Math.min(calRect.height * 0.65, scRect.height * 0.34);
+      }
+
       function openInlineCalendar(targetDate) {
         const y = targetDate.getFullYear();
         const m = targetDate.getMonth();
@@ -2442,13 +2587,83 @@
           inlineCalGrid.appendChild(cell);
         }
 
+        calOpenedAt = performance.now();
         calShell.classList.add('is-expanded');
+        if (homeScreenEl) homeScreenEl.classList.add('is-cal-expanded');
+        if (dualMiniCardsEl) dualMiniCardsEl.hidden = true;
         inlineCalPanel.setAttribute('aria-hidden', 'false');
         renderInlineSchedule(targetDate);
         setTimeout(() => {
           if (selectedCell) moveCalPillToCell(selectedCell);
-          calShell.scrollIntoView({ behavior: 'smooth', block: 'start' });
+          calShell.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
         }, 80);
+        setTimeout(() => {
+          if (selectedCell && calShell.classList.contains('is-expanded')) moveCalPillToCell(selectedCell);
+        }, 360);
+        setTimeout(() => {
+          if (homeScrollEl) lastHomeScrollTop = homeScrollEl.scrollTop;
+        }, 480);
+      }
+
+      if (homeScrollEl) {
+        let swipeStartY = null;
+        let swipeStartX = null;
+        let swipeTriggered = false;
+
+        homeScrollEl.addEventListener('touchstart', (e) => {
+          if (!e.touches || !e.touches.length) return;
+          swipeStartY = e.touches[0].clientY;
+          swipeStartX = e.touches[0].clientX;
+          swipeTriggered = false;
+        }, { passive: true });
+
+        homeScrollEl.addEventListener('touchmove', (e) => {
+          if (swipeStartY === null || swipeTriggered || !e.touches || !e.touches.length) return;
+          if (!calShell.classList.contains('is-expanded') || performance.now() - calOpenedAt <= 500) return;
+          const dy = e.touches[0].clientY - swipeStartY;
+          const dx = Math.abs(e.touches[0].clientX - swipeStartX);
+          if (dy >= 36 && dy > dx && isCalendarHalfScreen()) {
+            swipeTriggered = true;
+            collapseInlineCalendar(true);
+          }
+        }, { passive: true });
+
+        homeScrollEl.addEventListener('pointerdown', (e) => {
+          if (e.pointerType === 'mouse') return;
+          swipeStartY = e.clientY;
+          swipeStartX = e.clientX;
+          swipeTriggered = false;
+        }, { passive: true });
+
+        homeScrollEl.addEventListener('pointermove', (e) => {
+          if (e.pointerType === 'mouse' || swipeStartY === null || swipeTriggered) return;
+          if (!calShell.classList.contains('is-expanded') || performance.now() - calOpenedAt <= 500) return;
+          const dy = e.clientY - swipeStartY;
+          const dx = Math.abs(e.clientX - swipeStartX);
+          if (dy >= 36 && dy > dx && isCalendarHalfScreen()) {
+            swipeTriggered = true;
+            collapseInlineCalendar(true);
+          }
+        }, { passive: true });
+
+        homeScrollEl.addEventListener('wheel', (e) => {
+          if (!calShell.classList.contains('is-expanded') || performance.now() - calOpenedAt <= 500) return;
+          if (e.deltaY < -25 && isCalendarHalfScreen()) {
+            collapseInlineCalendar(true);
+          }
+        }, { passive: true });
+
+        homeScrollEl.addEventListener('scroll', () => {
+          const curTop = homeScrollEl.scrollTop;
+          if (!calShell.classList.contains('is-expanded') || performance.now() - calOpenedAt <= 500) {
+            lastHomeScrollTop = curTop;
+            return;
+          }
+          if (curTop < lastHomeScrollTop - 18 && isCalendarHalfScreen()) {
+            collapseInlineCalendar(true);
+          }
+          lastHomeScrollTop = curTop;
+        }, { passive: true });
       }
 
       document.querySelectorAll('.js-calendar-sheet-btn').forEach((btn) => {
@@ -2459,19 +2674,24 @@
       });
 
       document.getElementById('inline-cal-close').addEventListener('click', () => {
-        calShell.classList.remove('is-expanded');
-        inlineCalPanel.setAttribute('aria-hidden', 'true');
+        collapseInlineCalendar(false);
       });
 
       renderWeekStrip();
 
       /* Item 5: Working Search with "No results" */
       const searchInput = document.getElementById('portal-search-input');
+      const searchClearBtn = document.getElementById('portal-search-clear');
       const searchResultsBox = document.getElementById('search-results-box');
+
+      function syncSearchClearBtn() {
+        if (searchClearBtn) searchClearBtn.hidden = !searchInput.value;
+      }
 
       function buildSearchIndex() {
         const items = [
-          { title: 'Grades & Schedule', sub: 'Academics', screen: 'screen-grades', action: () => showScreen('screen-grades', true) },
+          { title: 'Grades', sub: 'Academics', screen: 'screen-grades', action: () => showScreen('screen-grades', true) },
+          { title: 'Class Schedule', sub: 'Timetable', action: () => openScheduleTimetable() },
           { title: 'Student ID & QR', sub: 'ID Card', screen: 'screen-student-id', action: () => showScreen('screen-student-id', true) },
           { title: 'Requirements', sub: 'Upload documents', screen: 'screen-requirements', action: () => showScreen('screen-requirements', true) },
           { title: 'Council Dues', sub: 'GCash & receipts', screen: 'screen-dues', action: () => showScreen('screen-dues', true) },
@@ -2481,7 +2701,7 @@
           { title: 'Midterm Examinations', sub: 'Jan 18', action: () => launchSubpanelByKey('exams') }
         ];
         CLASS_SCHEDULE.forEach((c) => {
-          items.push({ title: c.subject, sub: `${c.group} · ${c.time} · ${c.room}`, action: () => showScreen('screen-grades', true) });
+          items.push({ title: c.subject, sub: `${c.group} · ${c.time} · ${c.room}`, action: () => openScheduleTimetable() });
         });
         state.requirements.forEach((r) => {
           items.push({ title: r.name, sub: r.submitted ? 'Submitted' : 'Missing', action: () => showScreen('screen-requirements', true) });
@@ -2512,6 +2732,7 @@
             btn.addEventListener('click', () => {
               searchResultsBox.classList.remove('is-open');
               searchInput.value = '';
+              syncSearchClearBtn();
               if (m.screen) openFromShortcut(m.screen, btn); else m.action();
             });
             searchResultsBox.appendChild(btn);
@@ -2520,7 +2741,18 @@
         searchResultsBox.classList.add('is-open');
       }
 
-      searchInput.addEventListener('input', () => runPortalSearch(searchInput.value));
+      searchInput.addEventListener('input', () => {
+        syncSearchClearBtn();
+        runPortalSearch(searchInput.value);
+      });
+      if (searchClearBtn) {
+        searchClearBtn.addEventListener('click', () => {
+          searchInput.value = '';
+          syncSearchClearBtn();
+          runPortalSearch('');
+          searchInput.focus();
+        });
+      }
       document.getElementById('portal-search-form').addEventListener('submit', (e) => {
         e.preventDefault();
         runPortalSearch(searchInput.value);
@@ -2530,8 +2762,8 @@
          PROFILE: INLINE EDIT CONFIRM (14, 15, H, I) & PHOTO FLY-IN (16, N)
          ========================================================== */
       function makeInitialsAvatarSvg(fullName) {
-        const parts = String(fullName || 'Juan Dela Cruz').trim().split(/\s+/).filter(Boolean);
-        const initials = (parts.length >= 2 ? parts[0][0] + parts[1][0] : (parts[0] || 'JD').slice(0, 2)).toUpperCase();
+        const parts = String(fullName || 'Lawrence Cortes').trim().split(/\s+/).filter(Boolean);
+        const initials = (parts.length >= 2 ? parts[0][0] + parts[1][0] : (parts[0] || 'LC').slice(0, 2)).toUpperCase();
         return 'data:image/svg+xml;base64,' + btoa(
           `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">` +
           `<circle cx="50" cy="50" r="50" fill="#0a1f44"/>` +
@@ -2541,7 +2773,7 @@
       }
 
       function applyAvatarToImg(img, src) {
-        const fallback = makeInitialsAvatarSvg(state.student.full || 'Juan Dela Cruz');
+        const fallback = makeInitialsAvatarSvg(state.student.full || 'Lawrence Cortes');
         img.onerror = () => {
           img.onerror = null;
           img.src = fallback;
@@ -2561,12 +2793,12 @@
         });
       }
 
-      // Neat navy circle with white initials ("JD") replacing blue person icon
+      // Neat navy circle with white initials ("LC") replacing blue person icon
       const PRESET_AVATARS = [
         { label: 'Default', src: ORIGINAL_AVATAR_SRC },
-        { label: 'JD', src: makeInitialsAvatarSvg('Juan Dela Cruz') },
-        { label: 'Gold', src: 'data:image/svg+xml;base64,' + btoa('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><circle cx="50" cy="50" r="50" fill="#e6a800"/><text x="50" y="54" text-anchor="middle" dominant-baseline="middle" font-family="Plus Jakarta Sans,system-ui,sans-serif" font-weight="800" font-size="38" fill="#0a1f44">JD</text></svg>') },
-        { label: 'Slate', src: 'data:image/svg+xml;base64,' + btoa('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><circle cx="50" cy="50" r="50" fill="#1e293b"/><text x="50" y="54" text-anchor="middle" dominant-baseline="middle" font-family="Plus Jakarta Sans,system-ui,sans-serif" font-weight="800" font-size="38" fill="#ffffff">JD</text></svg>') }
+        { label: 'LC', src: makeInitialsAvatarSvg('Lawrence Cortes') },
+        { label: 'Gold', src: 'data:image/svg+xml;base64,' + btoa('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><circle cx="50" cy="50" r="50" fill="#e6a800"/><text x="50" y="54" text-anchor="middle" dominant-baseline="middle" font-family="Plus Jakarta Sans,system-ui,sans-serif" font-weight="800" font-size="38" fill="#0a1f44">LC</text></svg>') },
+        { label: 'Slate', src: 'data:image/svg+xml;base64,' + btoa('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><circle cx="50" cy="50" r="50" fill="#1e293b"/><text x="50" y="54" text-anchor="middle" dominant-baseline="middle" font-family="Plus Jakarta Sans,system-ui,sans-serif" font-weight="800" font-size="38" fill="#ffffff">LC</text></svg>') }
       ];
 
       const photoInput = document.getElementById('profile-photo-input');
@@ -2677,7 +2909,14 @@
         });
         drawer.querySelector('.js-inline-save').addEventListener('click', (e) => {
           const val = (inp.value || '').trim();
-          if (val) { state.student[field] = val; syncProfileDOM(); }
+          const prev = (state.student[field] || '').trim();
+          if (val && val !== prev) {
+            state.student[field] = val;
+            state.pendingFieldRequests = state.pendingFieldRequests || {};
+            state.pendingFieldRequests[field] = val;
+            try { localStorage.setItem('aclc_pending_field_reqs', JSON.stringify(state.pendingFieldRequests)); } catch (_) {}
+            syncAllStudentViews();
+          }
           morphSaveAndFinish(e.currentTarget, () => {
             drawer.classList.add('is-shrinking');
             setTimeout(() => drawer.remove(), 170);
@@ -2749,9 +2988,127 @@
         row.addEventListener('click', () => askInlineEditConfirm(row, () => openInlineRowEdit(row)));
       });
 
-      document.getElementById('edit-profile-btn').addEventListener('click', () => {
-        askInlineEditConfirm(null, openInlineAllRowsEdit);
-      });
+      /* Profile inline name edit (Confirm -> erase & focus in place -> Save Pending approval / Cancel or leave restores name) */
+      const profileHeroCard = document.getElementById('profile-hero-card');
+      const profileNameWrap = document.getElementById('profile-name-wrap');
+      const profileHeroName = document.getElementById('profile-hero-name');
+      const profileHeroActions = profileHeroCard ? profileHeroCard.querySelector('.profile-hero-actions') : null;
+      const editProfileBtn = document.getElementById('edit-profile-btn');
+      let isEditingName = false;
+      let nameConfirmDrawer = null;
+
+      function clearNameConfirmDrawer() {
+        if (nameConfirmDrawer) {
+          nameConfirmDrawer.remove();
+          nameConfirmDrawer = null;
+        }
+      }
+
+      function cancelInlineNameEdit() {
+        clearNameConfirmDrawer();
+        if (!isEditingName) return;
+        isEditingName = false;
+        const inp = profileNameWrap ? profileNameWrap.querySelector('#profile-name-inline-input') : null;
+        if (inp) inp.remove();
+        const acts = profileHeroActions ? profileHeroActions.querySelector('.profile-name-edit-actions') : null;
+        if (acts) acts.remove();
+        if (profileHeroName) {
+          profileHeroName.textContent = state.student.full || 'Lawrence Cortes';
+          profileHeroName.hidden = false;
+        }
+        if (editProfileBtn) editProfileBtn.hidden = false;
+      }
+      window.__cancelInlineNameEdit = cancelInlineNameEdit;
+
+      function startInlineNameEdit() {
+        clearNameConfirmDrawer();
+        clearInlineDrawers();
+        if (!profileNameWrap || !profileHeroName || !profileHeroActions || !editProfileBtn) return;
+        if (isEditingName) return;
+        isEditingName = true;
+
+        profileHeroName.hidden = true;
+        editProfileBtn.hidden = true;
+
+        const inp = document.createElement('input');
+        inp.type = 'text';
+        inp.id = 'profile-name-inline-input';
+        inp.className = 'profile-name-inline-input';
+        inp.setAttribute('autocomplete', 'name');
+        inp.setAttribute('enterkeyhint', 'done');
+        inp.setAttribute('aria-label', 'Edit your name');
+        inp.value = '';
+        profileNameWrap.appendChild(inp);
+
+        const acts = document.createElement('div');
+        acts.className = 'profile-name-edit-actions';
+        acts.innerHTML = `
+          <button type="button" class="inline-mini-btn inline-mini-btn--primary" id="profile-name-save-btn">Save</button>
+          <button type="button" class="inline-mini-btn inline-mini-btn--ghost" id="profile-name-cancel-btn">Cancel</button>
+        `;
+        profileHeroActions.appendChild(acts);
+
+        // Synchronous focus so mobile keyboards open directly from the Yes tap gesture
+        inp.focus();
+
+        const commitSave = () => {
+          const nextName = (inp.value || '').trim();
+          if (!nextName || nextName === (state.student.full || '').trim()) {
+            cancelInlineNameEdit();
+            return;
+          }
+          state.student.full = nextName;
+          state.student.first = nextName.split(/\s+/)[0] || nextName;
+          state.pendingNameRequest = { requested_name: nextName, status: 'pending' };
+          try { localStorage.setItem('aclc_pending_name_req', nextName); } catch (_) {}
+          cancelInlineNameEdit();
+          syncAllStudentViews();
+        };
+
+        acts.querySelector('#profile-name-cancel-btn').addEventListener('click', cancelInlineNameEdit);
+        acts.querySelector('#profile-name-save-btn').addEventListener('click', commitSave);
+        inp.addEventListener('keydown', (ev) => {
+          if (ev.key === 'Enter') {
+            ev.preventDefault();
+            commitSave();
+          } else if (ev.key === 'Escape') {
+            ev.preventDefault();
+            cancelInlineNameEdit();
+          }
+        });
+      }
+
+      function askEditNameConfirm() {
+        clearInlineDrawers();
+        clearNameConfirmDrawer();
+        if (!profileHeroCard) return;
+        const drawer = document.createElement('div');
+        drawer.className = 'inline-row-drawer profile-name-confirm-drawer';
+        drawer.id = 'profile-name-confirm-drawer';
+        drawer.innerHTML = `
+          <div class="inline-row-drawer__q">Are you sure you want to edit your name?</div>
+          <div class="inline-row-drawer__actions">
+            <button type="button" class="inline-mini-btn inline-mini-btn--primary" id="confirm-edit-name-yes">Yes</button>
+            <button type="button" class="inline-mini-btn inline-mini-btn--ghost" id="confirm-edit-name-cancel">Cancel</button>
+          </div>
+        `;
+        profileHeroCard.insertAdjacentElement('afterend', drawer);
+        nameConfirmDrawer = drawer;
+
+        drawer.querySelector('#confirm-edit-name-cancel').addEventListener('click', () => {
+          clearNameConfirmDrawer();
+        });
+        drawer.querySelector('#confirm-edit-name-yes').addEventListener('click', () => {
+          startInlineNameEdit();
+        });
+      }
+
+      if (editProfileBtn) {
+        editProfileBtn.addEventListener('click', () => {
+          if (isEditingName) return;
+          askEditNameConfirm();
+        });
+      }
 
       /* Sign-In Hamburger Left Sidepanel (FAQs + Who to Approach) & Forgot Password */
       const loginSideDrawer = document.getElementById('login-side-drawer');
@@ -2843,7 +3200,7 @@
             btn.classList.add('is-waiting');
             btnSpan.textContent = 'Wait response';
           });
-        }, { sheet: true, sheetClean: true });
+        }, { sheet: true, sheetClean: true, sheetSignin: true });
       });
 
       const pwBtn = document.getElementById('toggle-pw');
@@ -2884,7 +3241,7 @@
             <span class="bento-dark-strip__orb">⚡</span>
             <div class="bento-dark-strip__body">
               <div class="bento-dark-strip__title">Faculty &amp; Council Simulation</div>
-              <div class="bento-dark-strip__sub">Every change updates Juan's Student Portal live</div>
+              <div class="bento-dark-strip__sub">Every change updates Lawrence's Student Portal live</div>
             </div>
             <span class="bento-dark-strip__tag">LIVE</span>
           </div>
@@ -3050,25 +3407,135 @@
             drawQuizzes();
           });
         } else if (key === 'attendance') {
-          openSubpanel('Attendance Record', `${state.attendancePct}%`, `
-            <div class="bento-grid">
-              <div class="bento-tile bento-tile--lime" style="cursor:default;"><span class="bento-tile__icon">✓</span><div class="bento-tile__title">42 Present</div><div class="bento-tile__sub">Gate QR scans</div></div>
-              <div class="bento-tile bento-tile--peach" style="cursor:default;"><span class="bento-tile__icon">!</span><div class="bento-tile__title">3 Excused</div><div class="bento-tile__sub">0 unexcused</div></div>
-            </div>
-            <div class="bento-form-card">
-              <div class="toggle-row"><span>Data Comm &amp; Networking 1</span><span style="color:var(--green-ok);">95%</span></div>
-              <div class="toggle-row"><span>Human Computer Interaction</span><span style="color:var(--green-ok);">92%</span></div>
-              <div class="toggle-row"><span>Data Structures &amp; Algorithms</span><span style="color:var(--green-ok);">96%</span></div>
-              <div class="toggle-row"><span>Calculus-Based Physics 1</span><span style="color:var(--green-ok);">91%</span></div>
-            </div>
-          `);
+          const attSubjects = [
+            { name: 'Data Comm & Networking 1', pct: 95, rec: { 11: 'P', 13: 'P', 14: 'P', 15: 'P', 18: 'A', 20: 'P', 21: 'P', 22: 'P', 25: 'E', 28: 'P', 29: 'P', 30: 'P' } },
+            { name: 'Human Computer Interaction', pct: 92, rec: { 11: 'P', 13: 'P', 14: 'P', 15: 'P', 18: 'A', 20: 'A', 21: 'A', 22: 'A', 25: 'E', 28: 'E', 29: 'E', 30: 'E' } },
+            { name: 'Data Structures & Algorithms', pct: 96, rec: { 11: 'P', 13: 'P', 14: 'P', 15: 'P', 18: 'P', 20: 'P', 21: 'P', 22: 'P', 25: 'E', 28: 'P', 29: 'P', 30: 'P' } },
+            { name: 'Calculus-Based Physics 1', pct: 91, rec: { 11: 'P', 13: 'P', 14: 'A', 15: 'A', 18: 'P', 20: 'P', 21: 'P', 22: 'P', 25: 'E', 28: 'E', 29: 'P', 30: 'P' } }
+          ];
+          openSubpanel('Attendance Record', `${state.attendancePct}%`, '', (container) => {
+            let openIdx = -1;
+            let selDay = 0;
+            let isClosingAtt = false;
+
+            function buildProtoCal(rec) {
+              let h = [...'MTWTFSS'].map((d) => `<small>${d}</small>`).join('') + '<i></i>'.repeat(4);
+              for (let n = 1; n <= 31; n++) {
+                const s = rec[n] || '';
+                const col = (n + 3) % 7;
+                let cls = s ? `proto-${s}` : '';
+                if (s) {
+                  if (col && rec[n - 1] === s) cls += ' l';
+                  if (col < 6 && rec[n + 1] === s) cls += ' r';
+                }
+                if (n === 1) cls += ' today';
+                if (n === selDay) cls += ' sel';
+                h += `<span class="${cls.trim()}" data-n="${n}"><b>${n}</b></span>`;
+              }
+              return h;
+            }
+
+            function renderAtt(justClosed) {
+              const restoreCls = justClosed ? ' is-att-restoring' : '';
+              container.innerHTML = `
+                <div class="bento-grid proto-att-kpis${restoreCls}" ${openIdx >= 0 ? 'hidden' : ''}>
+                  <div class="bento-tile bento-tile--lime" style="cursor:default;"><span class="bento-tile__icon">✓</span><div class="bento-tile__title">42 Present</div><div class="bento-tile__sub">Gate QR scans</div></div>
+                  <div class="bento-tile bento-tile--peach" style="cursor:default;"><span class="bento-tile__icon">!</span><div class="bento-tile__title">3 Excused</div><div class="bento-tile__sub">0 unexcused</div></div>
+                </div>
+                <div id="proto-att-subs" class="${restoreCls.trim()}"></div>
+              `;
+              const wrap = container.querySelector('#proto-att-subs');
+              attSubjects.forEach((subj, i) => {
+                if (openIdx >= 0 && i < openIdx) return;
+                const b = document.createElement('button');
+                b.type = 'button';
+                b.className = 'proto-att-sub';
+                b.setAttribute('aria-expanded', openIdx === i ? 'true' : 'false');
+                b.innerHTML = `<strong>${subj.name}</strong><span>${subj.pct}%</span>`;
+                b.addEventListener('click', () => {
+                  if (isClosingAtt) return;
+                  if (openIdx === i) {
+                    const reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+                    const panelEl = wrap.querySelector('.proto-att-panel');
+                    if (reduced || !panelEl || typeof panelEl.animate !== 'function') {
+                      openIdx = -1;
+                      selDay = 0;
+                      renderAtt(false);
+                      return;
+                    }
+                    isClosingAtt = true;
+                    b.setAttribute('aria-expanded', 'false');
+                    const curH = panelEl.getBoundingClientRect().height;
+                    panelEl.style.animation = 'none';
+                    panelEl.style.overflow = 'hidden';
+                    const anim = panelEl.animate(
+                      [
+                        { height: `${curH}px`, opacity: 1, transform: 'translateY(0)' },
+                        { height: '0px', opacity: 0, transform: 'translateY(-8px)' }
+                      ],
+                      { duration: 420, easing: 'cubic-bezier(0.4, 0, 0.2, 1)', fill: 'forwards' }
+                    );
+                    anim.finished.catch(() => {}).finally(() => {
+                      isClosingAtt = false;
+                      openIdx = -1;
+                      selDay = 0;
+                      renderAtt(true);
+                    });
+                    return;
+                  }
+                  openIdx = i;
+                  selDay = 0;
+                  renderAtt(false);
+                });
+                wrap.appendChild(b);
+
+                if (openIdx === i) {
+                  const p = document.createElement('div');
+                  p.className = 'proto-att-panel';
+                  p.innerHTML = `
+                    <div class="proto-card">
+                      <b>January 2027</b>
+                      <div class="proto-cal">${buildProtoCal(subj.rec)}</div>
+                      <p class="proto-cal-legend">
+                        <span class="proto-P">Present</span>
+                        <span class="proto-A">Absent</span>
+                        <span class="proto-E">Excused</span>
+                      </p>
+                      <small>Sample records. Tap the subject again to close.</small>
+                    </div>
+                  `;
+                  p.addEventListener('click', (e) => {
+                    const cell = e.target.closest('[data-n]');
+                    if (cell) {
+                      selDay = Number(cell.dataset.n);
+                      const calEl = p.querySelector('.proto-cal');
+                      if (calEl) calEl.innerHTML = buildProtoCal(subj.rec);
+                    }
+                  });
+                  wrap.appendChild(p);
+                }
+              });
+            }
+            renderAtt(false);
+          });
         } else if (key === 'gradeslip') {
           const allSubs = state.activeBars.concat(state.subjectQueue.slice(0, 4));
           openSubpanel('2nd Sem Grade Slip', 'GWA 90', `
             <div class="bento-form-card">
-              ${allSubs.map((s) => `<div class="toggle-row"><span>${s.subject}</span><span style="color:#0d5bd9;font-weight:800;">${s.score}</span></div>`).join('')}
+              ${allSubs.map((s) => `<button type="button" class="toggle-row" data-open-proto-grade="${s.subject}" style="width:100%;border:0;background:none;padding:0.48rem 0;cursor:pointer;text-align:left;"><span>${s.subject}</span><span style="color:#0d5bd9;font-weight:800;">${s.score} ›</span></button>`).join('')}
             </div>
-          `);
+          `, (container) => {
+            container.querySelectorAll('[data-open-proto-grade]').forEach((row) => {
+              row.addEventListener('click', () => {
+                const subjName = row.getAttribute('data-open-proto-grade');
+                closeSubpanel();
+                showScreen('screen-grades', true);
+                if (typeof window.__openProtoGradeByName === 'function') {
+                  setTimeout(() => window.__openProtoGradeByName(subjName), 60);
+                }
+              });
+            });
+          });
         } else if (key === 'exams') {
           openSubpanel('Midterm Examinations', 'JAN 18', `
             <div class="bento-form-card">
@@ -3249,23 +3716,44 @@
               });
             });
             const helpSendBtn = container.querySelector('#help-send-btn');
-            const tickSvg = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" style="vertical-align:middle;"><path class="help-tick" d="M5 12l5 5 9-10"/></svg>';
+            const helpMsgEl = container.querySelector('#help-message');
+            const tickSvg = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" style="vertical-align:middle;"><path class="help-tick" d="M5 12l5 5 9-10"/></svg>';
+            let helpTimers = [];
+            const resetHelpSendBtn = () => {
+              if (!helpSendBtn.classList.contains('done')) return;
+              helpTimers.forEach(clearTimeout);
+              helpTimers = [];
+              helpSendBtn.disabled = false;
+              helpSendBtn.className = 'help-send-btn';
+              helpSendBtn.textContent = 'Send request';
+            };
+            container.querySelectorAll('.help-topic-chip').forEach((chip) => {
+              chip.addEventListener('click', resetHelpSendBtn);
+            });
+            if (helpMsgEl) helpMsgEl.addEventListener('input', resetHelpSendBtn);
+            subpanelCleanup = () => { helpTimers.forEach(clearTimeout); helpTimers = []; };
             container.querySelector('#help-ticket-form').addEventListener('submit', (e) => {
               e.preventDefault();
               if (helpSendBtn.disabled) return;
-              container.querySelector('#help-message').value = '';
+              if (helpMsgEl) helpMsgEl.value = '';
               helpSendBtn.disabled = true;
               helpSendBtn.className = 'help-send-btn ball';
               helpSendBtn.textContent = '';
-              setTimeout(() => {
+              const reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+              if (reduced) {
+                helpSendBtn.className = 'help-send-btn done';
+                helpSendBtn.innerHTML = `${tickSvg}<span>Request sent</span>`;
+                return;
+              }
+              helpTimers.push(setTimeout(() => {
                 if (helpSendBtn.isConnected) helpSendBtn.innerHTML = tickSvg;
-              }, 1900);
-              setTimeout(() => {
+              }, 1900));
+              helpTimers.push(setTimeout(() => {
                 if (helpSendBtn.isConnected) {
                   helpSendBtn.className = 'help-send-btn done';
                   helpSendBtn.innerHTML = `${tickSvg}<span>Request sent</span>`;
                 }
-              }, 2600);
+              }, 2600));
             });
           });
         }
@@ -3286,6 +3774,32 @@
       state.student.year_level = '2nd Year';
       state.student.gate_enrolled = 0;
       state.pendingCourseRequest = null;
+      state.pendingNameRequest = (() => {
+        try {
+          const saved = localStorage.getItem('aclc_pending_name_req');
+          return saved ? { requested_name: saved, status: 'pending' } : null;
+        } catch (_) {
+          return null;
+        }
+      })();
+      state.pendingFieldRequests = (() => {
+        try {
+          const raw = localStorage.getItem('aclc_pending_field_reqs');
+          const parsed = raw ? JSON.parse(raw) : {};
+          return (parsed && typeof parsed === 'object') ? parsed : {};
+        } catch (_) {
+          return {};
+        }
+      })();
+      function courseToShort(courseName) {
+        const c = String(courseName || '');
+        if (/computer science/i.test(c)) return 'BSCS';
+        if (/hospitality/i.test(c)) return 'BSHM';
+        if (/tourism/i.test(c)) return 'BSTM';
+        if (/criminology/i.test(c)) return 'BSCRIM';
+        if (/information technology/i.test(c)) return 'BSIT';
+        return c;
+      }
       state.courseRequests = [];
       state.schedules = [];
       state.modules = [];
@@ -3297,8 +3811,8 @@
         return {
           id: state.student.id || 1,
           student_id_no: state.student.student_id_no || '2026-00123',
-          first: state.student.first || 'Juan',
-          full: state.student.full || 'Juan Dela Cruz',
+          first: state.student.first || 'Lawrence',
+          full: state.student.full || 'Lawrence Cortes',
           course: state.student.course || 'BS Information Technology',
           course_short: state.student.course_short || 'BSIT',
           year_level: state.student.year_level || '2nd Year',
@@ -3354,11 +3868,31 @@
         const s = getCurrentStudent();
         syncProfileDOM();
         updateTimeGreeting();
+        const pCourse = state.pendingCourseRequest;
+        const dispCourse = (pCourse && pCourse.requested_course) ? pCourse.requested_course : s.course;
+        const dispCourseShort = (pCourse && pCourse.requested_course) ? courseToShort(pCourse.requested_course) : s.course_short;
+        const dispYear = (pCourse && pCourse.requested_year) ? pCourse.requested_year : s.year_level;
         document.querySelectorAll('.js-student-id-no').forEach((el) => { el.textContent = s.student_id_no; });
-        document.querySelectorAll('.js-student-course-year').forEach((el) => { el.textContent = `${s.course_short} · ${s.year_level}`; });
+        document.querySelectorAll('.js-student-course').forEach((el) => { el.textContent = dispCourse; });
+        document.querySelectorAll('.js-student-course-year').forEach((el) => { el.textContent = `${dispCourseShort} · ${dispYear}`; });
+        const courseRowVal = document.getElementById('profile-course-row-val');
+        if (courseRowVal) {
+          courseRowVal.textContent = pCourse ? `${dispCourseShort} · ${dispYear}` : 'Change course/year';
+        }
         document.querySelectorAll('.js-home-city').forEach((el) => { el.textContent = s.address; });
+        const cardQrEl = document.getElementById('sid-card-qr');
+        if (cardQrEl && typeof makeDeterministicQrSvg === 'function') {
+          cardQrEl.innerHTML = makeDeterministicQrSvg(`ACLC-GATE:${s.student_id_no}`);
+        }
         const pendPill = document.getElementById('profile-pending-pill');
         if (pendPill) pendPill.hidden = !state.pendingCourseRequest;
+        const namePendPill = document.getElementById('profile-name-pending-pill');
+        if (namePendPill) namePendPill.hidden = !state.pendingNameRequest;
+        const pf = state.pendingFieldRequests || {};
+        document.querySelectorAll('[data-pending-field]').forEach((el) => {
+          const fk = el.getAttribute('data-pending-field');
+          el.hidden = !pf[fk];
+        });
 
         // Sync red indicator badges (Exams, Requirements, Dues)
         const pendingExams = state.exams.filter((ex) => !ex.submitted).length;
@@ -3394,6 +3928,18 @@
         state.student.guardian = st.guardian;
         if (st.avatar) state.student.avatar = st.avatar;
         state.student.gate_enrolled = !!st.gate_enrolled;
+
+        // Keep locally requested pending edits reflected alongside their Pending approval badge
+        if (state.pendingNameRequest && state.pendingNameRequest.requested_name) {
+          const pn = state.pendingNameRequest.requested_name;
+          state.student.full = pn;
+          state.student.first = pn.split(/\s+/)[0] || pn;
+        }
+        if (state.pendingFieldRequests && typeof state.pendingFieldRequests === 'object') {
+          Object.keys(state.pendingFieldRequests).forEach((fk) => {
+            if (state.pendingFieldRequests[fk]) state.student[fk] = state.pendingFieldRequests[fk];
+          });
+        }
 
         state.pendingCourseRequest = sv.pendingCourseRequest || null;
         state.courseRequests = sv.courseRequests || [];
@@ -3444,11 +3990,13 @@
           }));
         }
         if (Array.isArray(sv.grades)) {
-          state.activeBars = sv.grades.map((g) => ({
+          const mappedGrades = sv.grades.map((g) => ({
             subject: g.subject,
             score: Number(g.score),
             tone: g.tone || 'blue',
           }));
+          if (mappedGrades.length) state.allGrades = mappedGrades.slice();
+          state.activeBars = mappedGrades;
           if (typeof renderInitialBars === 'function') {
             renderInitialBars();
             if (state.activeBars.length === 0) {
@@ -3458,6 +4006,9 @@
                 barsTrack.innerHTML = '<div style="padding:1.5rem 0.5rem;text-align:center;color:var(--ink-muted);font-size:0.78rem;width:100%;">No grades recorded yet.</div>';
               }
             }
+          }
+          if (typeof window.__renderProtoGradesList === 'function') {
+            window.__renderProtoGradesList();
           }
         }
         if (Array.isArray(sv.schedules)) {
@@ -3501,11 +4052,33 @@
             }
           }
         }
-        return `<svg viewBox="0 0 120 120" fill="#0a1f44" aria-label="QR Code for ${textVal}">
+        return `<svg viewBox="0 0 120 120" fill="#0a1f44" shape-rendering="crispEdges" aria-label="QR Code for ${textVal}">
           <rect width="120" height="120" rx="8" fill="#ffffff"/>
           <path d="M8 8h35v35H8V8zm5 5v25h25V13H13zm5 5h15v15H18V18zm59-10h35v35H77V8zm5 5v25h25V13H82zm5 5h15v15H87V18zM8 77h35v35H8V77zm5 5v25h25V82H13zm5 5h15v15H18V87z"/>
           ${cells.join('')}
         </svg>`;
+      }
+
+      function openStudentQrSheet() {
+        const s = getCurrentStudent();
+        const gatePayload = `ACLC-GATE:${s.student_id_no}`;
+        openPopup('', '', `
+          <div class="qr-fullscreen-clean">
+            <div class="qr-fullscreen-name">${s.full}</div>
+            <div class="qr-fullscreen-course">${s.course}</div>
+            <div class="qr-fullscreen-box">
+              ${makeDeterministicQrSvg(gatePayload)}
+            </div>
+            <div class="qr-fullscreen-id">ID No. ${s.student_id_no}</div>
+            <button type="button" class="primary-navy-btn" id="close-gate-qr" style="inline-size:100%;margin-block-start:0.35rem;">Done</button>
+          </div>
+        `, (root) => root.querySelector('#close-gate-qr').addEventListener('click', closePopup), { sheet: true, qrSheet: true });
+      }
+
+      // Immediately sync the Student ID card QR so it matches the pop-up before API response
+      const initCardQrEl = document.getElementById('sid-card-qr');
+      if (initCardQrEl) {
+        initCardQrEl.innerHTML = makeDeterministicQrSvg(`ACLC-GATE:${getCurrentStudent().student_id_no}`);
       }
 
       // Override Gate QR Pass button to use real database student ID from getCurrentStudent()
@@ -3513,20 +4086,7 @@
       if (qrBtn) {
         const freshQrBtn = qrBtn.cloneNode(true);
         qrBtn.replaceWith(freshQrBtn);
-        freshQrBtn.addEventListener('click', () => {
-          const s = getCurrentStudent();
-          const gatePayload = `ACLC-GATE:${s.student_id_no}`;
-          openPopup('', '', `
-            <div class="qr-fullscreen-clean">
-              <div class="qr-fullscreen-name">${s.full}</div>
-              <div class="qr-fullscreen-box">
-                ${makeDeterministicQrSvg(gatePayload)}
-              </div>
-              <div class="qr-fullscreen-id">ID No. ${s.student_id_no}</div>
-              <button type="button" class="primary-navy-btn" id="close-gate-qr" style="inline-size:100%;margin-block-start:0.5rem;">Done</button>
-            </div>
-          `, (root) => root.querySelector('#close-gate-qr').addEventListener('click', closePopup), { sheet: true });
-        });
+        freshQrBtn.addEventListener('click', openStudentQrSheet);
       }
 
       // Notifications "Clear" word action
@@ -3622,6 +4182,233 @@
       let pendingReqUploadId = null;
       const reqImgInput = document.getElementById('req-image-input');
 
+      // Prototype Course Catalog (from aclc-prototype.html)
+      const PROTO_COURSES = [
+        ['BS Information Technology', 'Tech', 'Programming, networks, databases', 'Programming 1|Programming 2|Data Structures|Database Systems|Networking|Web Systems|Systems Integration|Capstone Project'],
+        ['BS Computer Science', 'Tech', 'Algorithms, software, theory', 'Programming 1|Discrete Structures|Algorithms|Computer Architecture|Operating Systems|Software Engineering|Automata Theory|Thesis'],
+        ['BS Business Administration', 'Business', 'Management, marketing, finance', 'Principles of Management|Marketing|Microeconomics|Business Law|Financial Management|Human Resources|Strategic Management|Business Research'],
+        ['BS Accountancy', 'Business', 'Accounting, audit, tax', 'Financial Accounting|Cost Accounting|Intermediate Accounting 1|Intermediate Accounting 2|Taxation|Auditing Theory|Auditing Practice|Accounting Research'],
+        ['BS Hospitality Management', 'Hospitality', 'Kitchen, front office, events', 'Food Safety|Kitchen Essentials|Front Office|Housekeeping|Bar Management|Events Management|Lodging Operations|Hospitality Research'],
+        ['BS Tourism Management', 'Hospitality', 'Travel, tours, flight services', 'Tourism Principles|Philippine Culture|Tour Guiding|Travel Agency Operations|Airline Operations|Tourism Marketing|Sustainable Tourism|Tourism Research'],
+        ['BS Criminology', 'Public service', 'Law enforcement, forensics', 'Intro to Criminology|Law Enforcement|Criminal Law|Crime Detection|Forensic Photography|Ballistics|Criminal Evidence|Criminology Research'],
+        ['Bachelor of Secondary Education', 'Education', 'Teaching and classroom practice', 'The Teaching Profession|Child Development|Learning Theories|Curriculum Design|Assessment|Educational Technology|Field Study|Education Research']
+      ];
+      const PROTO_GE = [
+        'Understanding the Self|Purposive Communication|PE 1',
+        'Math in the Modern World|Readings in Philippine History|PE 2',
+        'The Contemporary World|Art Appreciation|PE 3',
+        'Ethics|Science, Technology and Society|PE 4',
+        'Life and Works of Rizal|Environmental Science',
+        'Technopreneurship|Gender and Society',
+        'Professional Ethics|Elective',
+        'Internship'
+      ];
+      const PROTO_BACK_SVG = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>';
+      let reqViewMode = 'list';
+      let reqFinalSubmitted = false;
+      const reqHeadingEl = document.getElementById('req-page-heading');
+      const reqCcLink = document.getElementById('req-change-course-link');
+      const reqGaugeCard = document.getElementById('req-gauge-card');
+      const reqMainCard = document.getElementById('req-main-card');
+      const reqChecklistView = document.getElementById('req-checklist-view');
+      const reqSubview = document.getElementById('req-subview');
+      const reqCourseMetaEl = document.getElementById('req-course-meta');
+      const reqSubmitSlot = document.getElementById('req-submit-slot');
+
+      function triggerProtoSlide(el) {
+        if (!el) return;
+        el.classList.remove('proto-slide');
+        void el.offsetWidth;
+        el.classList.add('proto-slide');
+      }
+
+      function setReqHeader(titleHtml, onBackFn) {
+        if (!reqHeadingEl) return;
+        reqHeadingEl.classList.toggle('is-inline-back', typeof onBackFn === 'function');
+        reqHeadingEl.innerHTML = titleHtml;
+        if (typeof onBackFn === 'function') {
+          const b = document.createElement('button');
+          b.type = 'button';
+          b.className = 'proto-back';
+          b.setAttribute('aria-label', 'Back');
+          b.innerHTML = PROTO_BACK_SVG;
+          b.addEventListener('click', onBackFn);
+          reqHeadingEl.prepend(b);
+        }
+      }
+
+      function showReqChecklistView() {
+        reqViewMode = 'list';
+        if (reqGaugeCard) reqGaugeCard.classList.remove('is-arc-hidden');
+        if (reqMainCard) reqMainCard.classList.remove('is-open');
+        if (reqSubview) { reqSubview.hidden = true; reqSubview.innerHTML = ''; }
+        if (reqChecklistView) reqChecklistView.hidden = false;
+        if (reqCcLink) reqCcLink.hidden = false;
+        setReqHeader('Your<br/>Requirements', null);
+        renderRequirementsWithImages(false, null);
+      }
+
+      function openReqCoursePicker() {
+        reqViewMode = 'pick';
+        if (reqGaugeCard) reqGaugeCard.classList.add('is-arc-hidden');
+        if (reqMainCard) reqMainCard.classList.add('is-open');
+        if (reqChecklistView) reqChecklistView.hidden = true;
+        if (reqCcLink) reqCcLink.hidden = true;
+        if (!reqSubview) return;
+        reqSubview.hidden = false;
+        setReqHeader('Choose your course', showReqChecklistView);
+        triggerProtoSlide(reqMainCard);
+        reqSubview.innerHTML = `
+          <div class="proto-search">
+            <input id="proto-course-q" type="search" placeholder="Search courses" aria-label="Search courses" />
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>
+          </div>
+          <div class="proto-catrow">
+            <nav id="proto-cats" aria-label="Course categories"></nav>
+            <button type="button" class="proto-cat-more" id="proto-cat-more" aria-label="More categories">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M9 5l7 7-7 7"/></svg>
+            </button>
+          </div>
+          <div id="proto-course-list"></div>
+        `;
+        let activeCat = '';
+        const qInput = reqSubview.querySelector('#proto-course-q');
+        const catsNav = reqSubview.querySelector('#proto-cats');
+        const moreBtn = reqSubview.querySelector('#proto-cat-more');
+        const listEl = reqSubview.querySelector('#proto-course-list');
+
+        const drawCourses = () => {
+          const q = (qInput.value || '').toLowerCase();
+          listEl.innerHTML = '';
+          const matched = PROTO_COURSES.filter((c) => (!activeCat || c[1] === activeCat) && (c[0] + c[2]).toLowerCase().includes(q));
+          matched.forEach((c, i) => {
+            const b = document.createElement('button');
+            b.type = 'button';
+            b.className = 'proto-course-btn';
+            b.textContent = c[0];
+            b.style.animationDelay = `${i * 60}ms`;
+            b.addEventListener('click', () => openReqCourseInfo(c));
+            listEl.appendChild(b);
+          });
+          if (!matched.length) {
+            listEl.innerHTML = '<div class="proto-card"><small>No course matches. Try another word.</small></div>';
+          }
+        };
+
+        [...new Set(PROTO_COURSES.map((c) => c[1]))].forEach((cat) => {
+          const cb = document.createElement('button');
+          cb.type = 'button';
+          cb.className = 'proto-cat-btn';
+          cb.textContent = cat;
+          cb.addEventListener('click', () => {
+            activeCat = activeCat === cat ? '' : cat;
+            catsNav.querySelectorAll('.proto-cat-btn').forEach((btn) => btn.classList.toggle('on', btn.textContent === activeCat));
+            drawCourses();
+          });
+          catsNav.appendChild(cb);
+        });
+        qInput.addEventListener('input', drawCourses);
+        moreBtn.addEventListener('click', () => catsNav.scrollBy({ left: 170, behavior: 'smooth' }));
+        catsNav.addEventListener('scroll', () => {
+          const end = catsNav.scrollLeft + catsNav.clientWidth >= catsNav.scrollWidth - 4;
+          catsNav.classList.toggle('end', end);
+          moreBtn.style.visibility = end ? 'hidden' : '';
+        });
+        drawCourses();
+        setTimeout(() => {
+          const end = catsNav.scrollLeft + catsNav.clientWidth >= catsNav.scrollWidth - 4;
+          catsNav.classList.toggle('end', end);
+          moreBtn.style.visibility = end ? 'hidden' : '';
+        }, 50);
+      }
+
+      function openReqCourseInfo(c) {
+        reqViewMode = 'info';
+        if (reqGaugeCard) reqGaugeCard.classList.add('is-arc-hidden');
+        if (reqMainCard) reqMainCard.classList.add('is-open');
+        if (reqChecklistView) reqChecklistView.hidden = true;
+        if (reqCcLink) reqCcLink.hidden = true;
+        if (!reqSubview) return;
+        reqSubview.hidden = false;
+        setReqHeader(c[0], openReqCoursePicker);
+        triggerProtoSlide(reqMainCard);
+        const docNames = state.requirements.map((r) => r.name);
+        reqSubview.innerHTML = `
+          <div class="proto-stats">
+            <div style="background:#dcebff"><span>Tuition</span><b>${PESO}12k–24k</b><span>School average</span></div>
+            <div style="background:#fff0c9"><span>Length</span><b>4 years</b><span>8 semesters</span></div>
+          </div>
+          <div class="proto-card"><small>What you study</small><br/><b>${c[2]}</b></div>
+          <div class="proto-card"><small>Requirements</small>${docNames.map((d) => `<div class="proto-rq">${d}</div>`).join('')}</div>
+          <h3 class="proto-line-heading">First year subjects (sample)</h3>
+          <div id="proto-sems" data-s="0"><i></i></div>
+          <table id="proto-units"></table>
+          <button type="button" class="proto-go-stick" id="proto-apply-course">Apply for this course</button>
+        `;
+        const majors = c[3].split('|');
+        const semsEl = reqSubview.querySelector('#proto-sems');
+        const unitsEl = reqSubview.querySelector('#proto-units');
+        const renderSem = (i) => {
+          semsEl.dataset.s = String(i);
+          const rows = [[majors[i], i === 7 ? 6 : 3], ...PROTO_GE[i].split('|').map((n) => [n, n === 'Internship' ? 6 : n.startsWith('PE') ? 2 : 3])];
+          unitsEl.innerHTML = '<tr><th>Subject</th><th>Units</th></tr>' +
+            rows.map((x) => `<tr><td style="white-space:normal">${x[0]}</td><td>${x[1]}</td></tr>`).join('') +
+            `<tr><th>Total</th><th>${rows.reduce((a, x) => a + x[1], 0)}</th></tr>`;
+        };
+        [0, 1].forEach((i) => {
+          const sb = document.createElement('button');
+          sb.type = 'button';
+          sb.textContent = `Sem ${i + 1}`;
+          sb.addEventListener('click', () => renderSem(i));
+          semsEl.appendChild(sb);
+        });
+        renderSem(0);
+        reqSubview.querySelector('#proto-apply-course').addEventListener('click', async () => {
+          const yr = getCurrentStudent().year_level;
+          state.pendingCourseRequest = { requested_course: c[0], requested_year: yr, status: 'pending' };
+          state.student.course = c[0];
+          syncAllStudentViews();
+          await apiPost('/api/course-requests/create', { requested_course: c[0], requested_year: yr });
+          showReqChecklistView();
+        });
+      }
+
+      if (reqCcLink) {
+        reqCcLink.addEventListener('click', () => {
+          const curCourse = getCurrentStudent().course || 'BS Information Technology';
+          const d = document.createElement('dialog');
+          d.className = 'proto-dialog';
+          d.innerHTML = `<h2>Change course?</h2><p>Your current course is<br/><b>${curCourse}</b></p>`;
+          const yes = document.createElement('button');
+          yes.type = 'button';
+          yes.className = 'yes';
+          yes.textContent = 'Change course';
+          yes.addEventListener('click', () => {
+            d.close();
+            const reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+            if (reduced || !reqMainCard) {
+              openReqCoursePicker();
+            } else {
+              reqMainCard.animate([{ opacity: 1, translate: '0 0' }, { opacity: 0, translate: '0 -60px' }], 250).onfinish = openReqCoursePicker;
+            }
+          });
+          const keep = document.createElement('button');
+          keep.type = 'button';
+          keep.textContent = 'Keep this course';
+          keep.addEventListener('click', () => d.close());
+          d.append(yes, keep);
+          d.addEventListener('close', () => d.remove());
+          document.body.append(d);
+          d.showModal();
+        });
+      }
+
+      window.__handleReqBack = () => {
+        if (reqViewMode === 'info') { openReqCoursePicker(); return true; }
+        if (reqViewMode === 'pick') { showReqChecklistView(); return true; }
+        return false;
+      };
+
       function renderRequirementsWithImages(animate, justSubmittedId) {
         const total = state.requirements.length;
         const subCount = state.requirements.filter((r) => r.status === 'submitted' || r.status === 'approved').length;
@@ -3637,8 +4424,52 @@
         document.getElementById('req-gauge-sub').textContent =
           missing === 0 ? 'All complete! Cleared for semester.' : `${missing} remaining to submit.`;
 
+        if (reqCourseMetaEl) {
+          reqCourseMetaEl.innerHTML = `Your course<strong>${getCurrentStudent().course}</strong>`;
+        }
+
         const uploadSub = document.getElementById('req-upload-sub');
         if (uploadSub) uploadSub.textContent = missing === 0 ? 'All requirements uploaded' : 'Tap to choose an image to upload';
+
+        if (reqSubmitSlot) {
+          reqSubmitSlot.innerHTML = '';
+          if (missing === 0) {
+            if (reqFinalSubmitted) {
+              reqSubmitSlot.innerHTML = '<div class="req-submitted-notice">Requirements submitted. Waiting for the school to review your application.</div>';
+            } else {
+              const sb = document.createElement('button');
+              sb.type = 'button';
+              sb.id = 'req-submit-all-btn';
+              sb.className = 'proto-submit';
+              sb.textContent = 'Submit requirements';
+              sb.addEventListener('click', () => {
+                if (sb.disabled) return;
+                sb.disabled = true;
+                if (reqCcLink) reqCcLink.hidden = true;
+                sb.textContent = '';
+                sb.classList.add('load');
+                const reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+                if (reduced) {
+                  sb.className = 'proto-submit filling';
+                  sb.textContent = 'Submitted to Admin ✓';
+                  reqFinalSubmitted = true;
+                  renderRequirementsWithImages(false, null);
+                  return;
+                }
+                setTimeout(() => {
+                  sb.className = 'proto-submit filling';
+                  sb.textContent = 'Submitted to Admin ✓';
+                }, 1600);
+                setTimeout(() => {
+                  reqFinalSubmitted = true;
+                  if (reqCcLink && reqViewMode === 'list') reqCcLink.hidden = false;
+                  renderRequirementsWithImages(false, null);
+                }, 3400);
+              });
+              reqSubmitSlot.appendChild(sb);
+            }
+          }
+        }
 
         const card = document.getElementById('req-checklist-card');
         card.innerHTML = '';
@@ -3737,7 +4568,7 @@
         });
       }
 
-      // Schedule Timetable Subpanel (Days across top, Subject/Room/Teacher, current class highlighted)
+          // Schedule Timetable Subpanel (prototype horizontal pills + table layout)
       function openScheduleTimetable() {
         const now = new Date();
         const todayDow = now.getDay();
@@ -3752,22 +4583,25 @@
           function draw() {
             const items = state.schedules.filter((c) => Number(c.day_of_week) === activeDay);
             container.innerHTML = `
-              <div class="tt-days-bar">
-                ${days.map((x) => `<button type="button" class="tt-day-btn ${x.d === activeDay ? 'is-active' : ''}" data-tt-day="${x.d}">${x.lbl}</button>`).join('')}
-              </div>
-              <div style="display:flex;flex-direction:column;gap:0.5rem;">
+              <nav class="proto-days-nav" aria-label="Days of week">
+                ${days.map((x) => `<button type="button" class="proto-day-pill ${x.d === activeDay ? 'is-active' : ''}" data-tt-day="${x.d}">${x.lbl}</button>`).join('')}
+              </nav>
+              <div class="proto-sched-card">
                 ${items.length === 0
-                  ? '<div class="bento-form-card" style="text-align:center;color:var(--ink-muted);font-size:0.78rem;">No classes scheduled for this day.</div>'
-                  : items.map((cls) => {
-                      const isNow = (activeDay === todayDow && nowMin >= cls.start_min && nowMin <= cls.end_min);
-                      return `
-                        <div class="tt-class-card ${isNow ? 'is-current-class' : ''}">
-                          <div class="tt-class-time"><span>${cls.time_range}${isNow ? ' · Up next' : ''}</span><span class="tt-class-room-tag">${cls.room}</span></div>
-                          <div class="tt-class-subj">${cls.subject}</div>
-                          <div class="tt-class-meta">${cls.teacher}</div>
-                        </div>
-                      `;
-                    }).join('')}
+                  ? '<b>No classes</b>'
+                  : `<table class="proto-sched-table">
+                      <thead><tr><th>Time</th><th>Subject</th><th>Room</th></tr></thead>
+                      <tbody>
+                        ${items.map((cls) => {
+                          const isNow = (activeDay === todayDow && nowMin >= cls.start_min && nowMin <= cls.end_min);
+                          return `<tr class="${isNow ? 'is-current-class' : ''}">
+                            <td>${cls.time_range}</td>
+                            <td>${cls.subject}${cls.teacher ? `<small>${cls.teacher}</small>` : ''}</td>
+                            <td>${cls.room}</td>
+                          </tr>`;
+                        }).join('')}
+                      </tbody>
+                    </table>`}
               </div>
             `;
             container.querySelectorAll('[data-tt-day]').forEach((b) => {
@@ -3778,29 +4612,64 @@
         });
       }
 
-      // Modules Subpanel (Learning materials per subject: Title + Link, Admin-managed)
+      // Modules Subpanel (prototype book cards with Nano Banana cover art)
+      function getModuleCoverSrc(mod, idx) {
+        const covers = (window.__ACLC_ASSETS__ && window.__ACLC_ASSETS__.MODULE_COVERS) || {};
+        const fallbackList = [covers.ds1, covers.ds2, covers.dbms, covers.networking, covers.hci].filter(Boolean);
+        const hay = `${mod.subject || ''} ${mod.title || ''}`.toLowerCase();
+        if (hay.includes('human computer') || hay.includes('hci') || hay.includes('usability')) return covers.hci || fallbackList[idx % fallbackList.length] || '';
+        if (hay.includes('network') || hay.includes('osi') || hay.includes('tcp')) return covers.networking || fallbackList[idx % fallbackList.length] || '';
+        if (hay.includes('database') || hay.includes('dbms') || hay.includes('erd') || hay.includes('3nf')) return covers.dbms || fallbackList[idx % fallbackList.length] || '';
+        if (hay.includes('stack') || hay.includes('queue') || hay.includes('tree') || hay.includes('module 2')) return covers.ds2 || fallbackList[idx % fallbackList.length] || '';
+        if (hay.includes('data struct') || hay.includes('array') || hay.includes('linked') || hay.includes('big-o')) return covers.ds1 || fallbackList[idx % fallbackList.length] || '';
+        return fallbackList[idx % Math.max(1, fallbackList.length)] || '';
+      }
+
       function openModulesSubpanel() {
         openSubpanel('Modules', 'MATERIALS', '', (container) => {
           if (!state.modules.length) {
-            container.innerHTML = '<div class="bento-form-card" style="text-align:center;color:var(--ink-muted);font-size:0.78rem;">No learning modules uploaded yet.</div>';
+            container.innerHTML = '<div class="proto-card" style="text-align:center;color:var(--ink-muted);font-size:0.82rem;">No learning modules uploaded yet.</div>';
             return;
           }
-          const bySubj = {};
-          state.modules.forEach((m) => {
-            if (!bySubj[m.subject]) bySubj[m.subject] = [];
-            bySubj[m.subject].push(m);
-          });
-          container.innerHTML = Object.keys(bySubj).map((subj) => `
-            <div class="bento-form-card">
-              <strong style="font-size:0.84rem;color:var(--ink-navy);">${subj}</strong>
-              ${bySubj[subj].map((m) => `
-                <a href="${m.url}" target="_blank" rel="noopener noreferrer" class="toggle-row" style="text-decoration:none;color:var(--ink-navy);">
-                  <span style="font-weight:700;font-size:0.76rem;">${m.title}</span>
-                  <span style="color:#0d5bd9;font-size:0.7rem;font-weight:800;flex-shrink:0;">Open ↗</span>
-                </a>
-              `).join('')}
+          container.innerHTML = `
+            <div class="proto-search">
+              <input id="proto-mod-q" type="search" placeholder="Search modules" aria-label="Search modules" />
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>
             </div>
-          `).join('');
+            <div id="proto-mod-list" class="proto-mod-list"></div>
+          `;
+          const qInput = container.querySelector('#proto-mod-q');
+          const listEl = container.querySelector('#proto-mod-list');
+
+          const drawModules = () => {
+            const q = (qInput.value || '').trim().toLowerCase();
+            const matched = state.modules
+              .map((m, origIdx) => ({ m, origIdx }))
+              .filter(({ m }) => !q || `${m.subject || ''} ${m.title || ''}`.toLowerCase().includes(q));
+            if (!matched.length) {
+              listEl.innerHTML = '<div class="proto-card" style="text-align:center;color:var(--ink-muted);font-size:0.82rem;">No matching modules.</div>';
+              return;
+            }
+            listEl.innerHTML = matched.map(({ m, origIdx }) => {
+              const coverSrc = getModuleCoverSrc(m, origIdx);
+              const coverInner = coverSrc
+                ? `<img class="proto-book__img" src="${coverSrc}" alt="" decoding="async" /><span class="proto-book__spine"></span>`
+                : String(m.subject || 'M').trim().charAt(0).toUpperCase();
+              return `
+                <a href="${m.url}" target="_blank" rel="noopener noreferrer" class="proto-mod-card">
+                  <div class="proto-book" aria-hidden="true">${coverInner}</div>
+                  <div class="proto-mod-info">
+                    <b>${m.subject}</b>
+                    <small>${m.title}</small>
+                  </div>
+                  <span class="proto-mod-open">Open ↗</span>
+                </a>
+              `;
+            }).join('');
+          };
+
+          qInput.addEventListener('input', drawModules);
+          drawModules();
         });
       }
 
@@ -3812,6 +4681,7 @@
           let flaggedMissingIdx = -1;
 
           function drawList() {
+            subpanelBackOverride = null;
             flaggedMissingIdx = -1;
             container.innerHTML = state.exams.map((ex) => `
               <div class="bento-form-card">
@@ -3839,16 +4709,33 @@
           }
 
           function drawExamDetail(ex) {
+            subpanelBackOverride = () => { drawList(); };
             const locked = !!ex.submitted;
-            const cleanTitle = String(ex.title || '').replace(/\s*—\s*Trees\s*&\s*Complexity/i, '');
             const computedScore = locked
               ? ex.questions.reduce((acc, q, i) => acc + (pickedAnswers[i] === q.answer ? 1 : 0), 0)
               : 0;
             const displayScore = locked ? computedScore : 0;
             const displayTotal = ex.questions.length;
+            let termBadge = '';
+            let termBadgeCls = 'exam-term-badge--blue';
+            if (/prefinal/i.test(ex.title || '') || /database management/i.test(ex.subject || '')) {
+              termBadge = 'Prefinals';
+              termBadgeCls = 'exam-term-badge--orange';
+            } else if (/midterm/i.test(ex.title || '')) {
+              termBadge = 'Midterms';
+              termBadgeCls = 'exam-term-badge--blue';
+            } else if (/prelim/i.test(ex.title || '')) {
+              termBadge = 'Prelims';
+              termBadgeCls = 'exam-term-badge--blue';
+            } else if (/final/i.test(ex.title || '')) {
+              termBadge = 'Finals';
+              termBadgeCls = 'exam-term-badge--orange';
+            }
             container.innerHTML = `
-              <button type="button" class="inline-mini-btn inline-mini-btn--ghost" id="exam-back-list" style="align-self:flex-start;">← All Exams</button>
-              <div style="font-size:0.88rem;font-weight:800;color:var(--ink-navy);">${ex.subject} — ${cleanTitle}</div>
+              <div class="exam-detail-head">
+                <h3 class="exam-detail-title">${ex.subject}</h3>
+                ${termBadge ? `<span class="exam-term-badge ${termBadgeCls}">${termBadge}</span>` : ''}
+              </div>
               ${locked ? `<div class="exam-score-box"><div class="exam-score-box__title">Score: ${displayScore} / ${displayTotal}</div></div>` : ''}
               ${ex.questions.map((q, qi) => {
                 const isMissing = !locked && flaggedMissingIdx === qi && pickedAnswers[qi] < 0;
@@ -3873,7 +4760,6 @@
               }).join('')}
               ${locked ? '' : '<button type="button" class="bento-action-btn bento-action-btn--blue" id="exam-submit-btn">Submit Exam</button>'}
             `;
-            container.querySelector('#exam-back-list').addEventListener('click', drawList);
             if (!locked) {
               container.querySelectorAll('.exam-opt-btn').forEach((btn) => {
                 btn.addEventListener('click', () => {
@@ -3915,7 +4801,13 @@
         let camStream = null;
         openSubpanel('Scan Cash QR', 'SCANNER', `
           <div class="bento-form-card" style="align-items:center;text-align:center;">
-            <video id="cash-qr-video" autoplay playsinline muted style="inline-size:100%;max-block-size:13rem;border-radius:0.8rem;background:#0a1f44;object-fit:cover;"></video>
+            <div class="cash-qr-frame" aria-label="QR camera viewfinder">
+              <video id="cash-qr-video" class="cash-qr-video" autoplay playsinline muted hidden></video>
+              <span class="cash-qr-corner cash-qr-corner--tl" aria-hidden="true"></span>
+              <span class="cash-qr-corner cash-qr-corner--tr" aria-hidden="true"></span>
+              <span class="cash-qr-corner cash-qr-corner--bl" aria-hidden="true"></span>
+              <span class="cash-qr-corner cash-qr-corner--br" aria-hidden="true"></span>
+            </div>
             <div id="cash-qr-cam-status" style="font-size:0.7rem;color:var(--ink-muted);">Point camera at the Admin Cash QR code, or enter the code below.</div>
           </div>
           <form class="bento-form-card" id="cash-scan-form">
@@ -3928,8 +4820,16 @@
           const statusEl = container.querySelector('#cash-qr-cam-status');
           if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
             navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } })
-              .then((stream) => { camStream = stream; video.srcObject = stream; statusEl.textContent = 'Camera active — scan Admin QR or paste token below.'; })
-              .catch(() => { statusEl.textContent = 'Camera unavailable — enter the Admin Cash QR token below.'; });
+              .then((stream) => {
+                camStream = stream;
+                video.hidden = false;
+                video.srcObject = stream;
+                statusEl.textContent = 'Camera active — scan Admin QR or paste token below.';
+              })
+              .catch(() => {
+                video.hidden = true;
+                statusEl.textContent = 'Camera unavailable — enter the Admin Cash QR token below.';
+              });
           }
           const stopCam = () => { if (camStream) { camStream.getTracks().forEach((t) => t.stop()); camStream = null; } };
           document.getElementById('subpanel-close-btn').addEventListener('click', stopCam, { once: true });
@@ -4197,6 +5097,317 @@
         reopenBtn.replaceWith(freshReopen);
         freshReopen.addEventListener('click', activateFullAdminPanel);
       }
+
+      /* ==========================================================
+         PROTOTYPE GRADES: SUBJECT PILLS, MORPH, RADIAL DOTS,
+         SVG HEX RADAR & CATEGORY BREAKDOWN ACCORDIONS
+         ========================================================== */
+      const PROTO_GRADE_KINDS = ['Written', 'Projects', 'Practical', 'Exams'];
+      const PROTO_GRADE_COLORS = ['#ffd36b', '#ff9f7c', '#8fc2ff', '#c8f94a'];
+      const PROTO_GRADE_ITEMS = [
+        [...Array(20)].map((_, i) => `Quiz ${i + 1}`),
+        [...Array(20)].map((_, i) => `Project ${i + 1}`),
+        ['Lab 1', 'Lab 2'],
+        ['Prelim', 'Midterm']
+      ];
+      const protoGradesScreen = document.getElementById('screen-grades');
+      const protoGradesOverview = document.getElementById('grades-overview-view');
+      const protoGradesDetail = document.getElementById('grades-detail-view');
+      const protoGradesListEl = document.getElementById('proto-grades-list');
+      let protoGradeInDetail = false;
+
+      function protoGpa(s) {
+        const t = [[97, '1.00'], [94, '1.25'], [91, '1.50'], [88, '1.75'], [85, '2.00'], [82, '2.25'], [79, '2.50'], [76, '2.75'], [75, '3.00']].find((x) => s >= x[0]);
+        return t ? t[1] : '5.00';
+      }
+
+      function getProtoGradeData() {
+        const simName = (localStorage.getItem('aclc_proto_sim_student') || '').trim();
+        let imported = null;
+        try {
+          const raw = localStorage.getItem('aclc_proto_grade_rows');
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            if (Array.isArray(parsed) && parsed.length) imported = parsed;
+          }
+        } catch (_) {}
+
+        if (imported) {
+          const activeWho = simName || (imported[0] && imported[0].Name) || '';
+          const scoped = activeWho
+            ? imported.filter((r) => String(r.Name || '').toLowerCase() === activeWho.toLowerCase())
+            : imported;
+          const useRows = scoped.length ? scoped : imported;
+          const subjects = [...new Set(useRows.map((r) => String(r.Subject || '').trim()).filter(Boolean))];
+          if (subjects.length) return { rows: useRows, subjects, activeWho };
+        }
+
+        const stableSource = (Array.isArray(state.allGrades) && state.allGrades.length)
+          ? state.allGrades
+          : state.activeBars.concat(state.subjectQueue);
+        const baseList = stableSource.length
+          ? stableSource
+          : [
+              { subject: 'System Analysis', score: 90 },
+              { subject: 'Capstone Prep', score: 92 },
+              { subject: 'Data Structures', score: 91 }
+            ];
+        const seen = new Set();
+        const uniqueItems = [];
+        baseList.forEach((b) => {
+          if (b && b.subject && !seen.has(b.subject)) {
+            seen.add(b.subject);
+            uniqueItems.push({ subject: b.subject, score: Number(b.score) || 90 });
+          }
+        });
+        const uniqueSubs = uniqueItems.map((it) => it.subject);
+        const peopleOffset = simName === 'Maria Santos' ? 1 : (simName === 'Carlo Reyes' ? 2 : 0);
+        const rows = [];
+        uniqueItems.forEach((item) => {
+          const baseScore = item.score;
+          PROTO_GRADE_KINDS.forEach((k, c) => {
+            PROTO_GRADE_ITEMS[c].forEach((it, d) => {
+              const offset = ((d % 5) * 2 - 4) - peopleOffset * 3 + (c === 1 ? 2 : c === 2 ? -2 : 0);
+              const score = Math.max(65, Math.min(100, Math.round(baseScore + offset)));
+              rows.push({
+                Name: simName || getCurrentStudent().full,
+                Section: 'BSIT 2A',
+                Subject: item.subject,
+                Component: k,
+                Item: it,
+                Score: score,
+                Max: 100
+              });
+            });
+          });
+        });
+        return { rows, subjects: uniqueSubs, activeWho: simName || getCurrentStudent().full };
+      }
+
+      function protoAvg(arr) {
+        return arr.length ? Math.round(arr.reduce((t, r) => t + (Number(r.Score) / Math.max(1, Number(r.Max) || 100)) * 100, 0) / arr.length) : 0;
+      }
+
+      function protoPt(i, r) {
+        return [160 + Math.sin(i * Math.PI / 3) * r, 140 - Math.cos(i * Math.PI / 3) * r];
+      }
+
+      function protoPoly(a) {
+        return a.map((v, i) => protoPt(i, v).join(',')).join(' ');
+      }
+
+      function buildProtoHex(v) {
+        const six = (r) => protoPoly(Array(6).fill(r));
+        const rings = [100, 75, 50, 25].map((r, i) =>
+          `<polygon class="proto-ring" pathLength="1" style="animation-delay:${(i * 0.1).toFixed(1)}s" points="${six(r)}" fill="#2f6fc4" fill-opacity=".1" stroke="#2f6fc4" stroke-width="${r === 75 ? 2 : 1}"/>`
+        ).join('');
+        const spokes = [0, 1, 2, 3, 4, 5].map((i) => {
+          const [px, py] = protoPt(i, 100);
+          return `<line class="proto-ring" pathLength="1" style="animation-delay:.3s" x1="160" y1="140" x2="${px.toFixed(1)}" y2="${py.toFixed(1)}" stroke="#2f6fc4" stroke-opacity=".5"/>`;
+        }).join('');
+        const dots = v.map(() => '<circle class="proto-dot" r="4.5" fill="#fff" stroke="#2f8fe0" stroke-width="3" opacity="0"/>').join('');
+        const labels = [['Projects', 1, 262, 66, 'start'], ['Practical', 2, 262, 196, 'start'], ['Attendance', 3, 160, 264, 'middle'], ['Exams', 4, 58, 196, 'end'], ['Written', 5, 58, 66, 'end']].map(([n, i, x, y, a]) => {
+          const px = a === 'start' ? x : a === 'end' ? x - 40 : x - 20;
+          const fill = ['', '#ff9f7c', '#8fc2ff', '#d3b6ff', '#c8f94a', '#ffd36b'][i];
+          return `<g class="proto-lab"><text x="${x}" y="${y}" text-anchor="${a}" font-size="13" font-weight="700" fill="var(--ink-navy)">${n}</text><rect x="${px}" y="${y + 7}" width="40" height="22" rx="11" fill="${fill}"/><text x="${px + 20}" y="${y + 22}" text-anchor="middle" font-size="12" font-weight="800" fill="#111">${v[i]}</text></g>`;
+        }).join('');
+        return `${rings}${spokes}<g class="proto-grow"><polygon id="proto-fill" points="160,140 160,140 160,140 160,140 160,140 160,140" fill="#56c1ec" fill-opacity=".8" stroke="#56c1ec" stroke-width="2" stroke-linejoin="round"/>${dots}</g>${labels}<g class="proto-lab" text-anchor="middle" style="font-family:Rajdhani,var(--font-sans)"><text id="proto-num" x="160" y="18" font-size="58" font-weight="700">5.00</text><text x="160" y="34" font-size="13" fill="var(--ink-muted)">Overall</text></g>`;
+      }
+
+      function runProtoWeb(v, instant) {
+        const c = [160, 140];
+        const P = v.map((x, i) => protoPt(i, Math.max(0, Math.min(100, (x - 50) * 2))));
+        const el = document.getElementById('proto-fill');
+        const dots = document.querySelectorAll('#proto-grades-svg .proto-dot');
+        if (!el) return;
+        if (instant) {
+          el.setAttribute('points', P.map((p) => p.join(',')).join(' '));
+          dots.forEach((d, i) => { d.setAttribute('cx', P[i][0]); d.setAttribute('cy', P[i][1]); d.setAttribute('opacity', '1'); });
+          return;
+        }
+        const mix = (a, b, f) => [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f];
+        let t0;
+        const step = (t) => {
+          t0 ??= t + 400;
+          const p = Math.max(0, Math.min(6, (t - t0) / 110));
+          const Q = P.map((x, i) => mix(c, x, Math.max(0, Math.min(1, p - (i + 1) % 6))));
+          el.setAttribute('points', Q.map((pt) => pt.join(',')).join(' '));
+          dots.forEach((d, i) => {
+            d.setAttribute('cx', Q[i][0]);
+            d.setAttribute('cy', Q[i][1]);
+            d.setAttribute('opacity', p > (i + 1) % 6 ? '1' : '0');
+          });
+          if (p < 6 && el.isConnected) requestAnimationFrame(step);
+        };
+        requestAnimationFrame(step);
+      }
+
+      function runProtoCount(o, instant) {
+        const el = document.getElementById('proto-num');
+        if (!el) return;
+        if (instant) {
+          el.textContent = protoGpa(o);
+          el.style.fill = `hsl(${o * 1.3} 75% 42%)`;
+          return;
+        }
+        let t0;
+        const frame = (t) => {
+          t0 ??= t + 200;
+          const p = Math.min(1, Math.max(0, (t - t0) / 700));
+          const v = Math.round(o * p);
+          el.textContent = protoGpa(v);
+          el.style.fill = `hsl(${v * 1.3} 75% 42%)`;
+          if (p < 1 && el.isConnected) requestAnimationFrame(frame);
+        };
+        requestAnimationFrame(frame);
+      }
+
+      function exitProtoGradeDetail(silent) {
+        const wasOpen = protoGradeInDetail;
+        protoGradeInDetail = false;
+        const oldDots = document.getElementById('proto-grade-dots');
+        if (oldDots) oldDots.remove();
+        if (protoGradesScreen) protoGradesScreen.classList.remove('is-grade-detail');
+        if (protoGradesDetail) { protoGradesDetail.hidden = true; protoGradesDetail.innerHTML = ''; }
+        if (protoGradesOverview) protoGradesOverview.hidden = false;
+        if (!silent && wasOpen && protoGradesScreen) {
+          const sc = protoGradesScreen.querySelector('.screen-scroll');
+          if (sc) sc.scrollTop = 0;
+        }
+        return wasOpen;
+      }
+      window.__exitProtoGradeDetail = exitProtoGradeDetail;
+
+      function mountProtoGradeDetail(subjName, data, subjIdx) {
+        if (!protoGradesScreen || !protoGradesOverview || !protoGradesDetail) return;
+        protoGradeInDetail = true;
+        let mineRows = (data.rows || []).filter((r) => String(r.Subject) === subjName);
+        if (!mineRows.length) {
+          const fallbackBase = 90;
+          mineRows = [];
+          PROTO_GRADE_KINDS.forEach((k, c) => {
+            PROTO_GRADE_ITEMS[c].forEach((it, d) => {
+              const score = Math.max(65, Math.min(100, fallbackBase + ((d % 5) * 2 - 4) + (c === 1 ? 2 : c === 2 ? -2 : 0)));
+              mineRows.push({ Name: data.activeWho || getCurrentStudent().full, Section: 'BSIT 2A', Subject: subjName, Component: k, Item: it, Score: score, Max: 100 });
+            });
+          });
+        }
+        const g = PROTO_GRADE_KINDS.map((k) => protoAvg(mineRows.filter((r) => String(r.Component) === k)));
+        const o = Math.round(g.reduce((a, b) => a + b, 0) / 4);
+        const attVal = [96, 93, 95, 92, 94, 97][subjIdx % 6] || state.attendancePct || 93;
+        const vec = [o, g[1], g[2], attVal, g[3], g[0]];
+        const reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+        const oldDots = document.getElementById('proto-grade-dots');
+        if (oldDots) oldDots.remove();
+        const dotsWrap = document.createElement('div');
+        dotsWrap.id = 'proto-grade-dots';
+        for (let i = 0; i < 512; i++) {
+          const dot = document.createElement('i');
+          dot.style.animationDelay = `${(0.4 + Math.hypot((i % 16) - 7.5, Math.floor(i / 16) - 12) * 0.02).toFixed(3)}s`;
+          dotsWrap.appendChild(dot);
+        }
+        protoGradesScreen.classList.add('is-grade-detail');
+        protoGradesScreen.prepend(dotsWrap);
+
+        protoGradesOverview.hidden = true;
+        protoGradesDetail.hidden = false;
+        protoGradesDetail.innerHTML = `
+          <h1 class="proto-gr-sn">
+            <button type="button" class="proto-back" id="proto-grade-back-btn" aria-label="Back">${PROTO_BACK_SVG}</button>
+            <span>${subjName}</span>
+          </h1>
+          <div class="proto-stage">
+            <svg id="proto-grades-svg" viewBox="-30 -40 380 340" width="100%" role="img" aria-label="Overall ${protoGpa(o)}">${buildProtoHex(vec)}</svg>
+          </div>
+          <div class="proto-later">
+            ${PROTO_GRADE_KINDS.map((k, i) => {
+              const items = mineRows.filter((r) => String(r.Component) === k);
+              return `
+                <details class="proto-kind" style="--c:${PROTO_GRADE_COLORS[i]}" ${i === 0 ? 'open' : ''}>
+                  <summary>${k} (${items.length})<span>${g[i]}</span></summary>
+                  <div class="proto-tiles">
+                    ${items.map((r) => {
+                      const ratio = Number(r.Score) / Math.max(1, Number(r.Max) || 100);
+                      const shortLbl = String(r.Item || '').replace(/</g, '&lt;').replace(/^(Quiz|Project|Lab) /i, '#');
+                      return `<div class="${ratio < 0.8 ? 'low' : ''}"><small>${shortLbl}</small><br/><b>${Number(r.Score)}</b></div>`;
+                    }).join('')}
+                  </div>
+                </details>
+              `;
+            }).join('')}
+          </div>
+        `;
+        const backBtn = protoGradesDetail.querySelector('#proto-grade-back-btn');
+        if (backBtn) backBtn.addEventListener('click', () => exitProtoGradeDetail(false));
+        const sc = protoGradesScreen.querySelector('.screen-scroll');
+        if (sc) sc.scrollTop = 0;
+        runProtoWeb(vec, reduced);
+        runProtoCount(o, reduced);
+      }
+
+      function openProtoGradeDetail(triggerEl, subjName, subjIdx) {
+        const data = getProtoGradeData();
+        const reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        if (!triggerEl || reduced || !protoGradesScreen) {
+          mountProtoGradeDetail(subjName, data, subjIdx);
+          return;
+        }
+        const r = triggerEl.getBoundingClientRect();
+        const sr = protoGradesScreen.getBoundingClientRect();
+        const bg = document.createElement('div');
+        const t = document.createElement('b');
+        t.textContent = subjName;
+        bg.style.cssText = 'position:fixed;z-index:30;background:var(--card-bg, #fff);pointer-events:none;';
+        t.style.cssText = `position:fixed;z-index:31;white-space:nowrap;font-size:14px;font-weight:700;color:var(--ink-navy);left:${r.left + 22}px;top:${r.top + 20}px;pointer-events:none;`;
+        document.body.append(bg, t);
+        const full = { left: `${sr.left}px`, top: `${sr.top}px`, width: `${sr.width}px`, height: `${sr.height}px`, borderRadius: '0px' };
+        bg.animate(
+          [{ left: `${r.left}px`, top: `${r.top}px`, width: `${r.width}px`, height: `${r.height}px`, borderRadius: '40px' }, full],
+          { duration: 350, easing: 'ease-in-out', fill: 'forwards' }
+        ).onfinish = () => {
+          mountProtoGradeDetail(subjName, data, subjIdx);
+          const hSpan = protoGradesDetail.querySelector('.proto-gr-sn span');
+          const eRect = hSpan ? hSpan.getBoundingClientRect() : { left: sr.left + 64, top: sr.top + 60 };
+          bg.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 300, fill: 'forwards' });
+          t.animate(
+            [{ left: `${r.left + 22}px`, top: `${r.top + 20}px`, fontSize: '14px' }, { left: `${eRect.left}px`, top: `${eRect.top}px`, fontSize: '16px' }],
+            { duration: 300, easing: 'ease-in-out', fill: 'forwards' }
+          ).onfinish = () => {
+            t.remove();
+            bg.remove();
+          };
+        };
+      }
+
+      function renderProtoGradesList() {
+        if (!protoGradesListEl) return;
+        const data = getProtoGradeData();
+        protoGradesListEl.innerHTML = '';
+        data.subjects.forEach((u, idx) => {
+          const mineRows = data.rows.filter((r) => String(r.Subject) === u);
+          const g = PROTO_GRADE_KINDS.map((k) => protoAvg(mineRows.filter((r) => String(r.Component) === k)));
+          const o = Math.round(g.reduce((a, b) => a + b, 0) / 4);
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'proto-grade-pill';
+          btn.innerHTML = `${u}<span>${protoGpa(o)}</span>`;
+          btn.addEventListener('click', (e) => openProtoGradeDetail(e.currentTarget, u, idx));
+          protoGradesListEl.appendChild(btn);
+        });
+      }
+      window.__renderProtoGradesList = renderProtoGradesList;
+      window.__openProtoGradeByName = (subjName) => {
+        const data = getProtoGradeData();
+        const idx = Math.max(0, data.subjects.findIndex((s) => s.toLowerCase() === String(subjName || '').toLowerCase()));
+        mountProtoGradeDetail(data.subjects[idx] || subjName, data, idx);
+      };
+      window.addEventListener('storage', (e) => {
+        if (e.key === 'aclc_proto_grade_rows' || e.key === 'aclc_proto_sim_student') {
+          renderProtoGradesList();
+        }
+      });
+      renderProtoGradesList();
 
       // Initial hydrate from SQLite backend (/api/state)
       fetch('/api/state').then((r) => r.json()).then(applyServerState).catch(() => syncAllStudentViews());

@@ -137,8 +137,8 @@ def init_db():
                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0)""",
             (
                 "2026-00123",
-                "Juan",
-                "Juan Dela Cruz",
+                "Lawrence",
+                "Lawrence Cortes",
                 "BS Information Technology",
                 "BSIT",
                 "2nd Year",
@@ -539,7 +539,7 @@ class PortalHandler(SimpleHTTPRequestHandler):
                 if match or not id_in:
                     self._send_json({"ok": True, "role": "student", "state": build_portal_state(conn, match["student_id_no"] if match else None)})
                     return
-                self._send_json({"ok": False, "error": f"Student ID '{id_in}' not found. Issued ID is {student['student_id_no']}."}, 404)
+                self._send_json({"ok": False, "error": f"Student ID '{id_in}' not found."}, 404)
                 return
 
             if path == "/api/profile/update":

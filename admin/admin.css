@@ -457,3 +457,50 @@ video {
   transform: translateX(22px);
 }
 
+.sim-student-card {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  background: #ffffff;
+  box-shadow: 0 8px 24px #0b1b3f0d;
+  border-radius: 22px;
+  padding: 16px;
+  margin-bottom: 12px;
+}
+
+.sim-student-card label {
+  font-size: 14.5px;
+  color: #0b1b3f;
+}
+
+.sim-student-card select {
+  margin-bottom: 0;
+}
+
+@keyframes adminCardDrop {
+  from {
+    opacity: 0;
+    translate: 0 -16px;
+  }
+  to {
+    opacity: 1;
+    translate: 0 0;
+  }
+}
+
+main > .card,
+main > .sim-student-card,
+main > .toggle-card,
+#lists > details {
+  animation: adminCardDrop 0.35s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  main > .card,
+  main > .sim-student-card,
+  main > .toggle-card,
+  #lists > details {
+    animation: none !important;
+  }
+}
+
