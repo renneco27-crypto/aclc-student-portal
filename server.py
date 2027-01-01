@@ -123,6 +123,21 @@ def course_to_short(course_name):
     return "".join(w[0] for w in c.split() if w and w[0].isupper())[:6] or "BSIT"
 
 
+def title_case_name(raw):
+    cleaned = " ".join(str(raw or "").split())
+    if not cleaned:
+        return ""
+    out = []
+    for part in cleaned.split(" "):
+        if not part:
+            continue
+        if part.islower() or part.isupper():
+            out.append(part[0].upper() + part[1:].lower())
+        else:
+            out.append(part[0].upper() + part[1:])
+    return " ".join(out)
+
+
 def _row_to_dict(row):
     if row is None:
         return None
@@ -1105,7 +1120,7 @@ class PortalHandler(SimpleHTTPRequestHandler):
                 return
 
             if path == "/api/guest/apply":
-                full_name = " ".join((data.get("full_name") or "").split())
+                full_name = title_case_name(data.get("full_name") or "")
                 email = (data.get("email") or "").strip().lower()
                 course = (data.get("course") or "BS Information Technology").strip()
                 name_parts = [p for p in full_name.split(" ") if any(ch.isalpha() for ch in p)]
@@ -1117,33 +1132,113 @@ class PortalHandler(SimpleHTTPRequestHandler):
                     return
                 existing = conn.execute("SELECT * FROM students WHERE LOWER(email) = LOWER(?)", (email,)).fetchone()
                 if existing:
-                    self._send_json({"ok": True, "existing": True, "state": build_portal_state(conn, existing["student_id_no"])})
+                    self._send_json({"ok": True, "existing": True, "persisted": True, "state": build_portal_state(conn, existing["student_id_no"])})
                     return
-                app_no = f"APP-{now_ph().year}-{random.randint(100, 999)}"
-                while conn.execute("SELECT id FROM students WHERE student_id_no = ?", (app_no,)).fetchone():
-                    app_no = f"APP-{now_ph().year}-{random.randint(100, 999)}"
+                # Ephemeral guest session: do NOT save to SQLite until requirements are submitted
                 first_name = name_parts[0]
                 c_short = course_to_short(course)
+                draft_reqs = [
+                    {
+                        "id": idx + 1,
+                        "name": rname,
+                        "status": "missing",
+                        "submitted": False,
+                        "image_data": "",
+                        "note": "Required for admission",
+                    }
+                    for idx, rname in enumerate(REQUIRED_DOCS)
+                ]
+                self._send_json({
+                    "ok": True,
+                    "persisted": False,
+                    "guest_draft": {
+                        "student_id_no": "",
+                        "first_name": first_name,
+                        "full_name": full_name,
+                        "course": course,
+                        "course_short": c_short,
+                        "year_level": "1st Year",
+                        "email": email,
+                        "phone": "+63 900 000 0000",
+                        "address": "Ormoc City",
+                        "guardian": "Parent / Guardian",
+                        "avatar": "",
+                        "enrollment_status": "applicant",
+                        "requirements": draft_reqs,
+                    },
+                })
+                return
+
+            if path == "/api/guest/submit-requirements":
+                full_name = title_case_name(data.get("full_name") or "")
+                email = (data.get("email") or "").strip().lower()
+                course = (data.get("course") or "BS Information Technology").strip()
+                address = (data.get("address") or "Ormoc City").strip() or "Ormoc City"
+                req_items = data.get("requirements") if isinstance(data.get("requirements"), list) else []
+                name_parts = [p for p in full_name.split(" ") if any(ch.isalpha() for ch in p)]
+                if len(name_parts) < 2 or len(name_parts[0]) < 2 or len(name_parts[-1]) < 2:
+                    self._send_json({"ok": False, "error": "Please enter both your First Name and Last Name."}, 400)
+                    return
+                if not email or "@" not in email:
+                    self._send_json({"ok": False, "error": "Please enter a valid email address."}, 400)
+                    return
+                img_by_name = {
+                    str(item.get("name") or "").strip(): str(item.get("image_data") or "")
+                    for item in req_items
+                    if isinstance(item, dict)
+                }
+                existing = conn.execute("SELECT * FROM students WHERE LOWER(email) = LOWER(?)", (email,)).fetchone()
                 conn.begin()
-                new_sid = conn.insert_get_id(
-                    """INSERT INTO students
-                       (student_id_no, first_name, full_name, course, course_short, year_level, email, phone, address, guardian, gate_enrolled, enrollment_status)
-                       VALUES (?, ?, ?, ?, ?, '1st Year', ?, '+63 900 000 0000', 'Ormoc City', 'Parent / Guardian', 0, 'applicant')""",
-                    (app_no, first_name, full_name, course, c_short, email),
-                )
-                for rname in REQUIRED_DOCS:
-                    conn.execute("INSERT INTO requirements (student_id, name, status, note) VALUES (?, ?, 'missing', 'Required for admission')", (new_sid, rname))
-                conn.execute(
-                    """INSERT INTO dues_months (student_id, month_key, month_full, amount, status, category, error_message)
-                       VALUES (?, 'ADM', 'ADMISSION FEE', 500.0, 'locked', 'admission', '')""",
-                    (new_sid,),
-                )
+                if existing:
+                    target_sid = existing["id"]
+                    app_no = existing["student_id_no"]
+                    for rname in REQUIRED_DOCS:
+                        img = img_by_name.get(rname, "")
+                        existing_req = conn.execute(
+                            "SELECT id FROM requirements WHERE student_id = ? AND name = ?",
+                            (target_sid, rname),
+                        ).fetchone()
+                        if existing_req:
+                            conn.execute(
+                                "UPDATE requirements SET status = 'submitted', image_data = CASE WHEN ? != '' THEN ? ELSE image_data END, note = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?"
+                                if conn.mode == "sqlite"
+                                else "UPDATE requirements SET status = 'submitted', image_data = CASE WHEN ? != '' THEN ? ELSE image_data END, note = ?, updated_at = NOW() WHERE id = ?",
+                                (img, img, f"Submitted · {today_str}", existing_req["id"]),
+                            )
+                        else:
+                            conn.execute(
+                                "INSERT INTO requirements (student_id, name, status, image_data, note) VALUES (?, ?, 'submitted', ?, ?)",
+                                (target_sid, rname, img, f"Submitted · {today_str}"),
+                            )
+                else:
+                    app_no = f"APP-{now_ph().year}-{random.randint(100, 999)}"
+                    while conn.execute("SELECT id FROM students WHERE student_id_no = ?", (app_no,)).fetchone():
+                        app_no = f"APP-{now_ph().year}-{random.randint(100, 999)}"
+                    first_name = name_parts[0]
+                    c_short = course_to_short(course)
+                    target_sid = conn.insert_get_id(
+                        """INSERT INTO students
+                           (student_id_no, first_name, full_name, course, course_short, year_level, email, phone, address, guardian, gate_enrolled, enrollment_status)
+                           VALUES (?, ?, ?, ?, ?, '1st Year', ?, '+63 900 000 0000', ?, 'Parent / Guardian', 0, 'applicant')""",
+                        (app_no, first_name, full_name, course, c_short, email, address),
+                    )
+                    for rname in REQUIRED_DOCS:
+                        img = img_by_name.get(rname, "")
+                        conn.execute(
+                            "INSERT INTO requirements (student_id, name, status, image_data, note) VALUES (?, ?, 'submitted', ?, ?)",
+                            (target_sid, rname, img, f"Submitted · {today_str}"),
+                        )
+                    conn.execute(
+                        """INSERT INTO dues_months (student_id, month_key, month_full, amount, status, category, error_message)
+                           VALUES (?, 'ADM', 'ADMISSION FEE', 500.0, 'locked', 'admission', '')""",
+                        (target_sid,),
+                    )
                 conn.execute(
                     "INSERT INTO notifications (student_id, time_label, title, detail, unread) VALUES (?, 'Just now', ?, ?, 1)",
-                    (new_sid, "Welcome, Applicant!", "Upload Permit, Receipt, and Promissory Note (Signed) to start admission."),
+                    (target_sid, "Requirements Submitted", "Your documents were sent to Admin for review."),
                 )
                 conn.commit()
-                self._send_json({"ok": True, "student_id_no": app_no, "state": build_portal_state(conn, app_no)})
+                self._send_json({"ok": True, "persisted": True, "student_id_no": app_no, "state": build_portal_state(conn, app_no)})
                 return
 
             if path == "/api/profile/update":
@@ -1152,6 +1247,8 @@ class PortalHandler(SimpleHTTPRequestHandler):
                 for col in ("full_name", "first_name", "email", "phone", "address", "guardian", "avatar"):
                     if col in data and data[col] is not None:
                         v = str(data[col]).strip()
+                        if col in ("full_name", "first_name") and v:
+                            v = title_case_name(v)
                         if col == "full_name" and v and "first_name" not in data:
                             fields.append("first_name = ?")
                             vals.append(v.split()[0])
@@ -1768,7 +1865,7 @@ class PortalHandler(SimpleHTTPRequestHandler):
                     self._send_json({"ok": False, "error": "Student not found."}, 404)
                     return
                 new_id = (data.get("student_id_no") or "").strip()
-                new_name = (data.get("full_name") or "").strip()
+                new_name = title_case_name(data.get("full_name") or "")
                 new_email = (data.get("email") or "").strip()
                 new_course = (data.get("course") or "").strip()
                 new_year = (data.get("year_level") or "").strip()
@@ -1791,7 +1888,7 @@ class PortalHandler(SimpleHTTPRequestHandler):
 
             if path == "/api/admin/student/add":
                 new_id = (data.get("student_id_no") or "").strip()
-                full_name = (data.get("full_name") or "").strip()
+                full_name = title_case_name(data.get("full_name") or "")
                 email = (data.get("email") or "").strip().lower()
                 course = (data.get("course") or "BS Information Technology").strip()
                 year_level = (data.get("year_level") or "1st Year").strip()

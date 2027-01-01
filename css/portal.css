@@ -5310,25 +5310,79 @@ body[data-enrollment="applicant"] #portal-search-form,
 body[data-enrollment="requirements_approved"] #portal-search-form,
 body[data-enrollment="applicant"] #search-results-box,
 body[data-enrollment="requirements_approved"] #search-results-box,
-body[data-enrollment="applicant"] .quick-actions,
-body[data-enrollment="requirements_approved"] .quick-actions,
+body[data-enrollment="applicant"] #home-status-row,
+body[data-enrollment="requirements_approved"] #home-status-row,
 body[data-enrollment="applicant"] #home-cal-shell,
 body[data-enrollment="requirements_approved"] #home-cal-shell,
 body[data-enrollment="applicant"] .mini-stat-card--blue,
-body[data-enrollment="requirements_approved"] .mini-stat-card--blue {
+body[data-enrollment="requirements_approved"] .mini-stat-card--blue,
+body[data-enrollment="applicant"] .quick-action--guest-hidden,
+body[data-enrollment="requirements_approved"] .quick-action--guest-hidden {
   display: none !important;
 }
 body[data-enrollment="applicant"] .dual-mini-cards,
 body[data-enrollment="requirements_approved"] .dual-mini-cards {
   grid-template-columns: 1fr;
 }
-body[data-enrollment="applicant"] .user-greet,
-body[data-enrollment="requirements_approved"] .user-greet {
-  pointer-events: none;
-}
 body[data-enrollment="applicant"] #screen-home .screen-body,
 body[data-enrollment="requirements_approved"] #screen-home .screen-body {
   padding-block-end: 2.5rem;
+}
+
+/* Locked modules (Grades, Schedule, Attendance) in Guest mode */
+.quick-action__lock {
+  display: none;
+}
+body[data-enrollment="applicant"] .quick-actions,
+body[data-enrollment="requirements_approved"] .quick-actions {
+  display: grid !important;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.65rem;
+  margin-block: 0.45rem 0.9rem;
+}
+body[data-enrollment="applicant"] .quick-action--guest-locked,
+body[data-enrollment="requirements_approved"] .quick-action--guest-locked {
+  pointer-events: none;
+  cursor: not-allowed;
+  user-select: none;
+  opacity: 0.52;
+  filter: grayscale(0.95);
+}
+body[data-enrollment="applicant"] .quick-action--guest-locked .quick-action__circle,
+body[data-enrollment="requirements_approved"] .quick-action--guest-locked .quick-action__circle {
+  background: #e8edf5;
+  color: #64748b;
+  box-shadow: inset 0 2px 6px rgba(15, 23, 42, 0.08);
+  position: relative;
+}
+body[data-enrollment="applicant"] .quick-action--guest-locked .quick-action__lock,
+body[data-enrollment="requirements_approved"] .quick-action--guest-locked .quick-action__lock {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  position: absolute;
+  inset-block-end: -2px;
+  inset-inline-end: -2px;
+  inline-size: 1.15rem;
+  block-size: 1.15rem;
+  border-radius: 50%;
+  background: #475569;
+  color: #ffffff;
+  border: 2px solid #f4f7fc;
+}
+body[data-enrollment="applicant"] .quick-action--guest-locked .quick-action__lock svg,
+body[data-enrollment="requirements_approved"] .quick-action--guest-locked .quick-action__lock svg {
+  inline-size: 0.62rem;
+  block-size: 0.62rem;
+}
+body.theme-dark[data-enrollment="applicant"] .quick-action--guest-locked .quick-action__circle,
+body.theme-dark[data-enrollment="requirements_approved"] .quick-action--guest-locked .quick-action__circle {
+  background: #1b2538;
+  color: #64748b;
+}
+body.theme-dark[data-enrollment="applicant"] .quick-action--guest-locked .quick-action__lock,
+body.theme-dark[data-enrollment="requirements_approved"] .quick-action--guest-locked .quick-action__lock {
+  border-color: #0b1220;
 }
 
 .home-adm-pay-card {
@@ -5348,37 +5402,159 @@ body[data-enrollment="requirements_approved"] #screen-home .screen-body {
 }
 .home-adm-pay-card .action-banner-card__sub {
   color: rgba(255, 255, 255, 0.9);
+  line-height: 1.38;
 }
 
-/* Guest mode: calm neutral-white Requirements card with ACLC blue icon for balanced hierarchy */
+/* Requirements card: taller vertically, distinct calm teal/mint palette (no red overload) */
+.mini-stat-card--peach {
+  background: #e6f4f1 !important;
+  border: 1px solid #cce7e1;
+  padding-block: 0.92rem;
+  min-block-size: 4.5rem;
+}
+.mini-stat-card--peach .mini-stat-card__icon {
+  background: #ffffff !important;
+  color: #0f766e !important;
+}
+.mini-stat-card--peach .mini-stat-card__sub {
+  color: #115e59 !important;
+}
+#home-req-badge {
+  background: #0f766e !important;
+  box-shadow: 0 0 0 2px #e6f4f1 !important;
+}
 body[data-enrollment="applicant"] .mini-stat-card--peach,
 body[data-enrollment="requirements_approved"] .mini-stat-card--peach {
-  background: #ffffff;
-  border: 1px solid #e2e8f0;
-  box-shadow: 0 6px 18px rgba(13, 35, 74, 0.05);
+  background: #e6f4f1 !important;
+  border: 1px solid #cce7e1;
+  padding: 1.15rem 1rem;
+  min-block-size: 5.4rem;
+  box-shadow: 0 8px 22px rgba(15, 118, 110, 0.08);
 }
 body[data-enrollment="applicant"] .mini-stat-card--peach .mini-stat-card__icon,
 body[data-enrollment="requirements_approved"] .mini-stat-card--peach .mini-stat-card__icon {
-  background: #eef4ff !important;
-  color: #0d5bd9 !important;
+  background: #ffffff !important;
+  color: #0f766e !important;
+  inline-size: 2.3rem;
+  block-size: 2.3rem;
+}
+body[data-enrollment="applicant"] .mini-stat-card--peach .mini-stat-card__title,
+body[data-enrollment="requirements_approved"] .mini-stat-card--peach .mini-stat-card__title {
+  font-size: 0.92rem;
 }
 body[data-enrollment="applicant"] .mini-stat-card--peach .mini-stat-card__sub,
 body[data-enrollment="requirements_approved"] .mini-stat-card--peach .mini-stat-card__sub {
-  color: #5b6d8a;
+  font-size: 0.76rem;
+  color: #115e59 !important;
 }
+body.theme-dark .mini-stat-card--peach,
 body.theme-dark[data-enrollment="applicant"] .mini-stat-card--peach,
 body.theme-dark[data-enrollment="requirements_approved"] .mini-stat-card--peach {
-  background: #162136 !important;
-  border-color: #253452;
+  background: #132a2e !important;
+  border-color: #1e4247;
 }
+body.theme-dark .mini-stat-card--peach .mini-stat-card__icon,
 body.theme-dark[data-enrollment="applicant"] .mini-stat-card--peach .mini-stat-card__icon,
 body.theme-dark[data-enrollment="requirements_approved"] .mini-stat-card--peach .mini-stat-card__icon {
-  background: #1e2e4a !important;
-  color: #60a5fa !important;
+  background: #1b3b40 !important;
+  color: #5eead4 !important;
 }
+body.theme-dark .mini-stat-card--peach .mini-stat-card__sub,
 body.theme-dark[data-enrollment="applicant"] .mini-stat-card--peach .mini-stat-card__sub,
 body.theme-dark[data-enrollment="requirements_approved"] .mini-stat-card--peach .mini-stat-card__sub {
-  color: #93a7c8;
+  color: #99f6e4 !important;
+}
+body.theme-dark #home-req-badge {
+  background: #2dd4bf !important;
+  box-shadow: 0 0 0 2px #132a2e !important;
+}
+
+/* Enforce [hidden] on status row & attendance pill */
+.home-status-row[hidden],
+.home-att-pill[hidden] {
+  display: none !important;
+}
+
+/* Notification single-item expanded detail view */
+.notif-detail-card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.42rem;
+  padding: 0.9rem 0.95rem;
+  margin-block-start: 0.35rem;
+  border-radius: 1rem;
+  background: #f5f8fd;
+  border: 1px solid #e2e8f4;
+  cursor: pointer;
+  text-align: start;
+}
+.notif-detail-card__top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+.notif-detail-card__time {
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: #0d5bd9;
+}
+.notif-detail-card__close {
+  inline-size: 1.7rem;
+  block-size: 1.7rem;
+  border-radius: 50%;
+  border: 0;
+  background: #e2e8f4;
+  color: #0a1f44;
+  font-size: 0.78rem;
+  font-weight: 800;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.notif-detail-card__title {
+  font-size: 0.96rem;
+  font-weight: 800;
+  color: #0a1f44;
+  line-height: 1.28;
+}
+.notif-detail-card__body {
+  font-size: 0.84rem;
+  line-height: 1.48;
+  color: #3b4b66;
+  white-space: normal;
+  word-break: break-word;
+}
+.notif-detail-card__hint {
+  font-size: 0.68rem;
+  font-weight: 600;
+  color: #7b8aa3;
+  margin-block-start: 0.15rem;
+}
+body.theme-dark .notif-detail-card {
+  background: #172236;
+  border-color: #263654;
+}
+body.theme-dark .notif-detail-card__title { color: #edf3ff; }
+body.theme-dark .notif-detail-card__body { color: #b7c6e0; }
+body.theme-dark .notif-detail-card__close {
+  background: #253452;
+  color: #edf3ff;
+}
+
+/* Profile menu bottom sheet header */
+.profile-sheet-hero {
+  margin-block: 0.15rem 0.2rem;
+}
+
+/* Student ID real QR image sizing */
+#sid-card-qr img,
+#sid-card-qr canvas {
+  inline-size: 100% !important;
+  block-size: 100% !important;
+  display: block;
+  object-fit: contain;
 }
 
 /* Home status row (Attendance pill + Guest sign out) */

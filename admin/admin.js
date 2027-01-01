@@ -14,8 +14,21 @@
   let parsedExcelRows = [];
   let activeTool = null;
   let activeTicketId = null;
+  let lastApprovalSig = '';
   const page = {};
   const query = {};
+
+  function titleCaseName(raw) {
+    const cleaned = String(raw || '').trim().replace(/\s+/g, ' ');
+    if (!cleaned) return '';
+    return cleaned.split(' ').map((part) => {
+      if (!part) return '';
+      if (part === part.toLowerCase() || part === part.toUpperCase()) {
+        return part.charAt(0).toUpperCase() + part.slice(1).toLowerCase();
+      }
+      return part.charAt(0).toUpperCase() + part.slice(1);
+    }).join(' ');
+  }
 
   function esc(v) {
     return String(v ?? '')
@@ -59,13 +72,6 @@
 
   function hydrateFromState(st) {
     portalState = st || {};
-
-    const dbPill = $('db-mode-pill');
-    if (dbPill) {
-      const isPg = portalState.dbMode === 'postgres';
-      dbPill.textContent = isPg ? 'Supabase PostgreSQL · Live' : 'Local SQLite';
-      dbPill.classList.toggle('is-live', isPg);
-    }
 
     const mtBtn = $('midterm-toggle');
     if (mtBtn) {
@@ -121,7 +127,12 @@
 
     approvalData = { course: courses, exam: exams, req: reqs };
     renderSimStudentSelect();
-    render();
+    const nextApprovalSig = JSON.stringify(approvalData);
+    if (nextApprovalSig !== lastApprovalSig) {
+      const wasInitial = lastApprovalSig === '';
+      lastApprovalSig = nextApprovalSig;
+      render(!wasInitial);
+    }
 
     // Live-refresh open Help Desk chat or Attendance roster if sheet is currently open
     if (document.body.classList.contains('open')) {
@@ -228,9 +239,12 @@
     return approveAllHtml + body + pager;
   }
 
-  function render() {
+  function render(skipAnim) {
+    const listsEl = $('lists');
+    if (!listsEl) return;
+    if (skipAnim) listsEl.classList.add('is-settled');
     const openKeys = [...document.querySelectorAll('details[open]')].map((d) => d.dataset.k);
-    $('lists').innerHTML = Object.keys(names)
+    listsEl.innerHTML = Object.keys(names)
       .map(
         (k) => `
         <details data-k="${k}" ${openKeys.includes(k) ? 'open' : ''}>
@@ -510,8 +524,16 @@
       ],
       scan: [
         'Scan & Attendance',
-        `<div id="admin-qr-reader"></div>
-         <p class="note" id="status" style="margin-bottom:8px;">Point the camera at a student's ID QR, upload a QR photo, or enter ID below.</p>
+        `<div class="admin-qr-stage">
+           <div id="admin-qr-reader"></div>
+           <div class="admin-qr-reticle" aria-hidden="true">
+             <span class="qr-frame-corner qr-frame-corner--tl"></span>
+             <span class="qr-frame-corner qr-frame-corner--tr"></span>
+             <span class="qr-frame-corner qr-frame-corner--bl"></span>
+             <span class="qr-frame-corner qr-frame-corner--br"></span>
+           </div>
+         </div>
+         <p class="note" id="status" style="margin-bottom:8px;text-align:center;">Point the camera at a student's ID QR, upload a QR photo, or enter ID below.</p>
          <label class="sample-link-btn" style="cursor:pointer;margin-bottom:10px;">
            Scan Student QR from Photo
            <input type="file" id="admin-qr-file" accept="image/*" hidden />
@@ -755,7 +777,7 @@
 
     // Quick Add Student inside Simulation section
     if (t.id === 'sim-add-btn') {
-      const full_name = ($('sim-add-name').value || '').trim();
+      const full_name = titleCaseName($('sim-add-name').value || '');
       const email = ($('sim-add-email').value || '').trim();
       if (!full_name || !email || !email.includes('@')) {
         return toast('Enter name and valid email');
@@ -774,7 +796,7 @@
     if (t.id === 'stu-add-new' || t.id === 'stu-update-cur') {
       const payload = {
         student_id_no: ($('stu-id').value || '').trim(),
-        full_name: ($('stu-name').value || '').trim(),
+        full_name: titleCaseName($('stu-name').value || ''),
         email: ($('stu-email').value || '').trim(),
         course: $('stu-course').value,
         year_level: $('stu-year').value,
@@ -1034,6 +1056,20 @@
   };
 
   $('x').onclick = $('shade').onclick = closeSheet;
+
+  const dashLink = $('admin-dashboard-link');
+  if (dashLink) {
+    dashLink.addEventListener('click', (e) => {
+      const simId = getSelectedSimId() || ((portalState && portalState.student && portalState.student.student_id_no) || '');
+      try { sessionStorage.removeItem('aclc_guest_draft'); } catch (_) {}
+      if (simId) {
+        localStorage.setItem('aclc_active_student_id', simId);
+        localStorage.setItem('aclc_has_logged_in', '1');
+        e.preventDefault();
+        window.location.href = `/dashboard?student_id_no=${encodeURIComponent(simId)}`;
+      }
+    });
+  }
 
   const now = new Date();
   const h = now.getHours();

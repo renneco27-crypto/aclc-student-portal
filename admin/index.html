@@ -6,7 +6,7 @@
   <title>ACLC Admin</title>
   <link rel="stylesheet" href="/css/fonts.css" />
   <link rel="stylesheet" href="/admin/admin.css" />
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js" defer></script>
+  <script src="/js/qrcode.min.js" defer></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/html5-qrcode/2.3.8/html5-qrcode.min.js" defer></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js" defer></script>
 </head>
@@ -14,7 +14,7 @@
   <header class="top">
     <img src="/admin/logo.png" alt="ACLC College Ormoc" width="122" />
     <div class="top-actions">
-      <a href="/dashboard">Dashboard</a>
+      <a href="/dashboard" id="admin-dashboard-link">Dashboard</a>
       <a href="/">← Login</a>
     </div>
   </header>
@@ -22,7 +22,6 @@
   <div class="hero">
     <h1 id="hi">Welcome, Admin</h1>
     <p id="day"></p>
-    <span class="status-pill" id="db-mode-pill">SQLite</span>
   </div>
 
   <main>

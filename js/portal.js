@@ -261,8 +261,10 @@
       const notifClearWord = document.getElementById('notif-clear-word');
       const notifPointer = document.getElementById('notif-dropdown-pointer');
       let activeBellBtn = null;
+      let expandedNotifId = null;
 
       function closeNotifDropdown() {
+        expandedNotifId = null;
         if (notifDropdown) {
           notifDropdown.classList.remove('is-open');
           notifDropdown.setAttribute('aria-hidden', 'true');
@@ -318,12 +320,52 @@
 
         listEl.innerHTML = '';
         if (ordered.length === 0) {
+          expandedNotifId = null;
           const emptyMsg = (onLoginScreen && !hasLoggedInBefore)
             ? 'Sign in to view your personal notifications.'
             : 'You have no notifications right now.';
           listEl.innerHTML = `<div class="inline-cal-empty" style="padding:1rem 0 0.25rem;">${emptyMsg}</div>`;
           return;
         }
+
+        // Expanded single-notification detail view (hides all other notifications)
+        if (expandedNotifId !== null) {
+          const sel = ordered.find((item) => String(item.id) === String(expandedNotifId));
+          if (sel) {
+            const detailCard = document.createElement('div');
+            detailCard.className = 'notif-detail-card';
+            detailCard.setAttribute('role', 'button');
+            detailCard.setAttribute('tabindex', '0');
+            detailCard.setAttribute('aria-label', 'Close notification detail');
+            detailCard.innerHTML = `
+              <div class="notif-detail-card__top">
+                <span class="notif-detail-card__time">${escHtml(sel.time || '')}</span>
+                <button type="button" class="notif-detail-card__close" aria-label="Back to notifications">✕</button>
+              </div>
+              <div class="notif-detail-card__title">${escHtml(sel.title || '')}</div>
+              <div class="notif-detail-card__body">${escHtml(sel.detail || 'No additional details.')}</div>
+              <div class="notif-detail-card__hint">Tap to return to list</div>
+            `;
+            const closeDetail = (ev) => {
+              if (ev) ev.stopPropagation();
+              expandedNotifId = null;
+              renderNotifRows(false);
+            };
+            detailCard.addEventListener('click', closeDetail);
+            detailCard.addEventListener('keydown', (ev) => {
+              if (ev.key === 'Enter' || ev.key === ' ') {
+                ev.preventDefault();
+                closeDetail(ev);
+              }
+            });
+            const closeBtn = detailCard.querySelector('.notif-detail-card__close');
+            if (closeBtn) closeBtn.addEventListener('click', closeDetail);
+            listEl.appendChild(detailCard);
+            return;
+          }
+          expandedNotifId = null;
+        }
+
         let firstReadSeen = false;
         ordered.forEach((n, idx) => {
           const isRead = !n.unread;
@@ -334,17 +376,17 @@
           row.type = 'button';
           row.className = `notif-row${animateStagger ? '' : ' is-shown'}${isRead ? ' is-read' : ''}${addDivider ? ' notif-row--divider' : ''}`;
           row.innerHTML = `
-            <span class="notif-row__time">${n.time}</span>
+            <span class="notif-row__time">${escHtml(n.time)}</span>
             <span class="notif-row__text">
-              <span class="notif-row__title">${n.title}</span>
-              ${!isRead && n.detail ? `<span class="notif-row__sub">${n.detail}</span>` : ''}
+              <span class="notif-row__title">${escHtml(n.title)}</span>
+              ${n.detail ? `<span class="notif-row__sub">${escHtml(n.detail)}</span>` : ''}
             </span>
           `;
-          row.addEventListener('click', () => {
-            if (n.unread) {
-              n.unread = false;
-              renderNotifRows(false);
-            }
+          row.addEventListener('click', (ev) => {
+            ev.stopPropagation();
+            if (n.unread) n.unread = false;
+            expandedNotifId = n.id;
+            renderNotifRows(false);
           });
           listEl.appendChild(row);
           if (animateStagger) {
@@ -2910,12 +2952,40 @@
       /* ==========================================================
          PROFILE: INLINE EDIT CONFIRM (14, 15, H, I) & PHOTO FLY-IN (16, N)
          ========================================================== */
+      function titleCaseName(raw) {
+        const cleaned = String(raw || '').trim().replace(/\s+/g, ' ');
+        if (!cleaned) return '';
+        return cleaned.split(' ').map((part) => {
+          if (!part) return '';
+          if (part === part.toLowerCase() || part === part.toUpperCase()) {
+            return part.charAt(0).toUpperCase() + part.slice(1).toLowerCase();
+          }
+          return part.charAt(0).toUpperCase() + part.slice(1);
+        }).join(' ');
+      }
+
       function makeInitialsAvatarSvg(fullName) {
-        const parts = String(fullName || 'Lawrence Cortes').trim().split(/\s+/).filter(Boolean);
-        const initials = (parts.length >= 2 ? parts[0][0] + parts[1][0] : (parts[0] || 'LC').slice(0, 2)).toUpperCase();
+        const parts = String(fullName || 'AC').trim().split(/\s+/).filter((p) => /[a-zA-Z0-9]/.test(p));
+        const firstCh = (parts[0] || 'A').replace(/[^a-zA-Z0-9]/g, '').charAt(0) || 'A';
+        const lastCh = parts.length >= 2
+          ? (parts[parts.length - 1].replace(/[^a-zA-Z0-9]/g, '').charAt(0) || '')
+          : ((parts[0] || 'AC').replace(/[^a-zA-Z0-9]/g, '').charAt(1) || '');
+        const initials = (firstCh + lastCh).toUpperCase();
+        const palettes = [
+          ['#0084ff', '#0056d6'],
+          ['#0d5bd9', '#1e3a8a'],
+          ['#0ea5e9', '#0369a1'],
+          ['#6366f1', '#4338ca'],
+          ['#0d9488', '#115e59'],
+        ];
+        let hash = 0;
+        const key = String(fullName || 'AC').toLowerCase();
+        for (let i = 0; i < key.length; i++) hash = ((hash << 5) - hash + key.charCodeAt(i)) | 0;
+        const [c1, c2] = palettes[Math.abs(hash) % palettes.length];
         return 'data:image/svg+xml;base64,' + btoa(
           `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">` +
-          `<circle cx="50" cy="50" r="50" fill="#0a1f44"/>` +
+          `<defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="${c1}"/><stop offset="100%" stop-color="${c2}"/></linearGradient></defs>` +
+          `<circle cx="50" cy="50" r="50" fill="url(#g)"/>` +
           `<text x="50" y="54" text-anchor="middle" dominant-baseline="middle" font-family="Plus Jakarta Sans,system-ui,sans-serif" font-weight="800" font-size="38" letter-spacing="1" fill="#ffffff">${initials}</text>` +
           `</svg>`
         );
@@ -3248,7 +3318,7 @@
         inp.focus();
 
         const commitSave = () => {
-          const nextName = (inp.value || '').trim();
+          const nextName = titleCaseName(inp.value || '');
           if (!nextName || nextName === (state.student.full || '').trim()) {
             cancelInlineNameEdit();
             return;
@@ -3413,14 +3483,20 @@
         else showScreen('screen-home');
       });
 
-      document.getElementById('logout-btn').addEventListener('click', () => {
+      function performPortalSignOut() {
         localStorage.removeItem('aclc_active_student_id');
         localStorage.removeItem('aclc_has_logged_in');
+        try { sessionStorage.removeItem('aclc_guest_draft'); } catch (_) {}
+        state.isEphemeralGuest = false;
+        state.guestDraft = null;
         state.isAdminSession = false;
         document.body.classList.remove('is-admin-session');
         document.body.setAttribute('data-enrollment', 'enrolled');
+        closePopup();
         showScreen('screen-signin');
-      });
+      }
+
+      document.getElementById('logout-btn').addEventListener('click', performPortalSignOut);
       document.getElementById('reopen-teacher-panel').addEventListener('click', () => activateTeacherAdmin());
 
       /* ==========================================================
@@ -4161,8 +4237,6 @@
         }
         const admCard = document.getElementById('home-admission-pay-card');
         if (admCard) admCard.hidden = enrollSt !== 'requirements_approved';
-        const guestOut = document.getElementById('guest-logout-btn');
-        if (guestOut) guestOut.hidden = enrollSt === 'enrolled';
 
         if (sharedBottomNav && !onLogin) {
           const curScreen = document.querySelector('.phone-screen.is-current');
@@ -4171,8 +4245,10 @@
           sharedBottomNav.classList.toggle('is-hidden', !isMainTab || enrollSt !== 'enrolled');
         }
 
-        // Real attendance indicator on Dashboard & Grades KPI
+        // Real attendance indicator on Dashboard & Grades KPI (never shown for guests)
         const att = state.attendance || { todayPresent: false, todayTime: '', pct: 0 };
+        const statusRow = document.getElementById('home-status-row');
+        if (statusRow) statusRow.hidden = enrollSt !== 'enrolled';
         const attPill = document.getElementById('home-att-status');
         if (attPill) {
           attPill.hidden = enrollSt !== 'enrolled';
@@ -4183,6 +4259,13 @@
         }
         const gradesAttEl = document.getElementById('grades-att-val');
         if (gradesAttEl) gradesAttEl.textContent = `${Number(att.pct || 0)}%`;
+
+        // Toggle aria-disabled on locked guest quick-actions
+        document.querySelectorAll('.quick-action--guest-locked').forEach((btn) => {
+          const locked = enrollSt !== 'enrolled';
+          btn.setAttribute('aria-disabled', locked ? 'true' : 'false');
+          btn.tabIndex = locked ? -1 : 0;
+        });
 
         syncProfileDOM();
         updateTimeGreeting();
@@ -4250,7 +4333,7 @@
         state.student.longitude = st.longitude;
         state.student.guardian = st.guardian;
         state.student.enrollment_status = st.enrollment_status || 'enrolled';
-        if (st.avatar) state.student.avatar = st.avatar;
+        state.student.avatar = st.avatar || (st.student_id_no === '2026-00123' ? ORIGINAL_AVATAR_SRC : '');
         state.student.gate_enrolled = !!st.gate_enrolled;
         if (localStorage.getItem('aclc_has_logged_in') === '1' && st.student_id_no) {
           localStorage.setItem('aclc_active_student_id', st.student_id_no);
@@ -4490,11 +4573,18 @@
             state.student.latitude = detectedLat;
             state.student.longitude = detectedLon;
             syncAllStudentViews();
-            await apiPost('/api/profile/update', {
-              address: addr,
-              latitude: detectedLat,
-              longitude: detectedLon,
-            });
+            if (state.isEphemeralGuest) {
+              if (state.guestDraft) {
+                state.guestDraft.address = addr;
+                try { sessionStorage.setItem('aclc_guest_draft', JSON.stringify(state.guestDraft)); } catch (_) {}
+              }
+            } else {
+              await apiPost('/api/profile/update', {
+                address: addr,
+                latitude: detectedLat,
+                longitude: detectedLon,
+              });
+            }
             closePopup();
           };
 
@@ -4541,15 +4631,95 @@
       }
       const homeLocBtn = document.getElementById('home-location-btn');
       if (homeLocBtn) homeLocBtn.addEventListener('click', openLocationSheet);
-      const guestLogoutBtn = document.getElementById('guest-logout-btn');
-      if (guestLogoutBtn) {
-        guestLogoutBtn.addEventListener('click', () => {
-          localStorage.removeItem('aclc_active_student_id');
-          localStorage.removeItem('aclc_has_logged_in');
-          state.isAdminSession = false;
-          document.body.classList.remove('is-admin-session');
-          showScreen('screen-signin');
-        });
+
+      // Profile Menu Bottom Sheet (tapping profile photo/greet on Dashboard)
+      function openProfileMenuSheet() {
+        const s = getCurrentStudent();
+        const enrollSt = (state.student && state.student.enrollment_status) || 'enrolled';
+        const isGuest = enrollSt !== 'enrolled';
+        const isDark = document.body.classList.contains('theme-dark');
+        const avatarSrc = state.student.avatar || makeInitialsAvatarSvg(s.full);
+        const metaText = isGuest
+          ? `${s.student_id_no ? escHtml(s.student_id_no) + ' · ' : 'Guest Applicant · '}${escHtml(s.course_short || s.course)}`
+          : `${escHtml(s.student_id_no)} · ${escHtml(s.course_short)} · ${escHtml(s.year_level)}`;
+
+        openPopup('', '', `
+          <div class="sheet-handle" aria-hidden="true"></div>
+          <div class="profile-hero-card profile-sheet-hero">
+            <div class="profile-avatar-btn" aria-hidden="true">
+              <img class="profile-hero-card__avatar" src="${avatarSrc}" alt="${escHtml(s.full)}" />
+            </div>
+            <div class="profile-hero-card__info">
+              <h3 class="profile-hero-card__name">${escHtml(s.full)}</h3>
+              <p class="profile-hero-card__meta">${metaText}</p>
+            </div>
+          </div>
+
+          <h3 class="group-label" style="margin-block:0.45rem 0.3rem;">Appearance</h3>
+          <div class="theme-toggle-card">
+            <div>
+              <strong style="font-size:0.86rem;display:block;color:var(--ink-navy);">Theme</strong>
+              <span id="sheet-theme-mode-label" style="font-size:0.72rem;color:var(--ink-muted);">${isDark ? 'Dark mode' : 'Light mode'}</span>
+            </div>
+            <button type="button" class="theme-sunmoon-btn ${isDark ? 'is-dark' : ''}" id="sheet-theme-sunmoon-switch" aria-label="Toggle light and dark theme" aria-pressed="${isDark ? 'true' : 'false'}">
+              <span class="theme-sunmoon-btn__thumb" aria-hidden="true"></span>
+              <svg class="theme-icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+                <circle cx="12" cy="12" r="4.2"/>
+                <path d="M12 2.5v2.2M12 19.3v2.2M4.9 4.9l1.6 1.6M17.5 17.5l1.6 1.6M2.5 12h2.2M19.3 12h2.2M4.9 19.1l1.6-1.6M17.5 6.5l1.6-1.6"/>
+              </svg>
+              <svg class="theme-icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M21 12.8A8.5 8.5 0 1 1 11.2 3a6.8 6.8 0 0 0 9.8 9.8Z"/>
+              </svg>
+            </button>
+          </div>
+
+          <button type="button" class="logout-pill-btn" id="sheet-signout-btn" style="margin-block-start:0.55rem;">
+            <span>Sign out</span>
+            <span class="logout-pill-btn__circle" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M10 6H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h4"/><path d="M14 16l4-4-4-4M9 12h9"/>
+              </svg>
+            </span>
+          </button>
+        `, (root) => {
+          const sw = root.querySelector('#sheet-theme-sunmoon-switch');
+          const lbl = root.querySelector('#sheet-theme-mode-label');
+          const revealLayer = document.getElementById('theme-reveal-layer');
+          if (sw) {
+            sw.addEventListener('click', () => {
+              const nextDark = !document.body.classList.contains('theme-dark');
+              try { localStorage.setItem('aclc_theme_dark', nextDark ? '1' : '0'); } catch (_) {}
+              sw.classList.toggle('is-dark', nextDark);
+              sw.setAttribute('aria-pressed', nextDark ? 'true' : 'false');
+              if (lbl) lbl.textContent = nextDark ? 'Dark mode' : 'Light mode';
+              const reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+              if (!revealLayer || reduced) {
+                document.body.classList.toggle('theme-dark', nextDark);
+                return;
+              }
+              const r = sw.getBoundingClientRect();
+              const cx = r.left + r.width / 2;
+              const cy = r.top + r.height / 2;
+              const maxR = Math.hypot(Math.max(cx, window.innerWidth - cx), Math.max(cy, window.innerHeight - cy));
+              revealLayer.style.transition = 'none';
+              revealLayer.style.background = nextDark ? 'rgba(9, 15, 28, 0.92)' : 'rgba(244, 247, 252, 0.92)';
+              revealLayer.style.opacity = '1';
+              revealLayer.style.clipPath = `circle(18px at ${cx}px ${cy}px)`;
+              void revealLayer.offsetWidth;
+              revealLayer.style.transition = 'clip-path 420ms cubic-bezier(0.22, 1, 0.36, 1), opacity 220ms ease 260ms';
+              revealLayer.style.clipPath = `circle(${maxR.toFixed(1)}px at ${cx}px ${cy}px)`;
+              setTimeout(() => { document.body.classList.toggle('theme-dark', nextDark); }, 150);
+              setTimeout(() => { revealLayer.style.opacity = '0'; }, 300);
+            });
+          }
+          const outBtn = root.querySelector('#sheet-signout-btn');
+          if (outBtn) outBtn.addEventListener('click', performPortalSignOut);
+        }, { sheet: true, sheetClean: true });
+      }
+
+      const homeProfileMenuBtn = document.getElementById('home-profile-menu-btn');
+      if (homeProfileMenuBtn) {
+        homeProfileMenuBtn.addEventListener('click', openProfileMenuSheet);
       }
 
       // Profile: Academic program -> asks "Are you sure you want to edit?" first, then clean sheet with green-fill Submitted button
@@ -4794,8 +4964,19 @@
         renderSem(0);
         reqSubview.querySelector('#proto-apply-course').addEventListener('click', async () => {
           const yr = getCurrentStudent().year_level;
-          state.pendingCourseRequest = { requested_course: c[0], requested_year: yr, status: 'pending' };
           state.student.course = c[0];
+          state.student.course_short = courseToShort(c[0]);
+          if (state.isEphemeralGuest) {
+            if (state.guestDraft) {
+              state.guestDraft.course = c[0];
+              state.guestDraft.course_short = courseToShort(c[0]);
+              try { sessionStorage.setItem('aclc_guest_draft', JSON.stringify(state.guestDraft)); } catch (_) {}
+            }
+            syncAllStudentViews();
+            showReqChecklistView();
+            return;
+          }
+          state.pendingCourseRequest = { requested_course: c[0], requested_year: yr, status: 'pending' };
           syncAllStudentViews();
           await apiPost('/api/course-requests/create', { requested_course: c[0], requested_year: yr });
           showReqChecklistView();
@@ -4891,7 +5072,30 @@
                 if (reqCcLink) reqCcLink.hidden = true;
                 sb.textContent = '';
                 sb.classList.add('load');
-                await apiPost('/api/requirements/submit-all', {});
+                if (state.isEphemeralGuest) {
+                  const submitResp = await apiPost('/api/guest/submit-requirements', {
+                    full_name: state.student.full,
+                    email: state.student.email,
+                    course: state.student.course,
+                    address: state.student.address || 'Ormoc City',
+                    requirements: state.requirements.map((r) => ({ name: r.name, image_data: r.image_data || '' })),
+                  });
+                  if (submitResp && submitResp.ok && submitResp.state && submitResp.state.student) {
+                    state.isEphemeralGuest = false;
+                    state.guestDraft = null;
+                    try { sessionStorage.removeItem('aclc_guest_draft'); } catch (_) {}
+                    localStorage.setItem('aclc_active_student_id', submitResp.state.student.student_id_no);
+                    applyServerState(submitResp.state);
+                  } else {
+                    sb.disabled = false;
+                    sb.className = 'proto-submit';
+                    sb.textContent = 'Submit requirements';
+                    openOkConfirm('Submission Failed', escHtml((submitResp && submitResp.error) || 'Could not submit requirements.'), '');
+                    return;
+                  }
+                } else {
+                  await apiPost('/api/requirements/submit-all', {});
+                }
                 const reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
                 if (reduced) {
                   sb.className = 'proto-submit filling';
@@ -4955,7 +5159,14 @@
               target.submitted = true;
               target.image_data = imgData;
               renderRequirementsWithImages(true, target.id);
-              await apiPost('/api/requirements/upload', { id: target.id, image_data: imgData });
+              if (state.isEphemeralGuest) {
+                if (state.guestDraft) {
+                  state.guestDraft.requirements = state.requirements.map((r) => ({ ...r }));
+                  try { sessionStorage.setItem('aclc_guest_draft', JSON.stringify(state.guestDraft)); } catch (_) {}
+                }
+              } else {
+                await apiPost('/api/requirements/upload', { id: target.id, image_data: imgData });
+              }
             }
             pendingReqUploadId = null;
           };
@@ -5007,7 +5218,11 @@
             return;
           }
           if (resp && resp.state && resp.state.student) {
+            state.isEphemeralGuest = false;
+            state.guestDraft = null;
+            try { sessionStorage.removeItem('aclc_guest_draft'); } catch (_) {}
             localStorage.setItem('aclc_active_student_id', resp.state.student.student_id_no);
+            applyServerState(resp.state);
           }
           localStorage.setItem('aclc_has_logged_in', '1');
           renderNotifRows(false);
@@ -5042,10 +5257,17 @@
                 <button type="submit" class="primary-navy-btn" id="guest-start-btn" style="margin-block-start:0.2rem;">Start Application</button>
               </form>
             `, (root) => {
+              const nameInp = root.querySelector('#guest-name-inp');
+              if (nameInp) {
+                nameInp.addEventListener('blur', () => {
+                  nameInp.value = titleCaseName(nameInp.value);
+                });
+              }
               root.querySelector('#guest-apply-form').addEventListener('submit', async (ev) => {
                 ev.preventDefault();
                 const errEl = root.querySelector('#guest-apply-err');
-                const fn = (root.querySelector('#guest-name-inp').value || '').trim().replace(/\s+/g, ' ');
+                const fn = titleCaseName(root.querySelector('#guest-name-inp').value || '');
+                if (nameInp) nameInp.value = fn;
                 const em = (root.querySelector('#guest-email-inp').value || '').trim();
                 const cr = root.querySelector('#guest-course-sel').value;
                 const nameParts = fn.split(' ').filter((p) => /[a-zA-Z]/.test(p));
@@ -5065,8 +5287,15 @@
                   }
                   return;
                 }
-                if (resp.state && resp.state.student) {
+                if (resp.persisted && resp.state && resp.state.student) {
+                  state.isEphemeralGuest = false;
+                  state.guestDraft = null;
+                  try { sessionStorage.removeItem('aclc_guest_draft'); } catch (_) {}
                   localStorage.setItem('aclc_active_student_id', resp.state.student.student_id_no);
+                  applyServerState(resp.state);
+                } else if (resp.guest_draft) {
+                  localStorage.removeItem('aclc_active_student_id');
+                  applyEphemeralGuestDraft(resp.guest_draft);
                 }
                 localStorage.setItem('aclc_has_logged_in', '1');
                 reqFinalSubmitted = false;
@@ -5926,9 +6155,65 @@
         if (localStorage.getItem('aclc_theme_dark') === '1') document.body.classList.add('theme-dark');
       } catch (_) {}
 
+      function applyEphemeralGuestDraft(draft) {
+        if (!draft) return;
+        state.isEphemeralGuest = true;
+        state.guestDraft = draft;
+        try { sessionStorage.setItem('aclc_guest_draft', JSON.stringify(draft)); } catch (_) {}
+        state.student.id = 0;
+        state.student.student_id_no = '';
+        state.student.first = draft.first_name || (draft.full_name || '').split(/\s+/)[0] || 'Guest';
+        state.student.full = titleCaseName(draft.full_name || 'Guest Applicant');
+        state.student.course = draft.course || 'BS Information Technology';
+        state.student.course_short = draft.course_short || courseToShort(state.student.course);
+        state.student.year_level = draft.year_level || '1st Year';
+        state.student.email = draft.email || '';
+        state.student.phone = draft.phone || '+63 900 000 0000';
+        state.student.address = draft.address || 'Ormoc City';
+        state.student.guardian = draft.guardian || 'Parent / Guardian';
+        state.student.avatar = '';
+        state.student.enrollment_status = 'applicant';
+        state.requirements = (draft.requirements || []).map((r, idx) => ({
+          id: r.id || (idx + 1),
+          name: r.name,
+          status: r.status || 'missing',
+          submitted: r.status === 'submitted' || r.status === 'approved',
+          image_data: r.image_data || '',
+          note: r.note || 'Required for admission',
+        }));
+        state.notifications = [{
+          id: 'guest-welcome',
+          time: 'Just now',
+          title: 'Welcome, Applicant!',
+          detail: 'Upload Permit, Receipt, and Promissory Note (Signed), then tap Submit requirements to apply.',
+          unread: true,
+        }];
+        state.duesMonths = [];
+        state.receipts = [];
+        state.pendingCourseRequest = null;
+        renderNotifRows(false);
+        renderRequirementsWithImages(false, null);
+        syncAllStudentViews();
+      }
+
+      // Restore ephemeral guest draft if user refreshed before submitting requirements
+      try {
+        const rawDraft = sessionStorage.getItem('aclc_guest_draft');
+        if (rawDraft && !localStorage.getItem('aclc_active_student_id')) {
+          const parsedDraft = JSON.parse(rawDraft);
+          if (parsedDraft && parsedDraft.email) applyEphemeralGuestDraft(parsedDraft);
+        }
+      } catch (_) {}
+
       // Initial hydrate & live 2.5s sync poller for two-phone real-time demo
       async function fetchActiveState() {
-        const savedId = (localStorage.getItem('aclc_active_student_id') || '').trim();
+        if (state.isEphemeralGuest) return;
+        const urlSid = (params.get('student_id_no') || '').trim();
+        if (urlSid) {
+          localStorage.setItem('aclc_active_student_id', urlSid);
+          localStorage.setItem('aclc_has_logged_in', '1');
+        }
+        const savedId = urlSid || (localStorage.getItem('aclc_active_student_id') || '').trim();
         const qs = savedId ? `?student_id_no=${encodeURIComponent(savedId)}` : '';
         try {
           const res = await fetch(`/api/state${qs}`, { cache: 'no-store' });
