@@ -2554,15 +2554,27 @@
       ];
 
       function getCalendarSpanClass(dateObj) {
+        const y = dateObj.getFullYear();
+        const m = dateObj.getMonth();
+        const day = dateObj.getDate();
+        const daysInMonth = new Date(y, m + 1, 0).getDate();
         const ymd = toYmd(dateObj);
         const dw = dateObj.getDay(); // 0=Sun, 1=Mon..6=Sat
         const colIdx = dw === 0 ? 6 : dw - 1;
+        const prevYmd = day > 1 ? toYmd(new Date(y, m, day - 1)) : '';
+        const nextYmd = day < daysInMonth ? toYmd(new Date(y, m, day + 1)) : '';
+
         for (const ev of CAMPUS_CALENDAR_EVENTS) {
           if (ev.midtermOnly && !state.isMidterm) continue;
           if (ev.start !== ev.end && ymd >= ev.start && ymd <= ev.end) {
+            const hasPrevInMonthRow = colIdx > 0 && prevYmd !== '' && prevYmd >= ev.start && prevYmd <= ev.end;
+            const hasNextInMonthRow = colIdx < 6 && nextYmd !== '' && nextYmd >= ev.start && nextYmd <= ev.end;
+            if (!hasPrevInMonthRow && !hasNextInMonthRow) {
+              return 'is-span-single';
+            }
             const cls = ['is-span'];
-            if (ymd === ev.start || colIdx === 0) cls.push('is-span-start');
-            if (ymd === ev.end || colIdx === 6) cls.push('is-span-end');
+            if (!hasPrevInMonthRow) cls.push('is-span-start');
+            if (!hasNextInMonthRow) cls.push('is-span-end');
             return cls.join(' ');
           }
         }

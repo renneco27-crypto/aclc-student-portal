@@ -2807,8 +2807,18 @@
       border-end-end-radius: 999px;
     }
     .cal-cell.is-span-single {
-      border-radius: 999px;
+      inline-size: 32px;
+      block-size: 32px;
+      background: rgba(13, 91, 217, 0.14);
+      color: #0a1f44;
+      border-radius: 50%;
     }
+    body.theme-dark .cal-cell.is-span,
+    body.theme-dark .cal-cell.is-span-single {
+      background: rgba(96, 165, 250, 0.22);
+      color: #edf3ff;
+    }
+    body.theme-dark .cal-cell.is-selected { color: #ffffff; }
     .cal-cell.is-muted { opacity: 0.32; }
     .cal-cell.is-today-ring { box-shadow: none; }
     .cal-cell.is-today-ring::before {
