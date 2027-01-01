@@ -993,7 +993,8 @@ class PortalHandler(SimpleHTTPRequestHandler):
         super().__init__(*args, directory=BASE_DIR, **kwargs)
 
     def log_message(self, format, *args):
-        if "/api/state" in (args[0] if args else "") or "/healthz" in (args[0] if args else ""):
+        first = str(args[0]) if args else ""
+        if "/api/state" in first or "/healthz" in first:
             return
         super().log_message(format, *args)
 
@@ -1027,6 +1028,11 @@ class PortalHandler(SimpleHTTPRequestHandler):
     def do_GET(self):
         parsed = urllib.parse.urlparse(self.path)
         clean_path = parsed.path
+
+        if clean_path == "/favicon.ico":
+            self.send_response(204)
+            self.end_headers()
+            return
 
         if clean_path == "/healthz":
             self._send_json({"ok": True, "db": "postgres" if is_postgres() else "sqlite"})
@@ -1099,11 +1105,15 @@ class PortalHandler(SimpleHTTPRequestHandler):
                 return
 
             if path == "/api/guest/apply":
-                full_name = (data.get("full_name") or "").strip()
+                full_name = " ".join((data.get("full_name") or "").split())
                 email = (data.get("email") or "").strip().lower()
                 course = (data.get("course") or "BS Information Technology").strip()
-                if not full_name or not email or "@" not in email:
-                    self._send_json({"ok": False, "error": "Please enter your full name and a valid email address."}, 400)
+                name_parts = [p for p in full_name.split(" ") if any(ch.isalpha() for ch in p)]
+                if len(name_parts) < 2 or len(name_parts[0]) < 2 or len(name_parts[-1]) < 2:
+                    self._send_json({"ok": False, "error": "Please enter both your First Name and Last Name (middle initial/name is optional)."}, 400)
+                    return
+                if not email or "@" not in email:
+                    self._send_json({"ok": False, "error": "Please enter a valid email address."}, 400)
                     return
                 existing = conn.execute("SELECT * FROM students WHERE LOWER(email) = LOWER(?)", (email,)).fetchone()
                 if existing:
@@ -1112,7 +1122,7 @@ class PortalHandler(SimpleHTTPRequestHandler):
                 app_no = f"APP-{now_ph().year}-{random.randint(100, 999)}"
                 while conn.execute("SELECT id FROM students WHERE student_id_no = ?", (app_no,)).fetchone():
                     app_no = f"APP-{now_ph().year}-{random.randint(100, 999)}"
-                first_name = full_name.split()[0]
+                first_name = name_parts[0]
                 c_short = course_to_short(course)
                 conn.begin()
                 new_sid = conn.insert_get_id(

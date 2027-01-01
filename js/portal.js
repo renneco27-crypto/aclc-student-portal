@@ -5026,8 +5026,8 @@
               <h3 class="alert-popup-title" style="text-align:start;font-size:1.1rem;margin-block-end:0.2rem;">Apply to ACLC College Ormoc</h3>
               <p class="alert-popup-msg" style="text-align:start;margin-block:0 0.7rem;">Start as a Guest applicant. Upload your requirements to unlock Admission Payment and your full student portal.</p>
               <form id="guest-apply-form" style="display:flex;flex-direction:column;gap:0.55rem;">
-                <label class="bento-field-label" for="guest-name-inp">Full Name</label>
-                <input class="bento-input" id="guest-name-inp" placeholder="e.g. Ana Reyes" required />
+                <label class="bento-field-label" for="guest-name-inp">Full Name (First &amp; Last)</label>
+                <input class="bento-input" id="guest-name-inp" placeholder="e.g. Ana M. Reyes" required />
                 <label class="bento-field-label" for="guest-email-inp">Email Address</label>
                 <input class="bento-input" id="guest-email-inp" type="email" placeholder="e.g. ana.reyes@gmail.com" required />
                 <label class="bento-field-label" for="guest-course-sel">Desired Course</label>
@@ -5038,17 +5038,31 @@
                   <option value="BS Tourism Management">BS Tourism Management</option>
                   <option value="BS Criminology">BS Criminology</option>
                 </select>
+                <div id="guest-apply-err" style="font-size:0.74rem;font-weight:700;color:#dc2626;" hidden></div>
                 <button type="submit" class="primary-navy-btn" id="guest-start-btn" style="margin-block-start:0.2rem;">Start Application</button>
               </form>
             `, (root) => {
               root.querySelector('#guest-apply-form').addEventListener('submit', async (ev) => {
                 ev.preventDefault();
-                const fn = (root.querySelector('#guest-name-inp').value || '').trim();
+                const errEl = root.querySelector('#guest-apply-err');
+                const fn = (root.querySelector('#guest-name-inp').value || '').trim().replace(/\s+/g, ' ');
                 const em = (root.querySelector('#guest-email-inp').value || '').trim();
                 const cr = root.querySelector('#guest-course-sel').value;
+                const nameParts = fn.split(' ').filter((p) => /[a-zA-Z]/.test(p));
+                if (nameParts.length < 2 || nameParts[0].length < 2 || nameParts[nameParts.length - 1].length < 2) {
+                  if (errEl) {
+                    errEl.textContent = 'Enter both First Name and Last Name (middle initial/name optional).';
+                    errEl.hidden = false;
+                  }
+                  return;
+                }
+                if (errEl) errEl.hidden = true;
                 const resp = await apiPost('/api/guest/apply', { full_name: fn, email: em, course: cr });
                 if (!resp || resp.ok === false) {
-                  openOkConfirm('Application Error', escHtml((resp && resp.error) || 'Could not start application.'), '');
+                  if (errEl) {
+                    errEl.textContent = (resp && resp.error) || 'Could not start application.';
+                    errEl.hidden = false;
+                  }
                   return;
                 }
                 if (resp.state && resp.state.student) {

@@ -144,7 +144,10 @@
     const students = (portalState && portalState.students) || [];
     const current = getSelectedSimId() || ((portalState && portalState.student && portalState.student.student_id_no) || '');
     sel.innerHTML = students
-      .map((s) => `<option value="${esc(s.student_id_no)}">${esc(s.full_name)} (${esc(s.student_id_no)} · ${esc(s.email || '')})</option>`)
+      .map((s) => {
+        const tag = s.enrollment_status && s.enrollment_status !== 'enrolled' ? ' [Guest]' : '';
+        return `<option value="${esc(s.student_id_no)}">${esc(s.full_name)} (${esc(s.student_id_no)} · ${esc(s.email || '')})${tag}</option>`;
+      })
       .join('') || '<option value="">No students yet</option>';
     if (students.some((s) => s.student_id_no === current)) {
       sel.value = current;

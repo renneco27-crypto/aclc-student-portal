@@ -5338,13 +5338,47 @@ body[data-enrollment="requirements_approved"] #screen-home .screen-body {
   border: 0;
   box-shadow: 0 12px 28px rgba(11, 81, 201, 0.26);
 }
+.home-adm-pay-card .action-banner-card__title {
+  color: #ffffff;
+}
 .home-adm-pay-card .action-banner-card__icon,
 .home-adm-pay-card .action-banner-card__go {
-  background: rgba(255, 255, 255, 0.16);
+  background: rgba(255, 255, 255, 0.18);
   color: #ffffff;
 }
 .home-adm-pay-card .action-banner-card__sub {
-  color: rgba(255, 255, 255, 0.85);
+  color: rgba(255, 255, 255, 0.9);
+}
+
+/* Guest mode: calm neutral-white Requirements card with ACLC blue icon for balanced hierarchy */
+body[data-enrollment="applicant"] .mini-stat-card--peach,
+body[data-enrollment="requirements_approved"] .mini-stat-card--peach {
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  box-shadow: 0 6px 18px rgba(13, 35, 74, 0.05);
+}
+body[data-enrollment="applicant"] .mini-stat-card--peach .mini-stat-card__icon,
+body[data-enrollment="requirements_approved"] .mini-stat-card--peach .mini-stat-card__icon {
+  background: #eef4ff !important;
+  color: #0d5bd9 !important;
+}
+body[data-enrollment="applicant"] .mini-stat-card--peach .mini-stat-card__sub,
+body[data-enrollment="requirements_approved"] .mini-stat-card--peach .mini-stat-card__sub {
+  color: #5b6d8a;
+}
+body.theme-dark[data-enrollment="applicant"] .mini-stat-card--peach,
+body.theme-dark[data-enrollment="requirements_approved"] .mini-stat-card--peach {
+  background: #162136 !important;
+  border-color: #253452;
+}
+body.theme-dark[data-enrollment="applicant"] .mini-stat-card--peach .mini-stat-card__icon,
+body.theme-dark[data-enrollment="requirements_approved"] .mini-stat-card--peach .mini-stat-card__icon {
+  background: #1e2e4a !important;
+  color: #60a5fa !important;
+}
+body.theme-dark[data-enrollment="applicant"] .mini-stat-card--peach .mini-stat-card__sub,
+body.theme-dark[data-enrollment="requirements_approved"] .mini-stat-card--peach .mini-stat-card__sub {
+  color: #93a7c8;
 }
 
 /* Home status row (Attendance pill + Guest sign out) */
