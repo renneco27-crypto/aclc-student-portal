@@ -1115,7 +1115,7 @@
           this.dpr = Math.min(window.devicePixelRatio || 1, 2.5);
           this.pinX = Math.round(this.rigW * 0.50);
           this.pinY = -14;
-          this.baseRopeLen = 158;
+          this.baseRopeLen = 110;
 
           if (this.canvas) {
             this.canvas.width = Math.round(this.rigW * this.dpr);
@@ -1259,8 +1259,14 @@
               if (!this.focused) return;
               const cx = (this.rigW - this.cardW) * 0.5;
               const rigRect = this.rigEl.getBoundingClientRect();
-              const targetCenterY = (window.innerHeight - 72) * 0.5;
-              const cy = Math.max(24, targetCenterY - rigRect.top - this.cardH * 0.5);
+              const headEl = document.querySelector('#screen-student-id .sid-top-stage');
+              const navEl = document.getElementById('app-bottom-nav');
+              const qrBtn = document.getElementById('open-qr-popup');
+              const headBot = headEl ? headEl.getBoundingClientRect().bottom : 100;
+              const navTop = navEl ? navEl.getBoundingClientRect().top : (window.innerHeight - 72);
+              const qrBtnH = qrBtn ? qrBtn.getBoundingClientRect().height : 48;
+              const targetCenterY = (headBot + navTop) * 0.5;
+              const cy = Math.max(24, targetCenterY - rigRect.top - this.cardH * 0.5 - qrBtnH);
               if (this.cardWrap) {
                 this.cardWrap.classList.add('is-focus-anim');
                 this.cardWrap.style.transform = `translate3d(${cx.toFixed(1)}px, ${cy.toFixed(1)}px, 0) rotate(0deg) scale(1.03)`;
