@@ -867,3 +867,69 @@ main > .toggle-card,
 .xl-preview-row b { display: block; font-size: 12.5px; }
 .xl-preview-row span { color: #5b6d8a; font-size: 12px; }
 .xl-preview-row.is-err span { color: #b91c1c; }
+
+/* ==========================================================
+   RESPONSIVE TABLET (>= 768px) & DESKTOP (>= 1024px) ADMIN
+   Mobile (< 768px) remains 100% untouched.
+   ========================================================== */
+@media (min-width: 768px) {
+  body {
+    max-width: 1160px;
+    padding: 0 24px 48px;
+  }
+
+  .top,
+  .hero {
+    padding-left: 0;
+    padding-right: 0;
+  }
+
+  main {
+    padding: 0;
+  }
+
+  #sheet {
+    top: 0;
+    bottom: 0;
+    right: 0;
+    left: auto;
+    width: 460px;
+    max-width: 92vw;
+    max-height: 100dvh;
+    border-radius: 24px 0 0 24px;
+    transform: translateX(105%);
+  }
+
+  body.open #sheet {
+    transform: translateX(0);
+  }
+}
+
+@media (min-width: 1024px) {
+  main {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0 14px;
+    align-items: start;
+  }
+
+  main > h2,
+  main > #lists,
+  main > .sim-student-card,
+  main > .toggle-card,
+  main > #fill,
+  main > #blank {
+    grid-column: 1 / -1;
+  }
+
+  #lists {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 14px;
+    align-items: start;
+  }
+
+  #lists:has(details[open]) {
+    display: block;
+  }
+}

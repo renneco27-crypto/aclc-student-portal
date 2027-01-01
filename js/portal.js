@@ -561,11 +561,15 @@
         }
         closeNotifDropdown();
         document.body.setAttribute('data-view-mode', 'single');
+        document.body.classList.toggle('is-signin-screen', screenId === 'screen-signin');
         if (screenId === 'screen-signin') {
           document.body.setAttribute('data-enrollment', 'enrolled');
         } else {
           document.body.setAttribute('data-enrollment', enrollSt);
         }
+        document.querySelectorAll('#desktop-sidebar .ds-nav-item[data-ds-screen]').forEach((item) => {
+          item.classList.toggle('is-active', item.getAttribute('data-ds-screen') === screenId);
+        });
         screens.forEach((s) => {
           const match = s.id === screenId;
           s.classList.toggle('is-current', match);
@@ -4765,6 +4769,23 @@
       if (homeProfileMenuBtn) {
         homeProfileMenuBtn.addEventListener('click', openProfileMenuSheet);
       }
+
+      // Desktop & Tablet sidebar navigation wiring
+      const dsUserBtn = document.getElementById('ds-user-btn');
+      if (dsUserBtn) dsUserBtn.addEventListener('click', openProfileMenuSheet);
+      document.querySelectorAll('#desktop-sidebar .ds-nav-item').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const enrollSt = (state.student && state.student.enrollment_status) || 'enrolled';
+          if (enrollSt !== 'enrolled' && btn.classList.contains('ds-nav-item--guest-locked')) return;
+          const targetScreen = btn.getAttribute('data-ds-screen');
+          const targetSub = btn.getAttribute('data-ds-subpanel');
+          if (targetScreen) {
+            showScreen(targetScreen, false);
+          } else if (targetSub && typeof launchSubpanelByKey === 'function') {
+            launchSubpanelByKey(targetSub, btn);
+          }
+        });
+      });
 
       // Profile: Academic program -> asks "Are you sure you want to edit?" first, then clean sheet with green-fill Submitted button
       const reqCourseBtn = document.getElementById('request-course-btn');
