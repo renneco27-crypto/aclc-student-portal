@@ -4381,6 +4381,66 @@
         const duesPending = computePendingDues().total > 0;
         const duesDot = document.getElementById('home-dues-badge');
         if (duesDot) duesDot.classList.toggle('is-hidden', !duesPending);
+
+        if (typeof syncDesktopRightPanel === 'function') syncDesktopRightPanel();
+      }
+
+      function syncDesktopRightPanel() {
+        const panel = document.getElementById('desktop-right-panel');
+        if (!panel) return;
+        const enrollSt = (state.student && state.student.enrollment_status) || 'enrolled';
+        const isGuest = enrollSt !== 'enrolled';
+        const att = state.attendance || { todayPresent: false, todayTime: '' };
+
+        const dateEl = document.getElementById('drp-date-label');
+        if (dateEl) {
+          dateEl.textContent = new Date().toLocaleDateString('en-US', { weekday: 'long', month: 'short', day: 'numeric' });
+        }
+
+        const attBadge = document.getElementById('drp-att-badge');
+        if (attBadge) {
+          attBadge.hidden = isGuest;
+          attBadge.classList.toggle('is-present', !!att.todayPresent);
+          attBadge.textContent = att.todayPresent
+            ? `Present${att.todayTime ? ' · ' + att.todayTime : ''}`
+            : 'Not scanned today';
+        }
+
+        const qrBtnEl = document.getElementById('drp-qr-btn');
+        if (qrBtnEl) qrBtnEl.hidden = isGuest;
+
+        const helpBtnEl = document.getElementById('drp-help-btn');
+        if (helpBtnEl) helpBtnEl.hidden = isGuest;
+
+        const listEl = document.getElementById('drp-schedule-list');
+        if (!listEl) return;
+        if (isGuest) {
+          const todayEvs = typeof getLoginCalendarAnnouncements === 'function' ? getLoginCalendarAnnouncements(new Date()) : [];
+          const upcoming = todayEvs.length
+            ? todayEvs.map((e) => ({ time: e.time, title: e.subject, meta: e.detail || '' }))
+            : (Array.isArray(CAMPUS_CALENDAR_EVENTS) ? CAMPUS_CALENDAR_EVENTS.slice(0, 3).map((e) => ({ time: e.start.slice(5), title: e.title, meta: e.detail || '' })) : []);
+          listEl.innerHTML = upcoming.length
+            ? upcoming.map((it) => `
+                <div class="drp-sched-item">
+                  <span class="drp-sched-time">${escHtml(it.time)}</span>
+                  <div class="drp-sched-body">
+                    <strong>${escHtml(it.title)}</strong>
+                    ${it.meta ? `<span>${escHtml(it.meta)}</span>` : ''}
+                  </div>
+                </div>`).join('')
+            : '<div class="drp-empty">No campus announcements today.</div>';
+          return;
+        }
+        const rows = typeof getScheduleRowsForDate === 'function' ? getScheduleRowsForDate(new Date()) : [];
+        listEl.innerHTML = rows.length
+          ? rows.slice(0, 5).map((r) => `
+              <div class="drp-sched-item">
+                <span class="drp-sched-time">${escHtml(r.time)}</span>
+                <div class="drp-sched-body">
+                  <strong>${escHtml(r.subject)}</strong>
+                </div>
+              </div>`).join('')
+          : '<div class="drp-empty">No classes scheduled today.</div>';
       }
 
       function applyServerState(sv) {
@@ -4793,6 +4853,30 @@
       // Desktop & Tablet sidebar navigation wiring
       const dsUserBtn = document.getElementById('ds-user-btn');
       if (dsUserBtn) dsUserBtn.addEventListener('click', openProfileMenuSheet);
+      const dsThemeBtn = document.getElementById('ds-theme-toggle');
+      if (dsThemeBtn) {
+        dsThemeBtn.addEventListener('click', () => {
+          const nextDark = !document.body.classList.contains('theme-dark');
+          document.body.classList.toggle('theme-dark', nextDark);
+          try { localStorage.setItem('aclc_theme_dark', nextDark ? '1' : '0'); } catch (_) {}
+        });
+      }
+      const drpQrBtn = document.getElementById('drp-qr-btn');
+      if (drpQrBtn) drpQrBtn.addEventListener('click', openStudentQrSheet);
+      const drpCalBtn = document.getElementById('drp-open-cal-btn');
+      if (drpCalBtn) drpCalBtn.addEventListener('click', () => openCalendarSheet(new Date()));
+      const drpHelpBtn = document.getElementById('drp-help-btn');
+      if (drpHelpBtn) {
+        drpHelpBtn.addEventListener('click', () => {
+          if (typeof launchSubpanelByKey === 'function') launchSubpanelByKey('settings-help', drpHelpBtn);
+        });
+      }
+      const drpContactsBtn = document.getElementById('drp-contacts-btn');
+      if (drpContactsBtn) {
+        drpContactsBtn.addEventListener('click', () => {
+          if (typeof openLoginSideDrawer === 'function') openLoginSideDrawer();
+        });
+      }
       document.querySelectorAll('#desktop-sidebar .ds-nav-item').forEach((btn) => {
         btn.addEventListener('click', () => {
           const enrollSt = (state.student && state.student.enrollment_status) || 'enrolled';

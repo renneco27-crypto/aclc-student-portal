@@ -68,12 +68,51 @@
           <span class="js-student-course-year">BSIT · 2nd Year</span>
         </div>
       </button>
+      <button type="button" class="ds-theme-toggle" id="ds-theme-toggle" aria-label="Toggle dark mode" title="Toggle dark mode">
+        <svg class="ds-theme-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.2M12 19.3v2.2M4.9 4.9l1.6 1.6M17.5 17.5l1.6 1.6M2.5 12h2.2M19.3 12h2.2M4.9 19.1l1.6-1.6M17.5 6.5l1.6-1.6"/></svg>
+        <svg class="ds-theme-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.8A8.5 8.5 0 1 1 11.2 3a6.8 6.8 0 0 0 9.8 9.8Z"/></svg>
+      </button>
     </div>
   </aside>
 
   <main class="screens-stage" id="screens-stage">
 %%PANELS%%
   </main>
+
+  <aside class="desktop-right-panel" id="desktop-right-panel" aria-label="Campus Overview Side Panel">
+    <div class="drp-card drp-card--status">
+      <div class="drp-status-top">
+        <span class="drp-course-pill js-student-course-year">BSIT · 2nd Year</span>
+        <span class="home-att-pill" id="drp-att-badge">Not scanned today</span>
+      </div>
+      <div class="drp-status-name js-student-full">Student</div>
+      <div class="drp-status-sub">ID No. <span class="js-student-id-no">—</span></div>
+      <button type="button" class="primary-navy-btn drp-action-btn" id="drp-qr-btn">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h3v3h-3zM20 14v3M14 20h7"/></svg>
+        <span>Show Gate QR</span>
+      </button>
+    </div>
+
+    <div class="drp-card">
+      <div class="drp-card__head">
+        <div>
+          <strong class="drp-card__title">Today at ACLC</strong>
+          <span class="drp-card__sub" id="drp-date-label">Today</span>
+        </div>
+        <button type="button" class="drp-link-btn" id="drp-open-cal-btn">Calendar</button>
+      </div>
+      <div class="drp-sched-list" id="drp-schedule-list"></div>
+    </div>
+
+    <div class="drp-card drp-card--support">
+      <strong class="drp-card__title">Need help?</strong>
+      <p class="drp-support-copy">Reach campus offices or chat with the Help Desk for grades, billing, and account resets.</p>
+      <div class="drp-support-actions">
+        <button type="button" class="drp-btn drp-btn--primary" id="drp-help-btn">Open Help Desk</button>
+        <button type="button" class="drp-btn drp-btn--ghost" id="drp-contacts-btn">Campus Contacts</button>
+      </div>
+    </div>
+  </aside>
 %%OVERLAYS%%
   <script src="/js/assets.js"></script>
   <script src="/js/portal.js"></script>
