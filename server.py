@@ -7,10 +7,13 @@ automatically switches to Supabase PostgreSQL when DATABASE_URL is set (Render).
 
 import base64
 import datetime
+import hashlib
+import hmac
 import json
 import os
 import random
 import re
+import secrets
 import sqlite3
 import urllib.error
 import urllib.parse
@@ -136,6 +139,38 @@ def title_case_name(raw):
         else:
             out.append(part[0].upper() + part[1:])
     return " ".join(out)
+
+
+def hash_password(plain):
+    pw = str(plain or "")
+    salt = secrets.token_hex(16)
+    digest = hashlib.pbkdf2_hmac("sha256", pw.encode("utf-8"), bytes.fromhex(salt), 120_000).hex()
+    return f"pbkdf2_sha256${salt}${digest}"
+
+
+def verify_password(plain, stored):
+    raw = str(stored or "").strip()
+    if not raw or "$" not in raw:
+        return False
+    parts = raw.split("$")
+    if len(parts) != 3 or parts[0] != "pbkdf2_sha256":
+        return False
+    try:
+        salt_bytes = bytes.fromhex(parts[1])
+        expected = parts[2]
+    except Exception:
+        return False
+    candidate = hashlib.pbkdf2_hmac("sha256", str(plain or "").encode("utf-8"), salt_bytes, 120_000).hex()
+    return hmac.compare_digest(candidate, expected)
+
+
+def _sanitize_student(row_dict):
+    if not row_dict:
+        return row_dict
+    d = dict(row_dict)
+    raw_hash = (d.pop("password_hash", "") or "").strip()
+    d["has_password"] = bool(raw_hash)
+    return d
 
 
 def _row_to_dict(row):
@@ -377,6 +412,8 @@ def _migrate_sqlite(raw_conn):
             raw_conn.execute("ALTER TABLE students ADD COLUMN longitude REAL")
         if "enrollment_status" not in stu_cols:
             raw_conn.execute("ALTER TABLE students ADD COLUMN enrollment_status TEXT NOT NULL DEFAULT 'enrolled'")
+        if "password_hash" not in stu_cols:
+            raw_conn.execute("ALTER TABLE students ADD COLUMN password_hash TEXT NOT NULL DEFAULT ''")
 
     dues_cols = {r[1] for r in raw_conn.execute("PRAGMA table_info(dues_months)").fetchall()}
     if dues_cols and ("category" not in dues_cols or "error_message" not in dues_cols):
@@ -587,6 +624,10 @@ def init_db():
                         conn.rollback()
                     continue
                 conn.execute(stmt)
+            try:
+                conn.execute("ALTER TABLE public.students ADD COLUMN IF NOT EXISTS password_hash TEXT NOT NULL DEFAULT ''")
+            except Exception:
+                conn.rollback()
             conn.commit()
         else:
             with open(SCHEMA_PATH, "r", encoding="utf-8") as f:
@@ -927,7 +968,7 @@ def build_portal_state(conn, student_id_no=None):
 
     # Multi-table LEFT JOIN: all students with today's attendance status
     all_students = [
-        _row_to_dict(r)
+        _sanitize_student(_row_to_dict(r))
         for r in conn.execute(
             """SELECT s.*, a.scanned_at AS today_scanned_at, a.status AS today_attendance_status
                FROM students s
@@ -968,7 +1009,7 @@ def build_portal_state(conn, student_id_no=None):
             pass
 
     return {
-        "student": _row_to_dict(row),
+        "student": _sanitize_student(_row_to_dict(row)),
         "students": all_students,
         "pendingCourseRequest": _row_to_dict(pending_req) if pending_req else None,
         "courseRequests": all_course_reqs,
@@ -1162,6 +1203,14 @@ class PortalHandler(SimpleHTTPRequestHandler):
                     (id_in, id_in),
                 ).fetchone()
                 if match:
+                    stored_hash = (match["password_hash"] or "").strip() if "password_hash" in match.keys() else ""
+                    if stored_hash:
+                        if not pw_in or not verify_password(pw_in, stored_hash):
+                            self._send_json({"ok": False, "error": "Incorrect password. Please try again."}, 401)
+                            return
+                    elif pw_in:
+                        conn.execute("UPDATE students SET password_hash = ? WHERE id = ?", (hash_password(pw_in), match["id"]))
+                        conn.commit()
                     self._send_json({"ok": True, "role": "student", "state": build_portal_state(conn, match["student_id_no"])})
                     return
                 self._send_json({"ok": False, "error": f"Account '{id_in}' not found."}, 404)
@@ -1306,6 +1355,9 @@ class PortalHandler(SimpleHTTPRequestHandler):
                     if coord_col in data and data[coord_col] is not None and data[coord_col] != "":
                         fields.append(f"{coord_col} = ?")
                         vals.append(float(data[coord_col]))
+                if "password" in data and str(data["password"] or "").strip():
+                    fields.append("password_hash = ?")
+                    vals.append(hash_password(str(data["password"]).strip()))
                 if fields and sid:
                     vals.append(sid)
                     conn.execute(f"UPDATE students SET {', '.join(fields)} WHERE id = ?", tuple(vals))
@@ -1919,6 +1971,7 @@ class PortalHandler(SimpleHTTPRequestHandler):
                 new_year = (data.get("year_level") or "").strip()
                 new_addr = (data.get("address") or "").strip()
                 new_guardian = (data.get("guardian") or "").strip()
+                new_password = (data.get("password") or "").strip()
                 if new_id and new_id.lower() != str(target["student_id_no"] or "").lower():
                     dup_id = conn.execute(
                         "SELECT id FROM students WHERE LOWER(student_id_no) = LOWER(?) AND id != ?",
@@ -1949,6 +2002,8 @@ class PortalHandler(SimpleHTTPRequestHandler):
                     conn.execute("UPDATE students SET address = ? WHERE id = ?", (new_addr, target["id"]))
                 if new_guardian:
                     conn.execute("UPDATE students SET guardian = ? WHERE id = ?", (new_guardian, target["id"]))
+                if new_password:
+                    conn.execute("UPDATE students SET password_hash = ? WHERE id = ?", (hash_password(new_password), target["id"]))
                 conn.commit()
                 self._send_json({"ok": True, "student_id_no": new_id or target["student_id_no"], "state": build_portal_state(conn, new_id or target["student_id_no"])})
                 return
@@ -1961,6 +2016,8 @@ class PortalHandler(SimpleHTTPRequestHandler):
                 year_level = (data.get("year_level") or "1st Year").strip()
                 address = (data.get("address") or "Ormoc City").strip()
                 guardian = (data.get("guardian") or "Parent / Guardian").strip() or "Parent / Guardian"
+                raw_pw = (data.get("password") or "").strip()
+                pw_hash = hash_password(raw_pw) if raw_pw else ""
                 status_val = (data.get("enrollment_status") or "enrolled").strip()
                 if status_val not in ("applicant", "requirements_approved", "enrolled"):
                     status_val = "enrolled"
@@ -1980,9 +2037,9 @@ class PortalHandler(SimpleHTTPRequestHandler):
                 conn.begin()
                 new_sid = conn.insert_get_id(
                     """INSERT INTO students
-                       (student_id_no, first_name, full_name, course, course_short, year_level, email, phone, address, guardian, gate_enrolled, enrollment_status)
-                       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?)""",
-                    (new_id, first_name, full_name, course, c_short, year_level, email, "+63 912 000 0000", address, guardian, status_val),
+                       (student_id_no, first_name, full_name, course, course_short, year_level, email, phone, address, guardian, password_hash, gate_enrolled, enrollment_status)
+                       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?)""",
+                    (new_id, first_name, full_name, course, c_short, year_level, email, "+63 912 000 0000", address, guardian, pw_hash, status_val),
                 )
                 for rname in REQUIRED_DOCS:
                     conn.execute("INSERT INTO requirements (student_id, name, status) VALUES (?, ?, 'missing')", (new_sid, rname))

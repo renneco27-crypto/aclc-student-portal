@@ -3895,11 +3895,31 @@
                 <strong style="font-size:0.84rem;">Account Privacy Controls</strong>
                 ${rows.map(([k, lbl]) => `<div class="toggle-row"><span>${lbl}</span><button type="button" class="pill-switch ${state.prefs[k] ? 'is-on' : ''}" data-pref="${k}"></button></div>`).join('')}
               </div>
+              <div class="bento-form-card" style="display:flex;flex-direction:column;gap:0.5rem;">
+                <strong style="font-size:0.84rem;">Change Password</strong>
+                <input class="bento-input" id="priv-new-pw" type="password" placeholder="Enter new password" autocomplete="new-password" />
+                <button type="button" class="bento-action-btn bento-action-btn--blue" id="priv-save-pw-btn">Save Password</button>
+              </div>
               <button type="button" class="bento-action-btn bento-action-btn--blue" id="export-data-btn">Download My Portal Data</button>
             `;
             container.querySelectorAll('[data-pref]').forEach((sw) => sw.addEventListener('click', () => {
               const k = sw.getAttribute('data-pref'); state.prefs[k] = !state.prefs[k]; sw.classList.toggle('is-on', state.prefs[k]);
             }));
+            container.querySelector('#priv-save-pw-btn').addEventListener('click', async () => {
+              const pwInp = container.querySelector('#priv-new-pw');
+              const pw = (pwInp && pwInp.value ? pwInp.value : '').trim();
+              if (pw.length < 4) {
+                openOkConfirm('Password Too Short', 'Please enter at least 4 characters.', '');
+                return;
+              }
+              const resp = await apiPost('/api/profile/update', { password: pw });
+              if (resp && resp.ok) {
+                pwInp.value = '';
+                openOkConfirm('Password Saved', 'Your account password has been updated securely.', '');
+              } else {
+                openOkConfirm('Error', escHtml((resp && resp.error) || 'Could not update password.'), '');
+              }
+            });
             container.querySelector('#export-data-btn').addEventListener('click', () => {
               openPopup('', '', `
                 <div class="export-sheet-body">

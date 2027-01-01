@@ -19,6 +19,7 @@ CREATE TABLE IF NOT EXISTS public.students (
     longitude         DOUBLE PRECISION,
     guardian          TEXT    NOT NULL,
     avatar            TEXT    NOT NULL DEFAULT '',
+    password_hash     TEXT    NOT NULL DEFAULT '',
     gate_enrolled     INTEGER NOT NULL DEFAULT 0 CHECK (gate_enrolled IN (0, 1)),
     enrollment_status TEXT    NOT NULL DEFAULT 'enrolled' CHECK (enrollment_status IN ('applicant', 'requirements_approved', 'enrolled')),
     created_at        TIMESTAMPTZ NOT NULL DEFAULT NOW()

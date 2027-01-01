@@ -446,6 +446,7 @@
       </div>
       <input id="stu-addr" placeholder="City / Address" value="${esc(st.address || 'Ormoc City')}" />
       <input id="stu-guardian" placeholder="Guardian Name" value="${esc(st.guardian || '')}" />
+      <input id="stu-password" type="password" placeholder="Password (leave blank to keep current)" autocomplete="new-password" />
       <div class="actions">
         <button type="button" class="btn" id="stu-add-new">Add Student ID</button>
         <button type="button" class="btn alt" id="stu-update-cur">Update Active</button>
@@ -1034,6 +1035,7 @@
         year_level: $('stu-year').value,
         address: ($('stu-addr').value || 'Ormoc City').trim(),
         guardian: ($('stu-guardian') ? $('stu-guardian').value : '').trim(),
+        password: ($('stu-password') ? $('stu-password').value : '').trim(),
         target_student_id_no: origId,
       };
       if (!payload.student_id_no || !payload.full_name || !payload.email || !payload.email.includes('@')) {
