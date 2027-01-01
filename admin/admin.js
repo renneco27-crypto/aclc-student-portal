@@ -8,9 +8,12 @@
 
   let portalState = null;
   let approvalData = { course: [], exam: [], req: [] };
-  let stream = null;
+  let qrScanner = null;
+  let scanningStopped = false;
   let timer = null;
   let parsedExcelRows = [];
+  let activeTool = null;
+  let activeTicketId = null;
   const page = {};
   const query = {};
 
@@ -28,7 +31,11 @@
     clearTimeout(timer);
     timer = setTimeout(() => {
       $('toast').className = '';
-    }, 2200);
+    }, 2400);
+  }
+
+  function getSelectedSimId() {
+    return (localStorage.getItem('aclc_admin_sim_student_id') || '').trim();
   }
 
   async function apiGet(url) {
@@ -37,21 +44,49 @@
   }
 
   async function apiPost(url, payload) {
+    const simId = getSelectedSimId();
+    const bodyObj = Object.assign({}, payload || {});
+    if (simId && !bodyObj.student_id_no) {
+      bodyObj.student_id_no = simId;
+    }
     const r = await fetch(url, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(payload || {}),
+      body: JSON.stringify(bodyObj),
     });
     return r.json();
   }
 
   function hydrateFromState(st) {
     portalState = st || {};
+
+    const dbPill = $('db-mode-pill');
+    if (dbPill) {
+      const isPg = portalState.dbMode === 'postgres';
+      dbPill.textContent = isPg ? 'Supabase PostgreSQL · Live' : 'Local SQLite';
+      dbPill.classList.toggle('is-live', isPg);
+    }
+
     const mtBtn = $('midterm-toggle');
     if (mtBtn) {
       const on = !!portalState.isMidterm;
       mtBtn.classList.toggle('is-on', on);
       mtBtn.setAttribute('aria-checked', on ? 'true' : 'false');
+    }
+
+    // Update Help Desk & Attendance Today badges
+    const tickets = Array.isArray(portalState.allHelpTickets) ? portalState.allHelpTickets : [];
+    const unreadTickets = tickets.filter((t) => t.admin_unread).length;
+    const hdBadge = $('helpdesk-badge');
+    if (hdBadge) {
+      hdBadge.hidden = unreadTickets === 0;
+      hdBadge.textContent = String(unreadTickets);
+    }
+
+    const roster = Array.isArray(portalState.todayAttendanceRoster) ? portalState.todayAttendanceRoster : [];
+    const attBadge = $('att-today-badge');
+    if (attBadge) {
+      attBadge.textContent = `${roster.length} today`;
     }
 
     const courses = (portalState.courseRequests || [])
@@ -66,42 +101,64 @@
     const exams = (portalState.examSubmissions || []).map((e) => ({
       id: e.id,
       who: e.full_name || e.student_id_no || 'Student',
-      detail: `${e.subject} · Score ${e.score}/${e.total}`,
+      detail: `${e.subject} · Score ${e.score}/${e.total} (${e.pct ?? Math.round((e.score / Math.max(1, e.total)) * 100)}%)`,
       date: e.submitted_at || Date.now(),
     }));
 
-    const reqs = (portalState.requirements || [])
+    const allReqs = Array.isArray(portalState.allRequirements) && portalState.allRequirements.length
+      ? portalState.allRequirements
+      : (portalState.requirements || []);
+    const reqs = allReqs
       .filter((r) => r.status === 'submitted' || r.status === 'pending')
       .map((r) => ({
         id: r.id,
-        who: (portalState.student && portalState.student.full_name) || 'Student',
+        who: r.full_name || (portalState.student && portalState.student.full_name) || 'Student',
+        student_id_no: r.student_id_no || (portalState.student && portalState.student.student_id_no) || '',
         detail: r.name,
+        image_data: r.image_data || '',
         date: r.updated_at || Date.now(),
       }));
 
     approvalData = { course: courses, exam: exams, req: reqs };
     renderSimStudentSelect();
     render();
+
+    // Live-refresh open Help Desk chat or Attendance roster if sheet is currently open
+    if (document.body.classList.contains('open')) {
+      if (activeTool === 'helpdesk') {
+        if (activeTicketId !== null) {
+          refreshAdminChatThread();
+        } else if ($('helpdesk-inbox-list')) {
+          $('helpdesk-inbox-list').innerHTML = renderHelpInboxRows();
+        }
+      } else if (activeTool === 'scan' && $('att-roster-list')) {
+        $('att-roster-list').innerHTML = renderAttendanceRosterHtml();
+        if ($('att-roster-count')) $('att-roster-count').textContent = String(roster.length);
+      }
+    }
   }
 
   function renderSimStudentSelect() {
     const sel = $('sim-student-select');
     if (!sel) return;
-    const regNames = ((portalState && portalState.students) || [])
-      .map((s) => s.full_name)
-      .filter(Boolean);
-    const defaults = ['Lawrence Cortes', 'Maria Santos', 'Carlo Reyes'];
-    const namesList = [...new Set([...regNames, ...defaults])];
-    const current = localStorage.getItem('aclc_proto_sim_student') || namesList[0] || '';
-    sel.innerHTML = namesList
-      .map((n) => `<option value="${esc(n)}">${esc(n)}</option>`)
-      .join('');
-    if (namesList.includes(current)) sel.value = current;
+    const students = (portalState && portalState.students) || [];
+    const current = getSelectedSimId() || ((portalState && portalState.student && portalState.student.student_id_no) || '');
+    sel.innerHTML = students
+      .map((s) => `<option value="${esc(s.student_id_no)}">${esc(s.full_name)} (${esc(s.student_id_no)} · ${esc(s.email || '')})</option>`)
+      .join('') || '<option value="">No students yet</option>';
+    if (students.some((s) => s.student_id_no === current)) {
+      sel.value = current;
+    } else if (students[0]) {
+      sel.value = students[0].student_id_no;
+      localStorage.setItem('aclc_admin_sim_student_id', students[0].student_id_no);
+    }
   }
 
   async function loadState() {
     try {
-      const st = await apiGet('/api/state');
+      const simId = getSelectedSimId();
+      const qs = simId ? `?student_id_no=${encodeURIComponent(simId)}` : '';
+      const st = await apiGet(`/api/state${qs}`);
       hydrateFromState(st);
     } catch {
       toast('Could not load server state');
@@ -117,25 +174,45 @@
   function rows(k) {
     const q = (query[k] || '').toLowerCase();
     const list = approvalData[k] || [];
-    const found = list.filter((r) => `${r.who} ${r.detail}`.toLowerCase().includes(q));
+    const found = list.filter((r) => `${r.who} ${r.detail} ${r.student_id_no || ''}`.toLowerCase().includes(q));
     const last = Math.max(0, Math.ceil(found.length / 5) - 1);
     const p = Math.min(page[k] || 0, last);
     page[k] = p;
 
+    let approveAllHtml = '';
+    if (k === 'req' && found.length > 0) {
+      const uniqStudents = [...new Map(found.filter((r) => r.student_id_no).map((r) => [r.student_id_no, r.who])).entries()];
+      approveAllHtml = uniqStudents
+        .map(([sidNo, fullName]) => `<button type="button" class="btn btn-approve-all" data-approve-all-stu="${esc(sidNo)}">Approve all for ${esc(fullName)}</button>`)
+        .join('');
+    }
+
     const body =
       found
         .slice(p * 5, p * 5 + 5)
-        .map(
-          (r) => `
-          <div class="item">
-            <b>${esc(r.who)}</b>
-            <p>${esc(r.detail)} · ${esc(formatShortDate(r.date))}</p>
-            <div class="actions">
-              <button class="btn" data-act="approved" data-id="${r.id}">Approve</button>
-              <button class="btn alt" data-act="rejected" data-id="${r.id}">Reject</button>
-            </div>
-          </div>`
-        )
+        .map((r) => {
+          if (k === 'exam') {
+            // Exam submissions: NO Approve / Reject buttons — read-only score + Allow retake button
+            return `
+              <div class="item">
+                <b>${esc(r.who)}</b>
+                <p>${esc(r.detail)} · ${esc(formatShortDate(r.date))}</p>
+                <div class="actions">
+                  <button class="btn alt" data-act="retake" data-id="${r.id}">Allow retake</button>
+                </div>
+              </div>`;
+          }
+          return `
+            <div class="item">
+              ${r.image_data ? `<img class="req-thumb-sm" src="${esc(r.image_data)}" alt="${esc(r.detail)}" />` : ''}
+              <b>${esc(r.who)}</b>
+              <p>${esc(r.detail)} · ${esc(formatShortDate(r.date))}</p>
+              <div class="actions">
+                <button class="btn" data-act="approved" data-id="${r.id}">Approve</button>
+                <button class="btn alt" data-act="rejected" data-id="${r.id}">Reject</button>
+              </div>
+            </div>`;
+        })
         .join('') || '<p class="note item">Nothing to review.</p>';
 
     const pager = last
@@ -145,7 +222,7 @@
           <button data-step="1" aria-label="Next page" ${p < last ? '' : 'disabled'}>›</button>
         </div>`
       : '';
-    return body + pager;
+    return approveAllHtml + body + pager;
   }
 
   function render() {
@@ -166,7 +243,7 @@
   function focusPanel(animate) {
     const open = document.querySelector('details[open]');
     document
-      .querySelectorAll('main>h2:not(:first-of-type),main>.card,main>.toggle-card,main>.btn,#lists>details')
+      .querySelectorAll('main>h2:not(:first-of-type),main>.card,main>.sim-student-card,main>.toggle-card,main>.btn,#lists>details')
       .forEach((el) => {
         el.getAnimations().forEach((a) => a.cancel());
         const away = !!open && el !== open;
@@ -190,15 +267,115 @@
   document.addEventListener('toggle', () => focusPanel(true), true);
 
   function stopCamera() {
-    if (stream) {
-      stream.getTracks().forEach((t) => t.stop());
-      stream = null;
+    scanningStopped = true;
+    if (qrScanner) {
+      const inst = qrScanner;
+      qrScanner = null;
+      inst.stop().catch(() => {}).finally(() => {
+        try { inst.clear(); } catch (_) {}
+      });
     }
   }
 
   function closeSheet() {
     stopCamera();
+    activeTool = null;
+    activeTicketId = null;
     document.body.classList.remove('open');
+  }
+
+  function renderAttendanceRosterHtml() {
+    const roster = (portalState && portalState.todayAttendanceRoster) || [];
+    if (!roster.length) {
+      return '<p class="note" style="padding:10px 0;">No students scanned in today yet.</p>';
+    }
+    return roster
+      .map(
+        (r) => `
+        <div class="att-roster-row">
+          <div>
+            <b>${esc(r.full_name)}</b>
+            <span>${esc(r.student_id_no)} · ${esc(r.course_short || '')} ${esc(r.year_level || '')} · ${esc(r.address || '')}</span>
+          </div>
+          <span class="att-roster-time">${esc(r.scanned_at)}</span>
+        </div>`
+      )
+      .join('');
+  }
+
+  function renderHelpInboxRows() {
+    const tickets = (portalState && portalState.allHelpTickets) || [];
+    if (!tickets.length) {
+      return '<p class="note" style="padding:12px 0;">No Help Desk tickets yet. Ask a student to send a ticket from Profile → Help and support.</p>';
+    }
+    return tickets
+      .map(
+        (t) => `
+        <button type="button" class="help-inbox-row ${t.admin_unread ? 'is-unread' : ''}" data-open-admin-ticket="${t.id}">
+          <span class="help-inbox-dot" aria-hidden="true"></span>
+          <div class="help-inbox-meta">
+            <b>${esc(t.full_name || 'Student')} · ${esc(t.topic)}</b>
+            <span>${esc(t.student_id_no || '')} — ${esc(t.last_message || 'No messages')}</span>
+          </div>
+          <span style="color:#0d5bd9;font-weight:800;font-size:12px;">Open ›</span>
+        </button>`
+      )
+      .join('');
+  }
+
+  function renderAdminChatMessages(ticket) {
+    const msgs = (ticket && ticket.messages) || [];
+    return msgs
+      .map((m) => {
+        const isAdm = m.sender_role === 'admin';
+        const timeStr = m.created_at ? String(m.created_at).slice(11, 16) : '';
+        return `
+          <div class="admin-msgr-msg ${isAdm ? 'admin-msgr-msg--admin' : 'admin-msgr-msg--student'}">
+            <div>${esc(m.body)}</div>
+            <small>${isAdm ? 'Admin (You)' : esc(ticket.full_name || 'Student')}${timeStr ? ' · ' + esc(timeStr) : ''}</small>
+          </div>`;
+      })
+      .join('');
+  }
+
+  function refreshAdminChatThread() {
+    if (activeTicketId === null) return;
+    const thread = $('admin-msgr-thread');
+    if (!thread) return;
+    const ticket = ((portalState && portalState.allHelpTickets) || []).find((t) => Number(t.id) === Number(activeTicketId));
+    if (!ticket) return;
+    const prev = Number(thread.dataset.msgCount || '0');
+    const next = (ticket.messages || []).length;
+    if (prev !== next) {
+      thread.dataset.msgCount = String(next);
+      thread.innerHTML = renderAdminChatMessages(ticket);
+      thread.scrollTop = thread.scrollHeight;
+    }
+  }
+
+  function openAdminTicketChat(tid) {
+    activeTicketId = Number(tid);
+    const ticket = ((portalState && portalState.allHelpTickets) || []).find((t) => Number(t.id) === activeTicketId);
+    if (!ticket) return;
+    apiPost('/api/help/tickets/read', { ticket_id: activeTicketId, role: 'admin' }).then((resp) => {
+      if (resp.state) hydrateFromState(resp.state);
+    });
+    $('title').textContent = `${ticket.full_name || 'Student'} · Chat`;
+    $('body').innerHTML = `
+      <button type="button" class="btn alt" id="adm-chat-back" style="margin-bottom:10px;">← All Tickets</button>
+      <p class="note" style="margin-bottom:8px;">Ticket #${ticket.id} · <b>${esc(ticket.topic)}</b> (${esc(ticket.student_id_no)})</p>
+      <div class="admin-msgr-thread" id="admin-msgr-thread" data-msg-count="${(ticket.messages || []).length}">
+        ${renderAdminChatMessages(ticket)}
+      </div>
+      <form class="admin-msgr-composer" id="admin-msgr-form">
+        <input id="admin-msgr-inp" placeholder="Reply to student…" autocomplete="off" required />
+        <button type="submit">Send</button>
+      </form>
+      <div class="divider-label">Quick Billing Fix</div>
+      <button type="button" class="btn alt" id="adm-fix-billing-btn" data-fix-stu="${esc(ticket.student_id_no)}">Fix Socials Night / Billing Error for ${esc(ticket.full_name)}</button>
+    `;
+    const th = $('admin-msgr-thread');
+    if (th) th.scrollTop = th.scrollHeight;
   }
 
   function renderStudentSheet() {
@@ -236,8 +413,8 @@
             (s) => `
           <div class="student-row">
             <div class="meta">
-              <b>${esc(s.full_name)}</b>
-              <span>${esc(s.student_id_no)} · ${esc(s.email || '')} · ${esc(s.course_short || s.course)} (${esc(s.year_level)})</span>
+              <b>${esc(s.full_name)} · ${esc(s.enrollment_status || 'enrolled')}</b>
+              <span>${esc(s.student_id_no)} · ${esc(s.email || '')} · ${esc(s.course_short || s.course)} (${esc(s.year_level)}) · ${esc(s.address || 'No location')}</span>
             </div>
           </div>`
           )
@@ -289,21 +466,63 @@
     `;
   }
 
+  function renderEventDuesSheet() {
+    const students = (portalState && portalState.students) || [];
+    return `
+      <label class="note" for="ev-stu-sel"><b>Send to</b></label>
+      <select id="ev-stu-sel">
+        <option value="ALL">All Enrolled Students</option>
+        ${students.map((s) => `<option value="${esc(s.student_id_no)}">${esc(s.full_name)} (${esc(s.student_id_no)})</option>`).join('')}
+      </select>
+      <button type="button" class="btn" id="ev-preset-midterm-socials">Post Midterm (₱250) + Socials Night (₱150 w/ error)</button>
+      <p class="note" style="margin:8px 0 12px;">Triggers the swaying notification bell on the student's phone. Socials Night intentionally returns <i>"Your payment did not come through"</i> to demo Help Desk Chat.</p>
+      <div class="divider-label">Or Post Custom Fee</div>
+      <input id="ev-label" placeholder="Fee Title (e.g. Lab Fee)" />
+      <div class="row-inline">
+        <input id="ev-amt" type="number" value="150" placeholder="Amount" />
+        <select id="ev-cat">
+          <option value="event">Event</option>
+          <option value="midterm">Midterm</option>
+          <option value="council">Council</option>
+        </select>
+      </div>
+      <input id="ev-err" placeholder="Optional error message (leave blank for normal)" />
+      <button type="button" class="btn alt" id="ev-custom-btn">Post Custom Fee</button>
+    `;
+  }
+
   function openTool(key) {
+    stopCamera();
     parsedExcelRows = [];
+    activeTool = key;
+    activeTicketId = null;
     const st = (portalState && portalState.student) || {};
+    const roster = (portalState && portalState.todayAttendanceRoster) || [];
+    const defaultCashAmt = st.enrollment_status === 'requirements_approved' ? 500 : 50;
     const defs = {
-      scan: [
-        'Scan and enroll',
-        `<video id="cam" autoplay muted playsinline></video>
-         <p class="note" id="status" style="margin-bottom:12px;">Point the camera at a student QR, or enter ID below.</p>
-         <input id="gate-manual" placeholder="ACLC-GATE:2026-00123 or Student ID" value="ACLC-GATE:${esc(st.student_id_no || '')}" />
-         <button class="btn" id="gate-submit">Verify &amp; Enroll</button>`,
+      helpdesk: [
+        'Help Desk Chat',
+        `<p class="note" style="margin-bottom:8px;">Reply live to student tickets. Your response turns into an animated <b>"Admin has responded"</b> card on their phone.</p>
+         <div id="helpdesk-inbox-list">${renderHelpInboxRows()}</div>`,
       ],
+      scan: [
+        'Scan & Attendance',
+        `<div id="admin-qr-reader"></div>
+         <p class="note" id="status" style="margin-bottom:8px;">Point the camera at a student's ID QR, upload a QR photo, or enter ID below.</p>
+         <label class="sample-link-btn" style="cursor:pointer;margin-bottom:10px;">
+           Scan Student QR from Photo
+           <input type="file" id="admin-qr-file" accept="image/*" hidden />
+         </label>
+         <input id="gate-manual" placeholder="ACLC-GATE:2026-00123 or Student ID" value="ACLC-GATE:${esc(st.student_id_no || '')}" />
+         <button class="btn" id="gate-submit">Verify &amp; Log Present</button>
+         <div class="divider-label">Present Today (<span id="att-roster-count">${roster.length}</span>)</div>
+         <div id="att-roster-list">${renderAttendanceRosterHtml()}</div>`,
+      ],
+      eventdues: ['Post Event / Midterm Dues', renderEventDuesSheet()],
       pay: [
         'Cash payment QR',
         `<input id="pay-id" placeholder="Student ID" value="${esc(st.student_id_no || '')}" />
-         <input id="pay-amt" type="number" placeholder="Amount" value="50" />
+         <input id="pay-amt" type="number" placeholder="Amount" value="${defaultCashAmt}" />
          <button class="btn" id="gen">Generate QR</button>
          <div id="qr"></div>
          <p class="note" id="qr-token" style="text-align:center;margin-top:8px;font-weight:700;"></p>`,
@@ -326,7 +545,8 @@
          </div>
          <button class="btn" id="cls-add-btn">Add class</button>
          <div class="divider-label">Or import Excel / CSV</div>
-         <input type="file" id="xl" data-xl-kind="cls" accept=".xlsx,.xls,.csv" aria-label="Excel file" />
+         <a class="sample-link-btn" href="/samples/classes_template.xlsx" download>Download sample Classes Excel (.xlsx)</a>
+         <input type="file" id="xl" data-xl-kind="cls" accept=".xlsx,.xls,.csv" aria-label="Excel file" style="margin-top:8px;" />
          <p class="note" id="found"></p>
          <button class="btn alt" id="xl-import-btn" data-xl-kind="cls" hidden>Import rows</button>`,
       ],
@@ -338,7 +558,8 @@
          <input id="mod-url" placeholder="https://..." />
          <button class="btn" id="mod-add-btn">Add module</button>
          <div class="divider-label">Or import Excel / CSV</div>
-         <input type="file" id="xl" data-xl-kind="module" accept=".xlsx,.xls,.csv" aria-label="Excel file" />
+         <a class="sample-link-btn" href="/samples/modules_template.xlsx" download>Download sample Modules Excel (.xlsx)</a>
+         <input type="file" id="xl" data-xl-kind="module" accept=".xlsx,.xls,.csv" aria-label="Excel file" style="margin-top:8px;" />
          <p class="note" id="found"></p>
          <button class="btn alt" id="xl-import-btn" data-xl-kind="module" hidden>Import rows</button>`,
       ],
@@ -346,8 +567,9 @@
       contacts: ['Campus contacts & FAQ', renderContactsSheet()],
       grades: [
         'Grades Excel import',
-        `<p class="note" style="margin-bottom:10px;">Import Excel: Name, Section, Subject, Component, Item, Score, Max</p>
-         <input type="file" id="xl-grades" accept=".xlsx,.xls,.csv" aria-label="Import Grades Excel" />
+        `<p class="note" style="margin-bottom:8px;">Upload Excel/CSV with columns: <b>Name, Section, Subject, Component, Item, Score, Max</b>. Saved directly to the database for live sync to the student's Grades panel.</p>
+         <a class="sample-link-btn" href="/samples/grades_template.xlsx" download>Download sample Grades Excel (.xlsx)</a>
+         <input type="file" id="xl-grades" accept=".xlsx,.xls,.csv" aria-label="Import Grades Excel" style="margin-top:10px;" />
          <p class="note" id="xl-grades-msg" style="margin-bottom:10px;"></p>
          <button class="btn alt" id="xl-grades-reset">Reset to sample grades</button>`,
       ],
@@ -365,36 +587,42 @@
     if (key === 'scan') startCameraScan();
   }
 
+  async function processGateScan(qrVal) {
+    const resp = await apiPost('/api/admin/gate/scan', { qr_value: qrVal });
+    if (resp.state) hydrateFromState(resp.state);
+    if (resp.ok) {
+      toast(`Present: ${resp.student.full_name} (${resp.scanned_at})`);
+      if ($('att-roster-list')) $('att-roster-list').innerHTML = renderAttendanceRosterHtml();
+      if ($('att-roster-count')) $('att-roster-count').textContent = String((portalState.todayAttendanceRoster || []).length);
+    } else {
+      toast(resp.error || 'Student not found');
+    }
+  }
+
   async function startCameraScan() {
+    scanningStopped = false;
+    const statusEl = $('status');
+    if (!window.Html5Qrcode) {
+      if (statusEl) statusEl.textContent = 'Scanner library unavailable. Use photo upload or manual ID entry below.';
+      return;
+    }
     try {
-      const s = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } });
-      if (!document.body.classList.contains('open') || !$('cam')) {
-        s.getTracks().forEach((t) => t.stop());
-        return;
-      }
-      stream = s;
-      $('cam').srcObject = s;
-      if (!('BarcodeDetector' in window)) {
-        $('status').textContent = 'Camera on. Use manual Verify below if QR scanning is unsupported.';
-        return;
-      }
-      const detector = new BarcodeDetector({ formats: ['qr_code'] });
-      while (stream === s) {
-        const codes = await detector.detect($('cam')).catch(() => []);
-        if (codes.length && stream === s) {
-          const val = codes[0].rawValue;
-          const resp = await apiPost('/api/admin/gate/scan', { qr_value: val });
-          if (resp.state) hydrateFromState(resp.state);
-          closeSheet();
-          toast(resp.ok ? `Enrolled ${resp.student.full_name}` : resp.error || 'Not found');
-          break;
-        }
-        await new Promise((r) => setTimeout(r, 300));
-      }
+      qrScanner = new window.Html5Qrcode('admin-qr-reader');
+      await qrScanner.start(
+        { facingMode: 'environment' },
+        { fps: 10, qrbox: { width: 220, height: 220 } },
+        async (decodedText) => {
+          if (scanningStopped) return;
+          scanningStopped = true;
+          stopCamera();
+          if (statusEl) statusEl.textContent = `Scanned: ${decodedText}`;
+          await processGateScan(decodedText);
+        },
+        () => {}
+      );
+      if (statusEl) statusEl.textContent = 'Camera active — aim at student ID QR code.';
     } catch {
-      if ($('status')) {
-        $('status').textContent = 'Camera unavailable. Enter Student ID or QR value below.';
-      }
+      if (statusEl) statusEl.textContent = 'Camera unavailable — upload a QR photo or enter ID manually below.';
     }
   }
 
@@ -406,7 +634,33 @@
       return;
     }
 
-    // Approve / Reject items in Needs approval
+    // Open admin Help Desk chat ticket
+    const openTk = t.closest('[data-open-admin-ticket]');
+    if (openTk) {
+      openAdminTicketChat(openTk.getAttribute('data-open-admin-ticket'));
+      return;
+    }
+    if (t.id === 'adm-chat-back') {
+      openTool('helpdesk');
+      return;
+    }
+    if (t.id === 'adm-fix-billing-btn') {
+      const targetStu = t.getAttribute('data-fix-stu') || '';
+      const resp = await apiPost('/api/admin/dues/fix-error', { target_student_id_no: targetStu });
+      if (resp.state) hydrateFromState(resp.state);
+      toast('Billing error cleared — student notified!');
+      return;
+    }
+
+    // Approve ALL requirements for an applicant
+    if (t.dataset.approveAllStu) {
+      const resp = await apiPost('/api/admin/requirements/approve-all', { target_student_id_no: t.dataset.approveAllStu });
+      if (resp.state) hydrateFromState(resp.state);
+      toast('All requirements approved & Admission Fee unlocked!');
+      return;
+    }
+
+    // Approve / Reject / Retake items in Needs approval
     if (t.dataset.act) {
       const k = t.closest('details').dataset.k;
       const id = Number(t.dataset.id);
@@ -414,17 +668,19 @@
       if (k === 'course') {
         const resp = await apiPost('/api/admin/course-requests/decide', { id, decision: act });
         if (resp.state) hydrateFromState(resp.state);
+        toast(act === 'approved' ? 'Course request approved' : 'Course request rejected');
       } else if (k === 'req') {
         const resp = await apiPost('/api/admin/requirements/decide', {
           id,
           status: act === 'approved' ? 'approved' : 'declined',
         });
         if (resp.state) hydrateFromState(resp.state);
-      } else if (k === 'exam') {
-        const resp = await apiPost('/api/admin/exams/decide', { id, decision: act });
+        toast(act === 'approved' ? 'Requirement approved' : 'Requirement declined');
+      } else if (k === 'exam' && act === 'retake') {
+        const resp = await apiPost('/api/admin/exams/retake', { id });
         if (resp.state) hydrateFromState(resp.state);
+        toast('Retake enabled — student notified');
       }
-      toast(act === 'approved' ? 'Approved' : 'Rejected');
       return;
     }
 
@@ -440,27 +696,74 @@
     // Gate manual verify
     if (t.id === 'gate-submit') {
       const val = ($('gate-manual').value || '').trim();
-      const resp = await apiPost('/api/admin/gate/scan', { qr_value: val });
+      await processGateScan(val);
+      return;
+    }
+
+    // Event / Midterm Dues presets & custom
+    if (t.id === 'ev-preset-midterm-socials') {
+      const target = ($('ev-stu-sel') && $('ev-stu-sel').value) || 'ALL';
+      const resp = await apiPost('/api/admin/dues/post-event', {
+        preset: 'midterm_socials',
+        target_student_id_no: target,
+      });
       if (resp.state) hydrateFromState(resp.state);
       closeSheet();
-      toast(resp.ok ? `Enrolled ${resp.student.full_name}` : resp.error || 'Student not found');
+      toast('Posted Midterm + Socials Night dues!');
+      return;
+    }
+    if (t.id === 'ev-custom-btn') {
+      const target = ($('ev-stu-sel') && $('ev-stu-sel').value) || 'ALL';
+      const label = ($('ev-label').value || '').trim();
+      const amount = Number($('ev-amt').value || 0);
+      const category = ($('ev-cat') && $('ev-cat').value) || 'event';
+      const errMsg = ($('ev-err').value || '').trim();
+      if (!label || !amount) return toast('Enter fee title and amount');
+      const resp = await apiPost('/api/admin/dues/post-event', {
+        label,
+        amount,
+        category,
+        error_message: errMsg,
+        target_student_id_no: target,
+      });
+      if (resp.state) hydrateFromState(resp.state);
+      closeSheet();
+      toast(`Posted ${label}`);
       return;
     }
 
     // Cash payment QR
     if (t.id === 'gen') {
       const amt = Number($('pay-amt').value || 50);
+      const payId = ($('pay-id').value || '').trim();
       if (!amt) return toast('Enter amount');
-      const resp = await apiPost('/api/admin/cash-qr/generate', { amount: amt });
+      const resp = await apiPost('/api/admin/cash-qr/generate', { amount: amt, target_student_id_no: payId });
       if (resp.state) hydrateFromState(resp.state);
       if (resp.ok && resp.token) {
         $('qr').innerHTML = '';
         if (window.QRCode) {
-          new QRCode($('qr'), { text: resp.token, width: 210, height: 210 });
+          new window.QRCode($('qr'), { text: resp.token, width: 210, height: 210, correctLevel: window.QRCode.CorrectLevel.M });
         }
         if ($('qr-token')) $('qr-token').textContent = resp.token;
         toast('Cash QR generated');
       }
+      return;
+    }
+
+    // Quick Add Student inside Simulation section
+    if (t.id === 'sim-add-btn') {
+      const full_name = ($('sim-add-name').value || '').trim();
+      const email = ($('sim-add-email').value || '').trim();
+      if (!full_name || !email || !email.includes('@')) {
+        return toast('Enter name and valid email');
+      }
+      const resp = await apiPost('/api/admin/student/add', { full_name, email, enrollment_status: 'enrolled' });
+      if (!resp.ok) return toast(resp.error || 'Could not add student');
+      $('sim-add-name').value = '';
+      $('sim-add-email').value = '';
+      localStorage.setItem('aclc_admin_sim_student_id', resp.student_id_no);
+      if (resp.state) hydrateFromState(resp.state);
+      toast(`Added & simulating ${full_name} (${resp.student_id_no})`);
       return;
     }
 
@@ -473,6 +776,7 @@
         course: $('stu-course').value,
         year_level: $('stu-year').value,
         address: ($('stu-addr').value || 'Ormoc City').trim(),
+        target_student_id_no: getSelectedSimId(),
       };
       if (!payload.student_id_no || !payload.full_name || !payload.email || !payload.email.includes('@')) {
         return toast('Enter Student ID, Name, and valid Email');
@@ -480,13 +784,14 @@
       const endpoint = t.id === 'stu-add-new' ? '/api/admin/student/add' : '/api/admin/student/issue';
       const resp = await apiPost(endpoint, payload);
       if (!resp.ok) return toast(resp.error || 'Could not save student');
+      if (t.id === 'stu-add-new') localStorage.setItem('aclc_admin_sim_student_id', payload.student_id_no);
       if (resp.state) hydrateFromState(resp.state);
       $('body').innerHTML = renderStudentSheet();
       toast(t.id === 'stu-add-new' ? `Added ${payload.student_id_no}` : 'Student updated');
       return;
     }
 
-    // Save Campus Contacts (shown in Login Hamburger FAQ Sidepanel)
+    // Save Campus Contacts
     if (t.id === 'contacts-save-btn') {
       const groups = Array.from(document.querySelectorAll('#contacts-editor-list .contact-edit-group'));
       const contacts = groups.map((g) => ({
@@ -534,7 +839,7 @@
       return;
     }
 
-    // Excel/CSV bulk import
+    // Excel/CSV bulk import for classes & modules
     if (t.id === 'xl-import-btn' && parsedExcelRows.length) {
       const kind = t.dataset.xlKind;
       for (const row of parsedExcelRows) {
@@ -560,7 +865,7 @@
       return;
     }
 
-    // Add banner (Supabase / SQLite)
+    // Add banner
     if (t.id === 'bn-add-btn') {
       const title = ($('bn-title').value || '').trim();
       const subtitle = ($('bn-sub').value || '').trim();
@@ -603,11 +908,30 @@
       return;
     }
 
-    // Reset imported Grades Excel rows
+    // Reset Grades to sample DB rows
     if (t.id === 'xl-grades-reset') {
-      localStorage.removeItem('aclc_proto_grade_rows');
-      if ($('xl-grades-msg')) $('xl-grades-msg').textContent = 'Reset to sample grades.';
+      const resp = await apiPost('/api/admin/grades/reset', {});
+      if (resp.state) hydrateFromState(resp.state);
+      if ($('xl-grades-msg')) $('xl-grades-msg').textContent = 'Reset to sample grades in database.';
       toast('Grades reset to sample data');
+    }
+  });
+
+  document.addEventListener('submit', async (e) => {
+    if (e.target.id === 'admin-msgr-form') {
+      e.preventDefault();
+      const inp = $('admin-msgr-inp');
+      const body = (inp.value || '').trim();
+      if (!body || activeTicketId === null) return;
+      inp.value = '';
+      const resp = await apiPost('/api/help/messages/send', {
+        ticket_id: activeTicketId,
+        sender_role: 'admin',
+        body,
+      });
+      if (resp.state) hydrateFromState(resp.state);
+      refreshAdminChatThread();
+      toast('Reply sent to student');
     }
   });
 
@@ -623,8 +947,23 @@
 
   document.addEventListener('change', async (e) => {
     if (e.target.id === 'sim-student-select') {
-      localStorage.setItem('aclc_proto_sim_student', e.target.value);
+      localStorage.setItem('aclc_admin_sim_student_id', e.target.value);
+      await loadState();
       toast(`Simulating ${e.target.value}`);
+      return;
+    }
+
+    if (e.target.id === 'admin-qr-file' && e.target.files[0]) {
+      if (!window.Html5Qrcode) return toast('Scanner library not ready');
+      try {
+        const fileQr = qrScanner || new window.Html5Qrcode('admin-qr-reader');
+        const decoded = await fileQr.scanFile(e.target.files[0], true);
+        if ($('status')) $('status').textContent = `Scanned: ${decoded}`;
+        await processGateScan(decoded);
+      } catch {
+        if ($('status')) $('status').textContent = 'Could not detect a QR code in that photo.';
+      }
+      e.target.value = '';
       return;
     }
 
@@ -634,15 +973,24 @@
         const wb = XLSX.read(await e.target.files[0].arrayBuffer());
         const imported = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]]);
         if (!Array.isArray(imported) || !imported.length) {
-          if (msgEl) msgEl.textContent = 'Could not read that file.';
+          if (msgEl) msgEl.textContent = 'No rows found in that file.';
           return;
         }
-        localStorage.setItem('aclc_proto_grade_rows', JSON.stringify(imported));
-        if (msgEl) msgEl.textContent = `Imported ${imported.length} rows.`;
-        toast(`Imported ${imported.length} grade rows`);
+        const resp = await apiPost('/api/admin/grades/import', {
+          target_student_id_no: getSelectedSimId(),
+          rows: imported,
+        });
+        if (resp.ok) {
+          if (resp.state) hydrateFromState(resp.state);
+          if (msgEl) msgEl.textContent = `Saved ${resp.imported} grade rows to database!`;
+          toast(`Imported ${resp.imported} grade rows live`);
+        } else {
+          if (msgEl) msgEl.textContent = resp.error || 'Import failed.';
+        }
       } catch {
         if (msgEl) msgEl.textContent = 'Could not read that file.';
       }
+      e.target.value = '';
       return;
     }
 
@@ -661,7 +1009,6 @@
     }
   });
 
-  // Simulation controls — hooked to BOTH Admin AND Student Dashboard!
   if ($('midterm-toggle')) {
     $('midterm-toggle').onclick = async () => {
       const nextVal = !(portalState && portalState.isMidterm);
@@ -672,14 +1019,12 @@
   }
 
   $('fill').onclick = async () => {
-    localStorage.removeItem('aclc_proto_grade_rows');
     const resp = await apiPost('/api/admin/simulation/load', {});
     if (resp.state) hydrateFromState(resp.state);
     toast('Sample data loaded for Admin & Dashboard');
   };
 
   $('blank').onclick = async () => {
-    localStorage.removeItem('aclc_proto_grade_rows');
     const resp = await apiPost('/api/admin/simulation/blank', {});
     if (resp.state) hydrateFromState(resp.state);
     toast('Blank slate active for Admin & Dashboard');
@@ -693,4 +1038,12 @@
   $('day').textContent = `Ormoc City · ${now.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' })}`;
 
   loadState();
+  setInterval(() => {
+    if (document.hidden) return;
+    const tag = document.activeElement && document.activeElement.tagName;
+    if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+    if (!document.body.classList.contains('open') || activeTool === 'helpdesk' || activeTool === 'scan') {
+      loadState();
+    }
+  }, 2500);
 })();

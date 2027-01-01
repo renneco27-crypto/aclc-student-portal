@@ -504,3 +504,196 @@ main > .toggle-card,
   }
 }
 
+
+/* Upgraded Admin Tools: Badges, Help Desk Chat, Attendance Roster, Quick Add */
+.card-badge {
+  margin-left: auto;
+  margin-right: 10px;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: #dc2626;
+  color: #ffffff;
+  font-size: 12px;
+  font-weight: 800;
+}
+.card-badge.is-green {
+  background: #dcfce7;
+  color: #15803d;
+}
+.sim-quick-add {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding-top: 8px;
+  border-top: 1px solid #edf0f6;
+}
+.sim-quick-add input {
+  margin-bottom: 0;
+  min-height: 44px;
+  font-size: 14px;
+}
+.sim-quick-add .btn {
+  margin-top: 2px;
+  min-height: 44px;
+}
+#admin-qr-reader {
+  width: 100%;
+  border-radius: 18px;
+  overflow: hidden;
+  background: #0a1f44;
+  margin-bottom: 10px;
+  min-height: 180px;
+}
+#admin-qr-reader video {
+  border-radius: 18px;
+  margin-bottom: 0;
+}
+.att-roster-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 0;
+  border-top: 1px solid #edf0f6;
+  font-size: 13.5px;
+}
+.att-roster-row b {
+  display: block;
+}
+.att-roster-row span {
+  font-size: 12px;
+  color: #667089;
+}
+.att-roster-time {
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: #dcfce7;
+  color: #15803d;
+  font-size: 12px;
+  font-weight: 800;
+  flex-shrink: 0;
+}
+.req-thumb-sm {
+  width: 44px;
+  height: 44px;
+  object-fit: cover;
+  border-radius: 10px;
+  border: 1px solid #dbe2ee;
+  float: right;
+  margin-left: 10px;
+}
+.btn-approve-all {
+  margin-top: 8px;
+  margin-bottom: 8px;
+  background: #0d5bd9;
+  color: #ffffff;
+}
+.help-inbox-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 12px 10px;
+  border-top: 1px solid #edf0f6;
+  text-align: left;
+  background: transparent;
+}
+.help-inbox-row.is-unread {
+  background: #eff6ff;
+  border-radius: 14px;
+}
+.help-inbox-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: #94a3b8;
+  flex-shrink: 0;
+}
+.help-inbox-row.is-unread .help-inbox-dot {
+  background: #2563eb;
+}
+.help-inbox-meta {
+  flex: 1;
+  min-width: 0;
+}
+.help-inbox-meta b {
+  display: block;
+  font-size: 14px;
+}
+.help-inbox-meta span {
+  display: block;
+  font-size: 12.5px;
+  color: #667089;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.admin-msgr-thread {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-height: 42vh;
+  overflow-y: auto;
+  background: #f4f7fc;
+  padding: 12px;
+  border-radius: 18px;
+  margin-bottom: 10px;
+}
+.admin-msgr-msg {
+  max-width: 82%;
+  padding: 9px 12px;
+  border-radius: 16px;
+  font-size: 13.5px;
+  line-height: 1.38;
+  word-break: break-word;
+}
+.admin-msgr-msg--student {
+  align-self: flex-start;
+  background: #ffffff;
+  color: #0b1b3f;
+  border: 1px solid #dbe2ee;
+  border-bottom-left-radius: 4px;
+}
+.admin-msgr-msg--admin {
+  align-self: flex-end;
+  background: #0d5bd9;
+  color: #ffffff;
+  border-bottom-right-radius: 4px;
+}
+.admin-msgr-msg small {
+  display: block;
+  font-size: 11px;
+  opacity: 0.72;
+  margin-top: 3px;
+}
+.admin-msgr-composer {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+.admin-msgr-composer input {
+  flex: 1;
+  margin-bottom: 0;
+  border-radius: 999px;
+}
+.admin-msgr-composer button {
+  min-height: 48px;
+  padding: 0 18px;
+  border-radius: 999px;
+  background: #0d5bd9;
+  color: #ffffff;
+  font-weight: 700;
+}
+.sample-link-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-decoration: none;
+  margin-top: 6px;
+  min-height: 44px;
+  border-radius: 14px;
+  background: #eef4ff;
+  color: #0d5bd9;
+  font-weight: 700;
+  font-size: 13.5px;
+}

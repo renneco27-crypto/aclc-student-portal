@@ -126,11 +126,7 @@ bell_btn = (
     '<path d="M13.73 20a2 2 0 0 1-3.46 0"/></svg><span class="bell-dot" aria-hidden="true"></span></button>'
 )
 
-qr_svg = """<svg viewBox="0 0 120 120" fill="#0a1f44" aria-label="Student ID QR Code">
-  <rect width="120" height="120" rx="8" fill="#ffffff"/>
-  <path d="M10 10h30v30H10V10zm6 6v18h18V16H16zm6 6h6v6h-6v-6zm58-12h30v30H80V10zm6 6v18h18V16H86zm6 6h6v6h-6v-6zM10 80h30v30H10V80zm6 6v18h18V86H16zm6 6h6v6h-6v-6z"/>
-  <path d="M48 12h6v12h-6zm12 0h12v6H60zm-6 18h12v6H54zm12 6h6v12h-6zM48 44h12v6H48zm-36 4h12v6H12zm18 0h12v6H30zm-18 12h6v12h-6zm12 6h12v6H24zm24-10h18v18H48V56zm6 6v6h6v-6h-6zm18-14h12v6H72zm18 0h18v6H90zm-12 12h12v12H78zm18 6h12v12H96zM48 80h12v6H48zm18 0h6v18h-6zm12 6h18v6H78zm-30 12h12v12H48zm24 6h12v6H72zm18-6h18v12H90z"/>
-</svg>"""
+qr_svg = '<span class="real-qr-loading" aria-label="Loading QR Code"></span>'
 
 PANEL_ORDER = [
     "signin.html",
@@ -189,7 +185,7 @@ def build():
         "%%LOGO_HOME%%": aclc_logo_html("home"),
         "%%LOGO_PROFILE%%": aclc_logo_html("nav"),
         "%%BELL_BTN%%": bell_btn,
-        "%%GAUGE_SVG%%": make_wide_gauge_svg(0, 5),
+        "%%GAUGE_SVG%%": make_wide_gauge_svg(0, 3),
         "%%QR_SVG%%": qr_svg,
         "%%SHARED_BOTTOM_NAV%%": bottom_nav("home"),
         "%%IMG_LOGIN_HERO%%": b64["images"]["login_hero_hi"],

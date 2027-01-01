@@ -5272,3 +5272,448 @@
       .proto-search { animation: none !important; width: 100% !important; }
     }
 
+
+/* ==========================================================
+   DEMO LIFECYCLE, REAL QR, BELL SWAY, ATTENDANCE,
+   GEOLOCATION, DUES ERRORS & MESSENGER HELP DESK CHAT
+   ========================================================== */
+
+/* Native modal scroll containment (Modern Web Guidance) */
+dialog:modal {
+  overscroll-behavior: contain;
+}
+dialog::backdrop {
+  overflow: hidden;
+  overscroll-behavior: contain;
+}
+
+/* Guest / Applicant button on Sign In */
+.guest-apply-btn {
+  inline-size: 100%;
+  min-block-size: 2.85rem;
+  border-radius: 999px;
+  border: 1.5px solid #d4deef;
+  background: #f5f8fd;
+  color: var(--ink-navy, #0a2351);
+  font-weight: 700;
+  font-size: 0.86rem;
+  cursor: pointer;
+  margin-block-start: 0.25rem;
+  transition: background 0.2s ease, transform 0.15s ease;
+}
+.guest-apply-btn:active { transform: scale(0.98); background: #e8effa; }
+
+/* Applicant & Requirements-Approved restricted Dashboard mode */
+body[data-enrollment="applicant"] #app-bottom-nav,
+body[data-enrollment="requirements_approved"] #app-bottom-nav,
+body[data-enrollment="applicant"] #portal-search-form,
+body[data-enrollment="requirements_approved"] #portal-search-form,
+body[data-enrollment="applicant"] #search-results-box,
+body[data-enrollment="requirements_approved"] #search-results-box,
+body[data-enrollment="applicant"] .quick-actions,
+body[data-enrollment="requirements_approved"] .quick-actions,
+body[data-enrollment="applicant"] #home-cal-shell,
+body[data-enrollment="requirements_approved"] #home-cal-shell,
+body[data-enrollment="applicant"] .mini-stat-card--blue,
+body[data-enrollment="requirements_approved"] .mini-stat-card--blue {
+  display: none !important;
+}
+body[data-enrollment="applicant"] .dual-mini-cards,
+body[data-enrollment="requirements_approved"] .dual-mini-cards {
+  grid-template-columns: 1fr;
+}
+body[data-enrollment="applicant"] .user-greet,
+body[data-enrollment="requirements_approved"] .user-greet {
+  pointer-events: none;
+}
+body[data-enrollment="applicant"] #screen-home .screen-body,
+body[data-enrollment="requirements_approved"] #screen-home .screen-body {
+  padding-block-end: 2.5rem;
+}
+
+.home-adm-pay-card {
+  margin-block-start: 0.7rem;
+  background: linear-gradient(135deg, #0b51c9, #0a2351);
+  color: #ffffff;
+  border: 0;
+  box-shadow: 0 12px 28px rgba(11, 81, 201, 0.26);
+}
+.home-adm-pay-card .action-banner-card__icon,
+.home-adm-pay-card .action-banner-card__go {
+  background: rgba(255, 255, 255, 0.16);
+  color: #ffffff;
+}
+.home-adm-pay-card .action-banner-card__sub {
+  color: rgba(255, 255, 255, 0.85);
+}
+
+/* Home status row (Attendance pill + Guest sign out) */
+.home-location-trigger {
+  background: none;
+  border: 0;
+  padding: 0;
+  font: inherit;
+  color: inherit;
+  text-decoration: underline dotted rgba(10, 35, 81, 0.35);
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+.home-status-row {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+  margin-block: 0.3rem 0.65rem;
+}
+.home-att-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.32rem;
+  padding: 0.26rem 0.68rem;
+  border-radius: 999px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  background: #e9eff8;
+  color: #4b5c78;
+}
+.home-att-pill::before {
+  content: '';
+  inline-size: 0.44rem;
+  block-size: 0.44rem;
+  border-radius: 50%;
+  background: #94a3b8;
+}
+.home-att-pill.is-present {
+  background: #dcfce7;
+  color: #15803d;
+}
+.home-att-pill.is-present::before {
+  background: #16a34a;
+}
+.guest-logout-pill {
+  margin-inline-start: auto;
+  padding: 0.26rem 0.72rem;
+  border-radius: 999px;
+  border: 1px solid #d5dfef;
+  background: #ffffff;
+  color: var(--ink-navy, #0a2351);
+  font-size: 0.72rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+/* Real QR rendering containers */
+.real-qr-box {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #ffffff;
+  border-radius: 0.85rem;
+  padding: 0.55rem;
+  box-sizing: border-box;
+}
+.real-qr-box img,
+.real-qr-box canvas {
+  display: block !important;
+  max-inline-size: 100%;
+  max-block-size: 100%;
+  inline-size: 100% !important;
+  block-size: auto !important;
+  image-rendering: pixelated;
+}
+.sid-card-qr img,
+.sid-card-qr canvas {
+  display: block !important;
+  inline-size: 100% !important;
+  block-size: 100% !important;
+  image-rendering: pixelated;
+}
+.gcash-instapay-qr {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0.4rem;
+  background: #fff;
+  border-radius: 0.8rem;
+}
+.gcash-instapay-qr img,
+.gcash-instapay-qr canvas {
+  inline-size: 120px !important;
+  block-size: 120px !important;
+}
+.html5-qrcode-box {
+  inline-size: 100%;
+  border-radius: 1rem;
+  overflow: hidden;
+  background: #0a1f44;
+  min-block-size: 12rem;
+}
+.html5-qrcode-box video {
+  border-radius: 1rem;
+}
+
+/* Bell sway animation (Animate.css swing, anchored at top of bell) */
+@media (prefers-reduced-motion: no-preference) {
+  .js-bell-btn svg.is-swaying {
+    transform-origin: 50% 12%;
+    animation-duration: 1.05s;
+  }
+}
+
+/* Dues extra items / Fees & Events */
+.dues-fee-row {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  inline-size: 100%;
+  padding: 0.78rem 0.9rem;
+  border: 0;
+  border-bottom: 1px solid var(--border-soft, #e9eff8);
+  background: transparent;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.dues-fee-row:last-child { border-bottom: 0; }
+.dues-fee-row__meta { flex: 1; min-inline-size: 0; }
+.dues-fee-row__title { font-size: 0.82rem; font-weight: 800; color: var(--ink-navy, #0a2351); }
+.dues-fee-row__sub { font-size: 0.7rem; color: var(--ink-muted, #64748b); margin-block-start: 0.12rem; }
+.dues-fee-row__sub.is-err { color: #dc2626; font-weight: 700; }
+.dues-fee-row__amt { font-size: 0.84rem; font-weight: 800; color: var(--ink-navy, #0a2351); }
+.dues-fee-row__badge {
+  font-size: 0.66rem;
+  font-weight: 800;
+  padding: 0.2rem 0.55rem;
+  border-radius: 999px;
+  text-transform: uppercase;
+  background: #e8effa;
+  color: #0b51c9;
+}
+.dues-fee-row__badge.is-paid { background: #dcfce7; color: #15803d; }
+.dues-fee-row__badge.is-error { background: #fee2e2; color: #dc2626; }
+.dues-fee-row__badge.is-locked { background: #f1f5f9; color: #64748b; }
+
+/* Animated Help Desk Ticket Notifications & Messenger Chat */
+.help-ticket-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+  margin-block: 0.85rem 0.4rem;
+}
+.help-ticket-card {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  inline-size: 100%;
+  padding: 0.85rem 0.95rem;
+  border-radius: 1.05rem;
+  border: 1.5px solid #e2eaf6;
+  background: #f8fbff;
+  text-align: left;
+  cursor: pointer;
+  color: var(--ink-navy, #0a2351);
+  transition: transform 0.2s ease, border-color 0.25s ease, background 0.25s ease, opacity 0.3s ease;
+}
+@starting-style {
+  .help-ticket-card {
+    opacity: 0;
+    translate: 0 12px;
+  }
+}
+.help-ticket-card:active { transform: scale(0.98); }
+.help-ticket-card.is-responded {
+  background: #eff6ff;
+  border-color: #2563eb;
+  box-shadow: 0 8px 22px rgba(37, 99, 235, 0.14);
+}
+.help-ticket-card__dot {
+  inline-size: 0.65rem;
+  block-size: 0.65rem;
+  border-radius: 50%;
+  flex-shrink: 0;
+  background: #f59e0b;
+}
+.help-ticket-card.is-responded .help-ticket-card__dot {
+  background: #16a34a;
+  box-shadow: 0 0 0 4px rgba(22, 163, 74, 0.2);
+}
+.help-ticket-card__body { flex: 1; min-inline-size: 0; }
+.help-ticket-card__title {
+  font-size: 0.82rem;
+  font-weight: 800;
+  color: var(--ink-navy, #0a2351);
+}
+.help-ticket-card__sub {
+  font-size: 0.72rem;
+  color: var(--ink-muted, #64748b);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  margin-block-start: 0.1rem;
+}
+.help-ticket-card__cta {
+  font-size: 0.7rem;
+  font-weight: 800;
+  color: #0b51c9;
+  flex-shrink: 0;
+}
+
+/* Messenger Chat View inside Help Desk */
+.msgr-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+  min-block-size: 62vh;
+}
+.msgr-header {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  padding: 0.6rem 0.75rem;
+  background: var(--card-bg, #ffffff);
+  border: 1px solid var(--border-soft, #e5edf8);
+  border-radius: 1rem;
+}
+.msgr-avatar {
+  inline-size: 2.25rem;
+  block-size: 2.25rem;
+  border-radius: 50%;
+  background: #0a2351;
+  color: #ffffff;
+  font-weight: 800;
+  font-size: 0.76rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+  flex-shrink: 0;
+}
+.msgr-avatar::after {
+  content: '';
+  position: absolute;
+  inset-inline-end: 0;
+  inset-block-end: 0;
+  inline-size: 0.56rem;
+  block-size: 0.56rem;
+  border-radius: 50%;
+  background: #16a34a;
+  border: 2px solid #ffffff;
+}
+.msgr-thread {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+  padding: 0.55rem;
+  max-block-size: 46vh;
+  overflow-y: auto;
+  background: var(--surface-bg, #f4f7fc);
+  border-radius: 1rem;
+}
+.msgr-msg {
+  max-inline-size: 82%;
+  padding: 0.58rem 0.82rem;
+  border-radius: 1.05rem;
+  font-size: 0.8rem;
+  line-height: 1.38;
+  word-break: break-word;
+  transition: opacity 0.25s ease, translate 0.25s ease, scale 0.25s ease;
+}
+@starting-style {
+  .msgr-msg {
+    opacity: 0;
+    translate: 0 10px;
+    scale: 0.94;
+  }
+}
+.msgr-msg--student {
+  align-self: flex-end;
+  background: linear-gradient(135deg, #0d5bd9, #0b51c9);
+  color: #ffffff;
+  border-bottom-right-radius: 0.28rem;
+}
+.msgr-msg--admin {
+  align-self: flex-start;
+  background: #ffffff;
+  color: #0a2351;
+  border: 1px solid #e2e8f0;
+  border-bottom-left-radius: 0.28rem;
+}
+.msgr-msg__time {
+  display: block;
+  font-size: 0.62rem;
+  opacity: 0.7;
+  margin-block-start: 0.18rem;
+}
+.msgr-composer {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+}
+.msgr-composer input {
+  flex: 1;
+  margin: 0;
+  min-block-size: 2.6rem;
+  padding: 0 0.95rem;
+  border-radius: 999px;
+  border: 1.5px solid #d5dfef;
+  background: #ffffff;
+  color: #0a2351;
+  font-size: 0.82rem;
+}
+.msgr-send-btn {
+  inline-size: 2.6rem;
+  block-size: 2.6rem;
+  border-radius: 50%;
+  border: 0;
+  background: #0d5bd9;
+  color: #ffffff;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+/* Real attendance log rows */
+.att-log-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.62rem 0;
+  border-bottom: 1px solid var(--border-soft, #e9eff8);
+  font-size: 0.78rem;
+}
+.att-log-row:last-child { border-bottom: 0; }
+.att-log-badge {
+  font-size: 0.68rem;
+  font-weight: 800;
+  padding: 0.18rem 0.56rem;
+  border-radius: 999px;
+  background: #dcfce7;
+  color: #15803d;
+}
+
+/* Dark theme overrides for new controls */
+body.theme-dark .guest-apply-btn,
+body.theme-dark .guest-logout-pill,
+body.theme-dark .help-ticket-card,
+body.theme-dark .msgr-header,
+body.theme-dark .msgr-msg--admin,
+body.theme-dark .msgr-composer input {
+  background: #172136;
+  border-color: #263552;
+  color: #eef4ff;
+}
+body.theme-dark .help-ticket-card.is-responded {
+  background: #16284a;
+  border-color: #3b82f6;
+}
+body.theme-dark .help-ticket-card__title,
+body.theme-dark .dues-fee-row__title,
+body.theme-dark .dues-fee-row__amt {
+  color: #eef4ff;
+}
+body.theme-dark .msgr-thread {
+  background: #0d1424;
+}

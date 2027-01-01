@@ -7,8 +7,11 @@
   <link rel="stylesheet" href="/css/fonts.css" />
   <link rel="stylesheet" href="/css/portal.css" />
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@700&display=swap" />
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/animate.css/4.1.1/animate.min.css" />
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html5-qrcode/2.3.8/html5-qrcode.min.js"></script>
 </head>
-<body data-view-mode="single">
+<body data-view-mode="single" data-enrollment="enrolled">
   <main class="screens-stage" id="screens-stage">
 <section class="phone-screen phone-screen--signin is-current" id="screen-signin" aria-label="Sign in screen">
       <div class="signin-topbar" id="signin-topbar">
@@ -68,9 +71,9 @@
 
           <form class="signin-form" id="signin-form">
             <div class="field-group">
-              <label class="field-label" for="student-id-input">Student ID</label>
+              <label class="field-label" for="student-id-input">Student ID or Email</label>
               <div class="input-shell">
-                <input id="student-id-input" type="text" placeholder="Enter your Student ID" autocomplete="username" />
+                <input id="student-id-input" type="text" placeholder="Student ID or Email" autocomplete="username" />
               </div>
             </div>
 
@@ -92,6 +95,7 @@
             </div>
 
             <button type="submit" class="primary-navy-btn">Sign In</button>
+            <button type="button" class="guest-apply-btn" id="guest-apply-btn">Continue as Guest / Apply</button>
           </form>
 
           <div class="signin-corner-dots" aria-hidden="true">
@@ -136,8 +140,15 @@
                 <path d="M12 2.5v2.2M12 19.3v2.2M4.9 4.9l1.6 1.6M17.5 17.5l1.6 1.6M2.5 12h2.2M19.3 12h2.2M4.9 19.1l1.6-1.6M17.5 6.5l1.6-1.6"/>
               </svg>
             </span>
-            <span><span class="js-home-city">Ormoc City</span> · <span id="home-real-date">Thu, Dec 31</span></span>
+            <button type="button" class="home-location-trigger" id="home-location-btn" title="Set your location">
+              <span class="js-home-city">Ormoc City</span>
+            </button>
+            <span> · <span id="home-real-date">Thu, Dec 31</span></span>
           </p>
+          <div class="home-status-row" id="home-status-row">
+            <span class="home-att-pill" id="home-att-status" hidden>Not scanned today</span>
+            <button type="button" class="guest-logout-pill" id="guest-logout-btn" hidden>Sign out</button>
+          </div>
 
           <form class="search-pill" id="portal-search-form" aria-label="Search portal">
             <input type="search" id="portal-search-input" placeholder="Search like Grades" />
@@ -303,11 +314,27 @@
               </span>
               <div class="mini-stat-card__body">
                 <div class="mini-stat-card__title">Requirements</div>
-                <div class="mini-stat-card__sub" id="home-req-sub">5 missing</div>
+                <div class="mini-stat-card__sub" id="home-req-sub">3 missing</div>
               </div>
               <svg class="mini-stat-card__chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"/></svg>
             </button>
           </div>
+
+          <button type="button" class="action-banner-card home-adm-pay-card" id="home-admission-pay-card" data-goto="screen-dues" hidden>
+            <span class="action-banner-card__icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="3" y="5.5" width="18" height="13.5" rx="2.5"/>
+                <path d="M16 12.2h5"/>
+              </svg>
+            </span>
+            <div class="action-banner-card__body">
+              <div class="action-banner-card__title">Pay Admission Fee</div>
+              <div class="action-banner-card__sub" id="home-adm-pay-sub">Requirements accepted · Pay via GCash or Cash QR to unlock portal</div>
+            </div>
+            <span class="action-banner-card__go" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14m-5-5 5 5-5 5"/></svg>
+            </span>
+          </button>
         </div>
       </div>
 
@@ -422,11 +449,7 @@
                       <div class="sid-card-course js-student-course">BS Information Technology</div>
                       <div class="sid-card-idno">ID No. <span class="js-student-id-no">2026-00123</span></div>
                     </div>
-                    <div class="sid-card-qr" id="sid-card-qr" aria-label="Student ID QR Code"><svg viewBox="0 0 120 120" fill="#0a1f44" aria-label="Student ID QR Code">
-  <rect width="120" height="120" rx="8" fill="#ffffff"/>
-  <path d="M10 10h30v30H10V10zm6 6v18h18V16H16zm6 6h6v6h-6v-6zm58-12h30v30H80V10zm6 6v18h18V16H86zm6 6h6v6h-6v-6zM10 80h30v30H10V80zm6 6v18h18V86H16zm6 6h6v6h-6v-6z"/>
-  <path d="M48 12h6v12h-6zm12 0h12v6H60zm-6 18h12v6H54zm12 6h6v12h-6zM48 44h12v6H48zm-36 4h12v6H12zm18 0h12v6H30zm-18 12h6v12h-6zm12 6h12v6H24zm24-10h18v18H48V56zm6 6v6h6v-6h-6zm18-14h12v6H72zm18 0h18v6H90zm-12 12h12v12H78zm18 6h12v12H96zM48 80h12v6H48zm18 0h6v18h-6zm12 6h18v6H78zm-30 12h12v12H48zm24 6h12v6H72zm18-6h18v12H90z"/>
-</svg></div>
+                    <div class="sid-card-qr" id="sid-card-qr" aria-label="Student ID QR Code"><span class="real-qr-loading" aria-label="Loading QR Code"></span></div>
                     <svg class="sid-card-art-bottom" viewBox="0 0 252 62" preserveAspectRatio="none" aria-hidden="true">
                       <polygon points="0,28 84,62 0,62" fill="#e2e8f0"/>
                       <polygon points="0,62 252,22 252,62" fill="#164b9a"/>
@@ -486,9 +509,9 @@
             <div class="req-gauge-wrap">
               <svg class="req-gauge-svg" id="req-gauge-svg" viewBox="0 0 340 200" aria-hidden="true"><circle class="req-dot" data-ring="160" data-idx="0" data-total="35" cx="10.0" cy="186.0" r="4.00" fill="#d6dfec" /><circle class="req-dot" data-ring="160" data-idx="1" data-total="35" cx="10.7" cy="171.2" r="3.87" fill="#d6dfec" /><circle class="req-dot" data-ring="160" data-idx="2" data-total="35" cx="12.7" cy="156.6" r="3.74" fill="#d6dfec" /><circle class="req-dot" data-ring="160" data-idx="3" data-total="35" cx="16.1" cy="142.2" r="3.61" fill="#d6dfec" /><circle class="req-dot" data-ring="160" data-idx="4" data-total="35" cx="20.8" cy="128.2" r="3.48" fill="#d6dfec" /><circle class="req-dot" data-ring="160" data-idx="5" data-total="35" cx="26.8" cy="114.7" r="3.36" fill="#d6dfec" /><circle class="req-dot" data-ring="160" data-idx="6" data-total="35" cx="34.0" cy="101.8" r="3.24" fill="#d6dfec" /><circle class="req-dot" data-ring="160" data-idx="7" data-total="35" cx="42.3" cy="89.6" r="3.13" fill="#d6dfec" /><circle class="req-dot" data-ring="160" data-idx="8" data-total="35" cx="51.8" cy="78.2" r="3.02" fill="#d6dfec" /><circle class="req-dot" data-ring="160" data-idx="9" data-total="35" cx="62.2" cy="67.8" r="2.91" fill="#d6dfec" /><circle class="req-dot" data-ring="160" data-idx="10" data-total="35" cx="73.6" cy="58.3" r="2.81" fill="#d6dfec" /><circle class="req-dot" data-ring="160" data-idx="11" data-total="35" cx="85.8" cy="50.0" r="2.72" fill="#d6dfec" /><circle class="req-dot" data-ring="160" data-idx="12" data-total="35" cx="98.7" cy="42.8" r="2.63" fill="#d6dfec" /><circle class="req-dot" data-ring="160" data-idx="13" data-total="35" cx="112.2" cy="36.8" r="2.54" fill="#d6dfec" /><circle class="req-dot" data-ring="160" data-idx="14" data-total="35" cx="126.2" cy="32.1" r="2.46" fill="#d6dfec" /><circle class="req-dot" data-ring="160" data-idx="15" data-total="35" cx="140.6" cy="28.7" r="2.39" fill="#d6dfec" /><circle class="req-dot" data-ring="160" data-idx="16" data-total="35" cx="155.2" cy="26.7" r="2.34" fill="#d6dfec" /><circle class="req-dot" data-ring="160" data-idx="17" data-total="35" cx="170.0" cy="26.0" r="2.30" fill="#d6dfec" /><circle class="req-dot" data-ring="160" data-idx="18" data-total="35" cx="184.8" cy="26.7" r="2.34" fill="#d6dfec" /><circle class="req-dot" data-ring="160" data-idx="19" data-total="35" cx="199.4" cy="28.7" r="2.39" fill="#d6dfec" /><circle class="req-dot" data-ring="160" data-idx="20" data-total="35" cx="213.8" cy="32.1" r="2.46" fill="#d6dfec" /><circle class="req-dot" data-ring="160" data-idx="21" data-total="35" cx="227.8" cy="36.8" r="2.54" fill="#d6dfec" /><circle class="req-dot" data-ring="160" data-idx="22" data-total="35" cx="241.3" cy="42.8" r="2.63" fill="#d6dfec" /><circle class="req-dot" data-ring="160" data-idx="23" data-total="35" cx="254.2" cy="50.0" r="2.72" fill="#d6dfec" /><circle class="req-dot" data-ring="160" data-idx="24" data-total="35" cx="266.4" cy="58.3" r="2.81" fill="#d6dfec" /><circle class="req-dot" data-ring="160" data-idx="25" data-total="35" cx="277.8" cy="67.8" r="2.91" fill="#d6dfec" /><circle class="req-dot" data-ring="160" data-idx="26" data-total="35" cx="288.2" cy="78.2" r="3.02" fill="#d6dfec" /><circle class="req-dot" data-ring="160" data-idx="27" data-total="35" cx="297.7" cy="89.6" r="3.13" fill="#d6dfec" /><circle class="req-dot" data-ring="160" data-idx="28" data-total="35" cx="306.0" cy="101.8" r="3.24" fill="#d6dfec" /><circle class="req-dot" data-ring="160" data-idx="29" data-total="35" cx="313.2" cy="114.7" r="3.36" fill="#d6dfec" /><circle class="req-dot" data-ring="160" data-idx="30" data-total="35" cx="319.2" cy="128.2" r="3.48" fill="#d6dfec" /><circle class="req-dot" data-ring="160" data-idx="31" data-total="35" cx="323.9" cy="142.2" r="3.61" fill="#d6dfec" /><circle class="req-dot" data-ring="160" data-idx="32" data-total="35" cx="327.3" cy="156.6" r="3.74" fill="#d6dfec" /><circle class="req-dot" data-ring="160" data-idx="33" data-total="35" cx="329.3" cy="171.2" r="3.87" fill="#d6dfec" /><circle class="req-dot" data-ring="160" data-idx="34" data-total="35" cx="330.0" cy="186.0" r="4.00" fill="#d6dfec" /><circle class="req-dot" data-ring="146" data-idx="0" data-total="33" cx="24.0" cy="186.0" r="4.20" fill="#d6dfec" /><circle class="req-dot" data-ring="146" data-idx="1" data-total="33" cx="24.7" cy="171.7" r="4.05" fill="#d6dfec" /><circle class="req-dot" data-ring="146" data-idx="2" data-total="33" cx="26.8" cy="157.5" r="3.90" fill="#d6dfec" /><circle class="req-dot" data-ring="146" data-idx="3" data-total="33" cx="30.3" cy="143.6" r="3.76" fill="#d6dfec" /><circle class="req-dot" data-ring="146" data-idx="4" data-total="33" cx="35.1" cy="130.1" r="3.62" fill="#d6dfec" /><circle class="req-dot" data-ring="146" data-idx="5" data-total="33" cx="41.2" cy="117.2" r="3.49" fill="#d6dfec" /><circle class="req-dot" data-ring="146" data-idx="6" data-total="33" cx="48.6" cy="104.9" r="3.35" fill="#d6dfec" /><circle class="req-dot" data-ring="146" data-idx="7" data-total="33" cx="57.1" cy="93.4" r="3.23" fill="#d6dfec" /><circle class="req-dot" data-ring="146" data-idx="8" data-total="33" cx="66.8" cy="82.8" r="3.11" fill="#d6dfec" /><circle class="req-dot" data-ring="146" data-idx="9" data-total="33" cx="77.4" cy="73.1" r="2.99" fill="#d6dfec" /><circle class="req-dot" data-ring="146" data-idx="10" data-total="33" cx="88.9" cy="64.6" r="2.88" fill="#d6dfec" /><circle class="req-dot" data-ring="146" data-idx="11" data-total="33" cx="101.2" cy="57.2" r="2.77" fill="#d6dfec" /><circle class="req-dot" data-ring="146" data-idx="12" data-total="33" cx="114.1" cy="51.1" r="2.68" fill="#d6dfec" /><circle class="req-dot" data-ring="146" data-idx="13" data-total="33" cx="127.6" cy="46.3" r="2.59" fill="#d6dfec" /><circle class="req-dot" data-ring="146" data-idx="14" data-total="33" cx="141.5" cy="42.8" r="2.51" fill="#d6dfec" /><circle class="req-dot" data-ring="146" data-idx="15" data-total="33" cx="155.7" cy="40.7" r="2.44" fill="#d6dfec" /><circle class="req-dot" data-ring="146" data-idx="16" data-total="33" cx="170.0" cy="40.0" r="2.40" fill="#d6dfec" /><circle class="req-dot" data-ring="146" data-idx="17" data-total="33" cx="184.3" cy="40.7" r="2.44" fill="#d6dfec" /><circle class="req-dot" data-ring="146" data-idx="18" data-total="33" cx="198.5" cy="42.8" r="2.51" fill="#d6dfec" /><circle class="req-dot" data-ring="146" data-idx="19" data-total="33" cx="212.4" cy="46.3" r="2.59" fill="#d6dfec" /><circle class="req-dot" data-ring="146" data-idx="20" data-total="33" cx="225.9" cy="51.1" r="2.68" fill="#d6dfec" /><circle class="req-dot" data-ring="146" data-idx="21" data-total="33" cx="238.8" cy="57.2" r="2.77" fill="#d6dfec" /><circle class="req-dot" data-ring="146" data-idx="22" data-total="33" cx="251.1" cy="64.6" r="2.88" fill="#d6dfec" /><circle class="req-dot" data-ring="146" data-idx="23" data-total="33" cx="262.6" cy="73.1" r="2.99" fill="#d6dfec" /><circle class="req-dot" data-ring="146" data-idx="24" data-total="33" cx="273.2" cy="82.8" r="3.11" fill="#d6dfec" /><circle class="req-dot" data-ring="146" data-idx="25" data-total="33" cx="282.9" cy="93.4" r="3.23" fill="#d6dfec" /><circle class="req-dot" data-ring="146" data-idx="26" data-total="33" cx="291.4" cy="104.9" r="3.35" fill="#d6dfec" /><circle class="req-dot" data-ring="146" data-idx="27" data-total="33" cx="298.8" cy="117.2" r="3.49" fill="#d6dfec" /><circle class="req-dot" data-ring="146" data-idx="28" data-total="33" cx="304.9" cy="130.1" r="3.62" fill="#d6dfec" /><circle class="req-dot" data-ring="146" data-idx="29" data-total="33" cx="309.7" cy="143.6" r="3.76" fill="#d6dfec" /><circle class="req-dot" data-ring="146" data-idx="30" data-total="33" cx="313.2" cy="157.5" r="3.90" fill="#d6dfec" /><circle class="req-dot" data-ring="146" data-idx="31" data-total="33" cx="315.3" cy="171.7" r="4.05" fill="#d6dfec" /><circle class="req-dot" data-ring="146" data-idx="32" data-total="33" cx="316.0" cy="186.0" r="4.20" fill="#d6dfec" /><circle class="req-dot" data-ring="132" data-idx="0" data-total="31" cx="38.0" cy="186.0" r="4.40" fill="#d6dfec" /><circle class="req-dot" data-ring="132" data-idx="1" data-total="31" cx="38.7" cy="172.2" r="4.23" fill="#d6dfec" /><circle class="req-dot" data-ring="132" data-idx="2" data-total="31" cx="40.9" cy="158.6" r="4.07" fill="#d6dfec" /><circle class="req-dot" data-ring="132" data-idx="3" data-total="31" cx="44.5" cy="145.2" r="3.91" fill="#d6dfec" /><circle class="req-dot" data-ring="132" data-idx="4" data-total="31" cx="49.4" cy="132.3" r="3.75" fill="#d6dfec" /><circle class="req-dot" data-ring="132" data-idx="5" data-total="31" cx="55.7" cy="120.0" r="3.60" fill="#d6dfec" /><circle class="req-dot" data-ring="132" data-idx="6" data-total="31" cx="63.2" cy="108.4" r="3.45" fill="#d6dfec" /><circle class="req-dot" data-ring="132" data-idx="7" data-total="31" cx="71.9" cy="97.7" r="3.31" fill="#d6dfec" /><circle class="req-dot" data-ring="132" data-idx="8" data-total="31" cx="81.7" cy="87.9" r="3.18" fill="#d6dfec" /><circle class="req-dot" data-ring="132" data-idx="9" data-total="31" cx="92.4" cy="79.2" r="3.05" fill="#d6dfec" /><circle class="req-dot" data-ring="132" data-idx="10" data-total="31" cx="104.0" cy="71.7" r="2.93" fill="#d6dfec" /><circle class="req-dot" data-ring="132" data-idx="11" data-total="31" cx="116.3" cy="65.4" r="2.82" fill="#d6dfec" /><circle class="req-dot" data-ring="132" data-idx="12" data-total="31" cx="129.2" cy="60.5" r="2.72" fill="#d6dfec" /><circle class="req-dot" data-ring="132" data-idx="13" data-total="31" cx="142.6" cy="56.9" r="2.63" fill="#d6dfec" /><circle class="req-dot" data-ring="132" data-idx="14" data-total="31" cx="156.2" cy="54.7" r="2.55" fill="#d6dfec" /><circle class="req-dot" data-ring="132" data-idx="15" data-total="31" cx="170.0" cy="54.0" r="2.50" fill="#d6dfec" /><circle class="req-dot" data-ring="132" data-idx="16" data-total="31" cx="183.8" cy="54.7" r="2.55" fill="#d6dfec" /><circle class="req-dot" data-ring="132" data-idx="17" data-total="31" cx="197.4" cy="56.9" r="2.63" fill="#d6dfec" /><circle class="req-dot" data-ring="132" data-idx="18" data-total="31" cx="210.8" cy="60.5" r="2.72" fill="#d6dfec" /><circle class="req-dot" data-ring="132" data-idx="19" data-total="31" cx="223.7" cy="65.4" r="2.82" fill="#d6dfec" /><circle class="req-dot" data-ring="132" data-idx="20" data-total="31" cx="236.0" cy="71.7" r="2.93" fill="#d6dfec" /><circle class="req-dot" data-ring="132" data-idx="21" data-total="31" cx="247.6" cy="79.2" r="3.05" fill="#d6dfec" /><circle class="req-dot" data-ring="132" data-idx="22" data-total="31" cx="258.3" cy="87.9" r="3.18" fill="#d6dfec" /><circle class="req-dot" data-ring="132" data-idx="23" data-total="31" cx="268.1" cy="97.7" r="3.31" fill="#d6dfec" /><circle class="req-dot" data-ring="132" data-idx="24" data-total="31" cx="276.8" cy="108.4" r="3.45" fill="#d6dfec" /><circle class="req-dot" data-ring="132" data-idx="25" data-total="31" cx="284.3" cy="120.0" r="3.60" fill="#d6dfec" /><circle class="req-dot" data-ring="132" data-idx="26" data-total="31" cx="290.6" cy="132.3" r="3.75" fill="#d6dfec" /><circle class="req-dot" data-ring="132" data-idx="27" data-total="31" cx="295.5" cy="145.2" r="3.91" fill="#d6dfec" /><circle class="req-dot" data-ring="132" data-idx="28" data-total="31" cx="299.1" cy="158.6" r="4.07" fill="#d6dfec" /><circle class="req-dot" data-ring="132" data-idx="29" data-total="31" cx="301.3" cy="172.2" r="4.23" fill="#d6dfec" /><circle class="req-dot" data-ring="132" data-idx="30" data-total="31" cx="302.0" cy="186.0" r="4.40" fill="#d6dfec" /></svg>
               <div class="req-gauge-caption" id="req-gauge-caption">
-                <div class="req-gauge-count" id="req-gauge-count">0 <span>of</span> 5</div>
+                <div class="req-gauge-count" id="req-gauge-count">0 <span>of</span> 3</div>
                 <div class="req-gauge-title" id="req-gauge-title">Requirements Submitted</div>
-                <div class="req-gauge-sub" id="req-gauge-sub">5 remaining to submit.</div>
+                <div class="req-gauge-sub" id="req-gauge-sub">3 remaining to submit.</div>
               </div>
             </div>
           </div>
@@ -551,6 +574,11 @@
 
           <div class="dues-stepper-card">
             <div class="dues-stepper" id="dues-stepper"></div>
+          </div>
+
+          <div id="dues-extra-wrap" hidden>
+            <h3 class="section-subtitle">Fees &amp; Events</h3>
+            <div class="checklist-card" id="dues-extra-list"></div>
           </div>
 
           <h3 class="section-subtitle">Receipts</h3>

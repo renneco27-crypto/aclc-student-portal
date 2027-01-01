@@ -353,6 +353,26 @@
         });
       }
 
+      function escHtml(v) {
+        return String(v ?? '')
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;');
+      }
+
+      let lastUnreadNotifCount = 0;
+      function triggerBellSway() {
+        const reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        if (reduced) return;
+        document.querySelectorAll('.js-bell-btn svg').forEach((svg) => {
+          svg.classList.remove('animate__animated', 'animate__swing', 'is-swaying');
+          void svg.getBoundingClientRect();
+          svg.classList.add('animate__animated', 'animate__swing', 'is-swaying');
+        });
+      }
+      window.__triggerBellSway = triggerBellSway;
+
       function renderNotifRows(animateStagger) {
         const visible = getVisibleNotifications();
         const unread = visible.filter((n) => n.unread);
@@ -361,6 +381,11 @@
         document.querySelectorAll('.bell-dot, .notif-dot').forEach((d) => {
           d.style.display = unread.length > 0 ? '' : 'none';
         });
+
+        if (unread.length > lastUnreadNotifCount && !document.getElementById('screen-signin')?.classList.contains('is-current')) {
+          triggerBellSway();
+        }
+        lastUnreadNotifCount = unread.length;
 
         // Update Dashboard bell dropdown pop-up
         populateNotifTarget(notifCountEl, notifList, notifClearWord, !!animateStagger);
@@ -486,8 +511,20 @@
       };
 
       function showScreen(screenId, withEnterAnim, skipUrlSync) {
+        const enrollSt = (state.student && state.student.enrollment_status) || 'enrolled';
+        if (screenId !== 'screen-signin' && enrollSt !== 'enrolled') {
+          const allowed = enrollSt === 'requirements_approved'
+            ? ['screen-home', 'screen-requirements', 'screen-dues']
+            : ['screen-home', 'screen-requirements'];
+          if (!allowed.includes(screenId)) screenId = 'screen-home';
+        }
         closeNotifDropdown();
         document.body.setAttribute('data-view-mode', 'single');
+        if (screenId === 'screen-signin') {
+          document.body.setAttribute('data-enrollment', 'enrolled');
+        } else {
+          document.body.setAttribute('data-enrollment', enrollSt);
+        }
         screens.forEach((s) => {
           const match = s.id === screenId;
           s.classList.toggle('is-current', match);
@@ -505,8 +542,11 @@
         }
         if (sharedBottomNav) {
           const isMainTab = screenId in SCREEN_TO_TAB;
-          sharedBottomNav.classList.toggle('is-hidden', !isMainTab);
+          sharedBottomNav.classList.toggle('is-hidden', !isMainTab || enrollSt !== 'enrolled');
           if (isMainTab) syncNavHighlight(SCREEN_TO_TAB[screenId]);
+        }
+        if ((screenId === 'screen-home' || screenId === 'screen-profile') && getVisibleNotifications().some((n) => n.unread)) {
+          setTimeout(() => triggerBellSway(), 180);
         }
         if (screenId !== 'screen-profile' && typeof window.__cancelInlineNameEdit === 'function') {
           window.__cancelInlineNameEdit();
@@ -2010,56 +2050,91 @@
       /* ==========================================================
          COUNCIL DUES (Items 11, 12, 13 & Micro-animations J, K)
          ========================================================== */
+      /* Shared real QR generator powered by qrcodejs (no hand-rolled QR SVGs) */
+      function renderRealQr(targetEl, payloadText, sizePx) {
+        if (!targetEl) return;
+        const size = Number(sizePx) || 168;
+        targetEl.innerHTML = '';
+        if (window.QRCode) {
+          try {
+            new window.QRCode(targetEl, {
+              text: String(payloadText || 'ACLC-ORMOC'),
+              width: size,
+              height: size,
+              colorDark: '#0a1f44',
+              colorLight: '#ffffff',
+              correctLevel: window.QRCode.CorrectLevel.M,
+            });
+            return;
+          } catch (_) {}
+        }
+        targetEl.textContent = String(payloadText || '');
+      }
+      window.__renderRealQr = renderRealQr;
+
       function computePendingDues() {
-        const monthDue = state.duesMonths.filter((m) => m.status === 'due');
-        const extraDue = state.extraDuesItems.filter((x) => !x.paid);
-        const total = monthDue.reduce((s, m) => s + m.amount, 0) + extraDue.reduce((s, x) => s + x.amount, 0);
-        const headline = extraDue.length
-          ? `${monthDue[0] ? monthDue[0].full : 'COUNCIL DUES'} + ${extraDue.length} FEE`
-          : (monthDue[0] ? monthDue[0].full : 'ALL COUNCIL DUES PAID');
+        const monthDue = (state.duesMonths || []).filter((m) => m.status === 'due' || m.status === 'error');
+        const extraDue = (state.extraDuesItems || []).filter((x) => !x.paid);
+        const total = monthDue.reduce((s, m) => s + Number(m.amount || 0), 0) + extraDue.reduce((s, x) => s + Number(x.amount || 0), 0);
+        const primary = monthDue[0];
+        const headline = monthDue.length > 1
+          ? `${primary.full} + ${monthDue.length - 1} MORE`
+          : (primary ? primary.full : (extraDue.length ? extraDue[0].label : 'ALL DUES PAID'));
         return { total, headline, monthDue, extraDue };
       }
-
-      const INSTAPAY_QR_PLACEHOLDER = `<svg viewBox="0 0 120 120" fill="#0a2351" aria-label="InstaPay QR Placeholder">
-        <rect width="120" height="120" rx="6" fill="#ffffff"/>
-        <rect x="10" y="10" width="28" height="28" rx="4" fill="none" stroke="#0a2351" stroke-width="5"/>
-        <rect x="18" y="18" width="12" height="12" rx="2" fill="#0d5bd9"/>
-        <rect x="82" y="10" width="28" height="28" rx="4" fill="none" stroke="#0a2351" stroke-width="5"/>
-        <rect x="90" y="18" width="12" height="12" rx="2" fill="#0d5bd9"/>
-        <rect x="10" y="82" width="28" height="28" rx="4" fill="none" stroke="#0a2351" stroke-width="5"/>
-        <rect x="18" y="90" width="12" height="12" rx="2" fill="#0d5bd9"/>
-        <rect x="48" y="14" width="8" height="8" rx="1.5" fill="#9fb2cf"/>
-        <rect x="62" y="14" width="10" height="8" rx="1.5" fill="#0a2351"/>
-        <rect x="48" y="30" width="18" height="7" rx="1.5" fill="#c5d4ea"/>
-        <rect x="16" y="50" width="18" height="8" rx="1.5" fill="#0a2351"/>
-        <rect x="44" y="48" width="32" height="24" rx="5" fill="#e8f1ff" stroke="#0d5bd9" stroke-width="2"/>
-        <text x="60" y="63" text-anchor="middle" font-size="8.5" font-weight="800" fill="#0b51c9" font-family="Plus Jakarta Sans, sans-serif">QR Ph</text>
-        <rect x="86" y="50" width="18" height="8" rx="1.5" fill="#9fb2cf"/>
-        <rect x="84" y="66" width="22" height="8" rx="1.5" fill="#0a2351"/>
-        <rect x="48" y="84" width="14" height="8" rx="1.5" fill="#0a2351"/>
-        <rect x="68" y="84" width="10" height="18" rx="1.5" fill="#9fb2cf"/>
-        <rect x="86" y="84" width="20" height="10" rx="1.5" fill="#0a2351"/>
-        <rect x="48" y="100" width="22" height="8" rx="1.5" fill="#c5d4ea"/>
-        <rect x="86" y="100" width="14" height="8" rx="1.5" fill="#0d5bd9"/>
-      </svg>`;
 
       function formatRealDateShort(d) {
         return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
       }
 
+      function showPaymentErrorPopup(feeLabel, errMsg) {
+        openPopup('Payment Failed', 'ERROR', `
+          <div class="pay-success-fade" style="gap:0.55rem;">
+            <div style="inline-size:3.1rem;block-size:3.1rem;border-radius:50%;background:#fee2e2;color:#dc2626;display:inline-flex;align-items:center;justify-content:center;font-size:1.5rem;font-weight:900;">!</div>
+            <div style="font-size:1rem;font-weight:800;color:var(--ink-navy);">${escHtml(errMsg || 'Your payment did not come through')}</div>
+            <div style="font-size:0.78rem;color:var(--ink-muted);text-align:center;">
+              ${feeLabel ? `<strong>${escHtml(feeLabel)}</strong> could not be processed. ` : ''}Please contact the Admin Help Desk to resolve this billing issue.
+            </div>
+            <button type="button" class="bento-action-btn bento-action-btn--blue" id="pay-err-help-btn" style="inline-size:100%;">Contact Admin Help Desk</button>
+            <button type="button" class="bento-action-btn" id="pay-err-close-btn" style="inline-size:100%;">Close</button>
+          </div>
+        `, (root) => {
+          root.querySelector('#pay-err-help-btn').addEventListener('click', () => {
+            closePopup();
+            setTimeout(() => {
+              if (typeof window.__openHelpDeskWithTopic === 'function') {
+                window.__openHelpDeskWithTopic('Dues / Payment', feeLabel ? `Hi Admin, I tried paying ${feeLabel} and got: "${errMsg || 'Your payment did not come through'}". Please help.` : '');
+              } else {
+                showScreen('screen-profile', true);
+                setTimeout(() => launchSubpanelByKey('settings-help'), 180);
+              }
+            }, 220);
+          });
+          root.querySelector('#pay-err-close-btn').addEventListener('click', closePopup);
+        }, { sheet: true });
+      }
+      window.__showPaymentErrorPopup = showPaymentErrorPopup;
+
       function openGcashCheckout(singleMonth) {
         const info = singleMonth
-          ? { total: singleMonth.amount, headline: singleMonth.full }
+          ? { total: Number(singleMonth.amount || 0), headline: singleMonth.full }
           : computePendingDues();
+        if (singleMonth && singleMonth.status === 'locked') {
+          openOkConfirm('Fee Locked', 'Wait for Admin to approve your requirements before paying your Admission Fee.', '');
+          return;
+        }
         if (info.total <= 0) {
           openOkConfirm('No Balance Due', 'All Council Dues are already paid.', '');
           return;
         }
+        const stuNo = (state.student && state.student.student_id_no) || 'GUEST';
+        const qrPayload = `ACLC-PAY:${stuNo}:${info.headline}:${info.total.toFixed(2)}`;
         openPopup('GCash Checkout', '', `
           <div class="gcash-instapay-box">
-            <div class="gcash-instapay-qr">${INSTAPAY_QR_PLACEHOLDER}</div>
+            <div class="gcash-instapay-qr" id="gcash-real-qr"></div>
             <span class="gcash-instapay-amt">${PESO}${Math.round(info.total)}</span>
           </div>
+          <div style="text-align:center;font-size:0.72rem;color:var(--ink-muted);font-weight:700;">${escHtml(info.headline)}</div>
           <form id="gcash-pay-form" style="display:flex;flex-direction:column;gap:0.52rem;">
             <label class="bento-field-label" for="gcash-mobile-input">GCash Mobile Number</label>
             <input class="bento-input" id="gcash-mobile-input" type="tel" placeholder="09XX XXX XXXX" value="" required />
@@ -2067,7 +2142,8 @@
             <button type="submit" class="bento-action-btn bento-action-btn--blue btn-morph-circle" id="gcash-submit-btn">Pay ${PESO}${Math.round(info.total)}</button>
           </form>
         `, (root) => {
-          root.querySelector('#gcash-pay-form').addEventListener('submit', (e) => {
+          renderRealQr(root.querySelector('#gcash-real-qr'), qrPayload, 120);
+          root.querySelector('#gcash-pay-form').addEventListener('submit', async (e) => {
             e.preventDefault();
             const rawNum = (root.querySelector('#gcash-mobile-input').value || '').trim();
             if (rawNum.replace(/\D/g, '').length < 10) {
@@ -2076,15 +2152,34 @@
             }
             const submitBtn = root.querySelector('#gcash-submit-btn');
             submitBtn.disabled = true;
-            // Micro-animation J: button shrinks into circle & draws animated checkmark (400ms)
             submitBtn.classList.add('is-checking');
             submitBtn.innerHTML = `<svg class="check-draw-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path class="check-draw-path" d="M5 13l4 4L19 7"/></svg>`;
 
-            const ref = '#0' + Math.floor(25000 + Math.random() * 7000);
-            const todayStr = formatRealDateShort(new Date());
+            let resp = null;
+            if (typeof apiPost === 'function') {
+              resp = await apiPost('/api/dues/pay', {
+                month_id: singleMonth && singleMonth.id ? singleMonth.id : null,
+                mobile_no: rawNum,
+                channel: 'GCash',
+              });
+            }
+
+            if (resp && resp.code === 'PAYMENT_ERROR') {
+              closePopup();
+              setTimeout(() => showPaymentErrorPopup(resp.fee_label || info.headline, resp.error), 220);
+              return;
+            }
+            if (resp && resp.ok === false && !resp.offline) {
+              closePopup();
+              setTimeout(() => openOkConfirm('Payment Notice', escHtml(resp.error || 'Could not process payment.'), ''), 220);
+              return;
+            }
+
+            const ref = (resp && resp.ref) || ('#0' + Math.floor(25000 + Math.random() * 7000));
+            const upgraded = !!(resp && resp.upgraded);
+            const newIdNo = (resp && resp.student_id_no) || '';
 
             setTimeout(() => {
-              // Item 13: check mark animation, amount, reference number and Done (no repeated title, no "demo")
               vpopupTitle.textContent = 'Payment Complete';
               vpopupBody.innerHTML = `
                 <div class="pay-success-fade">
@@ -2092,41 +2187,20 @@
                     <svg class="check-draw-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path class="check-draw-path" d="M5 13l4 4L19 7"/></svg>
                   </div>
                   <div style="font-size:1.55rem;font-weight:800;color:var(--ink-navy);margin-block-start:0.15rem;">${PESO}${info.total.toFixed(2)}</div>
-                  <div style="font-size:0.74rem;font-weight:700;color:var(--ink-muted);">Reference No. ${ref}</div>
+                  <div style="font-size:0.74rem;font-weight:700;color:var(--ink-muted);">Reference No. ${escHtml(ref)}</div>
+                  ${upgraded ? `<div style="font-size:0.76rem;font-weight:700;color:#15803d;text-align:center;">Full Student Portal Unlocked!<br/>Official ID: ${escHtml(newIdNo)}</div>` : ''}
                   <button type="button" class="bento-action-btn bento-action-btn--blue" id="pay-done-btn" style="inline-size:100%;margin-block-start:0.5rem;">Done</button>
                 </div>
               `;
               vpopupBody.querySelector('#pay-done-btn').addEventListener('click', () => {
-                // Micro-animation K: sheet slides down, month fills, line draws left-to-right, Feb turns all green
                 closePopup();
-                setTimeout(() => {
-                  let newlyPaidIdx = -1;
-                  if (singleMonth) {
-                    singleMonth.status = 'paid';
-                    singleMonth.date = todayStr;
-                    singleMonth.ref = ref;
-                    newlyPaidIdx = state.duesMonths.indexOf(singleMonth);
-                    const nextUp = state.duesMonths.find((x) => x.status === 'upcoming');
-                    if (nextUp && !state.duesMonths.some((x) => x.status === 'due')) nextUp.status = 'due';
-                  } else {
-                    state.duesMonths.forEach((m, idx) => {
-                      if (m.status === 'due') { m.status = 'paid'; m.date = todayStr; m.ref = ref; newlyPaidIdx = idx; }
-                    });
-                    const nextUp = state.duesMonths.find((x) => x.status === 'upcoming');
-                    if (nextUp && !state.duesMonths.some((x) => x.status === 'due')) nextUp.status = 'due';
-                    state.extraDuesItems.forEach((x) => { x.paid = true; });
-                  }
-                  state.receipts.unshift({
-                    date: todayStr,
-                    ref,
-                    amount: info.total,
-                    label: info.headline,
-                    channel: `GCash · ${rawNum}`
-                  });
-                  renderDues(newlyPaidIdx);
-                }, 260);
+                if (upgraded) {
+                  setTimeout(() => showScreen('screen-home', true), 260);
+                } else {
+                  setTimeout(() => renderDues(-1), 220);
+                }
               });
-            }, 460);
+            }, 420);
           });
         }, { sheet: true });
       }
@@ -2136,12 +2210,17 @@
         document.getElementById('dues-active-month').textContent = info.headline;
         document.getElementById('dues-total-amount').textContent = `${PESO}${info.total.toFixed(2)}`;
 
+        const councilMonths = (state.duesMonths || []).filter((m) => !m.category || m.category === 'council');
+        const extraFees = (state.duesMonths || []).filter((m) => m.category && m.category !== 'council');
+
         const stepper = document.getElementById('dues-stepper');
-        const allPaid = state.duesMonths.every((m) => m.status === 'paid');
+        const stepperCard = stepper ? stepper.closest('.dues-stepper-card') : null;
+        if (stepperCard) stepperCard.hidden = councilMonths.length === 0;
+        const allPaid = councilMonths.length > 0 && councilMonths.every((m) => m.status === 'paid');
         stepper.classList.toggle('is-all-paid', allPaid);
         stepper.innerHTML = '';
 
-        state.duesMonths.forEach((m, idx) => {
+        councilMonths.forEach((m, idx) => {
           const btn = document.createElement('button');
           btn.type = 'button';
           btn.className = `dues-step ${m.status === 'paid' ? 'is-paid' : (m.status === 'due' ? 'is-due' : '')}`;
@@ -2149,17 +2228,17 @@
             <span class="dues-step__node">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 5 5L20 7"/></svg>
             </span>
-            <span class="dues-step__label">${m.key}</span>
+            <span class="dues-step__label">${escHtml(m.key)}</span>
           `;
           btn.addEventListener('click', () => {
             if (m.status === 'paid') {
-              openOkConfirm(`${m.full} Council Due`, `Status: Paid<br/>Amount: ${PESO}${m.amount.toFixed(2)} (${m.ref || 'Verified'})`, '');
+              openOkConfirm(`${escHtml(m.full)} Council Due`, `Status: Paid<br/>Amount: ${PESO}${Number(m.amount).toFixed(2)} (${escHtml(m.ref || 'Verified')})`, '');
             } else {
               openGcashCheckout(m);
             }
           });
           stepper.appendChild(btn);
-          if (idx < state.duesMonths.length - 1) {
+          if (idx < councilMonths.length - 1) {
             const seg = document.createElement('span');
             const isPaidSeg = m.status === 'paid';
             seg.className = `dues-step__seg ${isPaidSeg && animateIdx !== idx ? 'is-paid' : ''}`;
@@ -2175,13 +2254,47 @@
           }
         });
 
+        const extraWrap = document.getElementById('dues-extra-wrap');
+        const extraList = document.getElementById('dues-extra-list');
+        if (extraWrap && extraList) {
+          extraWrap.hidden = extraFees.length === 0;
+          extraList.innerHTML = '';
+          extraFees.forEach((f) => {
+            const row = document.createElement('button');
+            row.type = 'button';
+            row.className = 'dues-fee-row';
+            const hasErr = f.status === 'error' || !!(f.error_message && f.error_message.trim());
+            const badgeCls = f.status === 'paid' ? 'is-paid' : (hasErr ? 'is-error' : (f.status === 'locked' ? 'is-locked' : ''));
+            const badgeTxt = f.status === 'paid' ? 'Paid' : (hasErr ? 'Error' : (f.status === 'locked' ? 'Locked' : 'Due'));
+            const subTxt = f.status === 'paid'
+              ? `Paid · ${f.ref || 'Verified'}`
+              : (hasErr ? (f.error_message || 'Payment did not come through') : (f.status === 'locked' ? 'Unlocks after requirements are approved' : 'Tap to pay with GCash'));
+            row.innerHTML = `
+              <div class="dues-fee-row__meta">
+                <div class="dues-fee-row__title">${escHtml(f.full)}</div>
+                <div class="dues-fee-row__sub ${hasErr ? 'is-err' : ''}">${escHtml(subTxt)}</div>
+              </div>
+              <span class="dues-fee-row__amt">${PESO}${Number(f.amount).toFixed(2)}</span>
+              <span class="dues-fee-row__badge ${badgeCls}">${badgeTxt}</span>
+            `;
+            row.addEventListener('click', () => {
+              if (f.status === 'paid') {
+                openOkConfirm(escHtml(f.full), `Status: Paid<br/>Amount: ${PESO}${Number(f.amount).toFixed(2)} (${escHtml(f.ref || 'Verified')})`, '');
+              } else {
+                openGcashCheckout(f);
+              }
+            });
+            extraList.appendChild(row);
+          });
+        }
+
         const rList = document.getElementById('dues-receipts-list');
         rList.innerHTML = '';
         if (state.receipts.length === 0) {
           rList.innerHTML = '<div class="receipt-empty">No receipts yet.<br/>Tap <strong>Pay with GCash</strong> to record a payment.</div>';
           return;
         }
-        state.receipts.slice(0, 6).forEach((r) => {
+        state.receipts.slice(0, 8).forEach((r) => {
           const row = document.createElement('button');
           row.type = 'button';
           row.className = 'receipt-row';
@@ -2192,14 +2305,24 @@
               </svg>
             </span>
             <div class="receipt-row__body">
-              <div class="receipt-row__date">${r.date}</div>
-              <div class="receipt-row__ref">Ref: ${r.ref}</div>
+              <div class="receipt-row__date">${escHtml(r.date)}</div>
+              <div class="receipt-row__ref">Ref: ${escHtml(r.ref)}</div>
             </div>
-            <span class="receipt-row__amt">${PESO}${r.amount.toFixed(2)}</span>
+            <span class="receipt-row__amt">${PESO}${Number(r.amount).toFixed(2)}</span>
             <svg class="receipt-row__chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"/></svg>
           `;
           row.addEventListener('click', () => {
-            openOkConfirm('Payment Receipt', `${r.label}<br/><strong>${PESO}${r.amount.toFixed(2)}</strong> · ${r.channel}<br/>Ref: ${r.ref} · ${r.date}`, '');
+            const rcptQr = `ACLC-RCPT:${r.ref}:${(state.student && state.student.student_id_no) || ''}:${Number(r.amount).toFixed(2)}`;
+            openPopup('Payment Receipt', 'VERIFIED', `
+              <div style="text-align:center;font-size:0.84rem;font-weight:800;color:var(--ink-navy);">${escHtml(r.label)}</div>
+              <div style="text-align:center;font-size:1.35rem;font-weight:800;color:#0b51c9;">${PESO}${Number(r.amount).toFixed(2)}</div>
+              <div style="text-align:center;font-size:0.72rem;color:var(--ink-muted);">${escHtml(r.channel)} · Ref: ${escHtml(r.ref)} · ${escHtml(r.date)}</div>
+              <div class="real-qr-box" id="rcpt-real-qr" style="inline-size:9.5rem;block-size:9.5rem;margin:0.25rem auto;border:1.5px solid #dce5f4;"></div>
+              <button type="button" class="bento-action-btn bento-action-btn--blue" id="rcpt-ok-btn">Done</button>
+            `, (root) => {
+              renderRealQr(root.querySelector('#rcpt-real-qr'), rcptQr, 130);
+              root.querySelector('#rcpt-ok-btn').addEventListener('click', closePopup);
+            }, { sheet: true });
           });
           rList.appendChild(row);
         });
@@ -2806,9 +2929,11 @@
         const file = e.target.files && e.target.files[0];
         if (!file) return;
         const reader = new FileReader();
-        reader.onload = () => {
-          state.student.avatar = String(reader.result);
+        reader.onload = async () => {
+          const dataUrl = String(reader.result);
+          state.student.avatar = dataUrl;
           syncProfileDOM();
+          if (typeof apiPost === 'function') await apiPost('/api/profile/update', { avatar: dataUrl });
         };
         reader.readAsDataURL(file);
         e.target.value = '';
@@ -2817,9 +2942,13 @@
       function flyAvatarToProfile(sourceImg, newSrc) {
         const targetImg = document.querySelector('#screen-profile .profile-hero-card__avatar');
         const reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        const persistAvatar = () => {
+          if (typeof apiPost === 'function') apiPost('/api/profile/update', { avatar: newSrc });
+        };
         if (!sourceImg || !targetImg || reduced) {
           state.student.avatar = newSrc;
           syncProfileDOM();
+          persistAvatar();
           closePopup();
           return;
         }
@@ -2842,6 +2971,7 @@
         setTimeout(() => {
           state.student.avatar = newSrc;
           syncProfileDOM();
+          persistAvatar();
           clone.remove();
         }, 410);
       }
@@ -2894,7 +3024,8 @@
         drawer.className = 'inline-row-drawer';
         drawer.innerHTML = `
           <label class="bento-field-label" style="margin:0;">${label}</label>
-          <input class="bento-input" type="text" value="${state.student[field] || ''}" />
+          <input class="bento-input" type="text" value="${escHtml(state.student[field] || '')}" />
+          ${field === 'address' ? '<button type="button" class="inline-mini-btn inline-mini-btn--ghost js-inline-gps" style="align-self:flex-start;margin-block-end:0.2rem;">Detect GPS Location</button>' : ''}
           <div class="inline-row-drawer__actions">
             <button type="button" class="inline-mini-btn inline-mini-btn--primary js-inline-save">Save</button>
             <button type="button" class="inline-mini-btn inline-mini-btn--ghost js-inline-cancel">Cancel</button>
@@ -2902,22 +3033,52 @@
         `;
         row.insertAdjacentElement('afterend', drawer);
         const inp = drawer.querySelector('input');
+        let gpsLat = null;
+        let gpsLon = null;
+        const gpsBtn = drawer.querySelector('.js-inline-gps');
+        if (gpsBtn) {
+          gpsBtn.addEventListener('click', () => {
+            if (!navigator.geolocation) return;
+            gpsBtn.textContent = 'Locating…';
+            navigator.geolocation.getCurrentPosition(
+              async (pos) => {
+                gpsLat = pos.coords.latitude;
+                gpsLon = pos.coords.longitude;
+                if (typeof reverseGeocodeCity === 'function') {
+                  inp.value = await reverseGeocodeCity(gpsLat, gpsLon);
+                }
+                gpsBtn.textContent = 'Location detected ✓';
+              },
+              () => { gpsBtn.textContent = 'Permission denied — type manually'; },
+              { enableHighAccuracy: true, timeout: 8000 }
+            );
+          });
+        }
         inp.focus();
         drawer.querySelector('.js-inline-cancel').addEventListener('click', () => {
           drawer.classList.add('is-shrinking');
           setTimeout(() => drawer.remove(), 170);
         });
-        drawer.querySelector('.js-inline-save').addEventListener('click', (e) => {
+        drawer.querySelector('.js-inline-save').addEventListener('click', async (e) => {
           const val = (inp.value || '').trim();
-          const prev = (state.student[field] || '').trim();
-          if (val && val !== prev) {
+          const btn = e.currentTarget;
+          if (val) {
             state.student[field] = val;
-            state.pendingFieldRequests = state.pendingFieldRequests || {};
-            state.pendingFieldRequests[field] = val;
-            try { localStorage.setItem('aclc_pending_field_reqs', JSON.stringify(state.pendingFieldRequests)); } catch (_) {}
+            if (state.pendingFieldRequests && state.pendingFieldRequests[field]) {
+              delete state.pendingFieldRequests[field];
+              try { localStorage.setItem('aclc_pending_field_reqs', JSON.stringify(state.pendingFieldRequests)); } catch (_) {}
+            }
+            const patch = { [field]: val };
+            if (field === 'address' && gpsLat !== null && gpsLon !== null) {
+              patch.latitude = gpsLat;
+              patch.longitude = gpsLon;
+              state.student.latitude = gpsLat;
+              state.student.longitude = gpsLon;
+            }
             syncAllStudentViews();
+            if (typeof apiPost === 'function') await apiPost('/api/profile/update', patch);
           }
-          morphSaveAndFinish(e.currentTarget, () => {
+          morphSaveAndFinish(btn, () => {
             drawer.classList.add('is-shrinking');
             setTimeout(() => drawer.remove(), 170);
           });
@@ -2930,13 +3091,13 @@
         drawer.className = 'inline-row-drawer';
         drawer.innerHTML = `
           <label class="bento-field-label" style="margin:0;">Email</label>
-          <input class="bento-input" data-f="email" value="${state.student.email}" />
+          <input class="bento-input" data-f="email" value="${escHtml(state.student.email)}" />
           <label class="bento-field-label" style="margin:0;">Phone</label>
-          <input class="bento-input" data-f="phone" value="${state.student.phone}" />
+          <input class="bento-input" data-f="phone" value="${escHtml(state.student.phone)}" />
           <label class="bento-field-label" style="margin:0;">Address</label>
-          <input class="bento-input" data-f="address" value="${state.student.address}" />
+          <input class="bento-input" data-f="address" value="${escHtml(state.student.address)}" />
           <label class="bento-field-label" style="margin:0;">Guardian</label>
-          <input class="bento-input" data-f="guardian" value="${state.student.guardian}" />
+          <input class="bento-input" data-f="guardian" value="${escHtml(state.student.guardian)}" />
           <div class="inline-row-drawer__actions">
             <button type="button" class="inline-mini-btn inline-mini-btn--primary js-all-save">Save</button>
             <button type="button" class="inline-mini-btn inline-mini-btn--ghost js-all-cancel">Cancel</button>
@@ -2947,13 +3108,22 @@
           drawer.classList.add('is-shrinking');
           setTimeout(() => drawer.remove(), 170);
         });
-        drawer.querySelector('.js-all-save').addEventListener('click', (e) => {
+        drawer.querySelector('.js-all-save').addEventListener('click', async (e) => {
+          const btn = e.currentTarget;
+          const patch = {};
           drawer.querySelectorAll('input[data-f]').forEach((inp) => {
             const v = (inp.value || '').trim();
-            if (v) state.student[inp.getAttribute('data-f')] = v;
+            const f = inp.getAttribute('data-f');
+            if (v) {
+              state.student[f] = v;
+              patch[f] = v;
+            }
           });
           syncProfileDOM();
-          morphSaveAndFinish(e.currentTarget, () => {
+          if (Object.keys(patch).length && typeof apiPost === 'function') {
+            await apiPost('/api/profile/update', patch);
+          }
+          morphSaveAndFinish(btn, () => {
             drawer.classList.add('is-shrinking');
             setTimeout(() => drawer.remove(), 170);
           });
@@ -3218,8 +3388,11 @@
       });
 
       document.getElementById('logout-btn').addEventListener('click', () => {
+        localStorage.removeItem('aclc_active_student_id');
+        localStorage.removeItem('aclc_has_logged_in');
         state.isAdminSession = false;
         document.body.classList.remove('is-admin-session');
+        document.body.setAttribute('data-enrollment', 'enrolled');
         showScreen('screen-signin');
       });
       document.getElementById('reopen-teacher-panel').addEventListener('click', () => activateTeacherAdmin());
@@ -3407,116 +3580,45 @@
             drawQuizzes();
           });
         } else if (key === 'attendance') {
-          const attSubjects = [
-            { name: 'Data Comm & Networking 1', pct: 95, rec: { 11: 'P', 13: 'P', 14: 'P', 15: 'P', 18: 'A', 20: 'P', 21: 'P', 22: 'P', 25: 'E', 28: 'P', 29: 'P', 30: 'P' } },
-            { name: 'Human Computer Interaction', pct: 92, rec: { 11: 'P', 13: 'P', 14: 'P', 15: 'P', 18: 'A', 20: 'A', 21: 'A', 22: 'A', 25: 'E', 28: 'E', 29: 'E', 30: 'E' } },
-            { name: 'Data Structures & Algorithms', pct: 96, rec: { 11: 'P', 13: 'P', 14: 'P', 15: 'P', 18: 'P', 20: 'P', 21: 'P', 22: 'P', 25: 'E', 28: 'P', 29: 'P', 30: 'P' } },
-            { name: 'Calculus-Based Physics 1', pct: 91, rec: { 11: 'P', 13: 'P', 14: 'A', 15: 'A', 18: 'P', 20: 'P', 21: 'P', 22: 'P', 25: 'E', 28: 'E', 29: 'P', 30: 'P' } }
-          ];
-          openSubpanel('Attendance Record', `${state.attendancePct}%`, '', (container) => {
-            let openIdx = -1;
-            let selDay = 0;
-            let isClosingAtt = false;
-
-            function buildProtoCal(rec) {
-              let h = [...'MTWTFSS'].map((d) => `<small>${d}</small>`).join('') + '<i></i>'.repeat(4);
-              for (let n = 1; n <= 31; n++) {
-                const s = rec[n] || '';
-                const col = (n + 3) % 7;
-                let cls = s ? `proto-${s}` : '';
-                if (s) {
-                  if (col && rec[n - 1] === s) cls += ' l';
-                  if (col < 6 && rec[n + 1] === s) cls += ' r';
-                }
-                if (n === 1) cls += ' today';
-                if (n === selDay) cls += ' sel';
-                h += `<span class="${cls.trim()}" data-n="${n}"><b>${n}</b></span>`;
-              }
-              return h;
-            }
-
-            function renderAtt(justClosed) {
-              const restoreCls = justClosed ? ' is-att-restoring' : '';
-              container.innerHTML = `
-                <div class="bento-grid proto-att-kpis${restoreCls}" ${openIdx >= 0 ? 'hidden' : ''}>
-                  <div class="bento-tile bento-tile--lime" style="cursor:default;"><span class="bento-tile__icon">✓</span><div class="bento-tile__title">42 Present</div><div class="bento-tile__sub">Gate QR scans</div></div>
-                  <div class="bento-tile bento-tile--peach" style="cursor:default;"><span class="bento-tile__icon">!</span><div class="bento-tile__title">3 Excused</div><div class="bento-tile__sub">0 unexcused</div></div>
+          const att = state.attendance || { todayPresent: false, todayTime: '', totalPresent: 0, totalExcused: 0, pct: 0, logs: [] };
+          const logs = Array.isArray(att.logs) ? att.logs : [];
+          openSubpanel('Attendance Record', `${Number(att.pct || 0)}%`, '', (container) => {
+            container.innerHTML = `
+              <div class="bento-grid">
+                <div class="bento-tile ${att.todayPresent ? 'bento-tile--lime' : 'bento-tile--sky'}" style="cursor:default;">
+                  <span class="bento-tile__icon">${att.todayPresent ? '✓' : '•'}</span>
+                  <div class="bento-tile__title">${Number(att.totalPresent || 0)} Present</div>
+                  <div class="bento-tile__sub">Gate QR scans</div>
                 </div>
-                <div id="proto-att-subs" class="${restoreCls.trim()}"></div>
-              `;
-              const wrap = container.querySelector('#proto-att-subs');
-              attSubjects.forEach((subj, i) => {
-                if (openIdx >= 0 && i < openIdx) return;
-                const b = document.createElement('button');
-                b.type = 'button';
-                b.className = 'proto-att-sub';
-                b.setAttribute('aria-expanded', openIdx === i ? 'true' : 'false');
-                b.innerHTML = `<strong>${subj.name}</strong><span>${subj.pct}%</span>`;
-                b.addEventListener('click', () => {
-                  if (isClosingAtt) return;
-                  if (openIdx === i) {
-                    const reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-                    const panelEl = wrap.querySelector('.proto-att-panel');
-                    if (reduced || !panelEl || typeof panelEl.animate !== 'function') {
-                      openIdx = -1;
-                      selDay = 0;
-                      renderAtt(false);
-                      return;
-                    }
-                    isClosingAtt = true;
-                    b.setAttribute('aria-expanded', 'false');
-                    const curH = panelEl.getBoundingClientRect().height;
-                    panelEl.style.animation = 'none';
-                    panelEl.style.overflow = 'hidden';
-                    const anim = panelEl.animate(
-                      [
-                        { height: `${curH}px`, opacity: 1, transform: 'translateY(0)' },
-                        { height: '0px', opacity: 0, transform: 'translateY(-8px)' }
-                      ],
-                      { duration: 420, easing: 'cubic-bezier(0.4, 0, 0.2, 1)', fill: 'forwards' }
-                    );
-                    anim.finished.catch(() => {}).finally(() => {
-                      isClosingAtt = false;
-                      openIdx = -1;
-                      selDay = 0;
-                      renderAtt(true);
-                    });
-                    return;
-                  }
-                  openIdx = i;
-                  selDay = 0;
-                  renderAtt(false);
-                });
-                wrap.appendChild(b);
-
-                if (openIdx === i) {
-                  const p = document.createElement('div');
-                  p.className = 'proto-att-panel';
-                  p.innerHTML = `
-                    <div class="proto-card">
-                      <b>January 2027</b>
-                      <div class="proto-cal">${buildProtoCal(subj.rec)}</div>
-                      <p class="proto-cal-legend">
-                        <span class="proto-P">Present</span>
-                        <span class="proto-A">Absent</span>
-                        <span class="proto-E">Excused</span>
-                      </p>
-                      <small>Sample records. Tap the subject again to close.</small>
-                    </div>
-                  `;
-                  p.addEventListener('click', (e) => {
-                    const cell = e.target.closest('[data-n]');
-                    if (cell) {
-                      selDay = Number(cell.dataset.n);
-                      const calEl = p.querySelector('.proto-cal');
-                      if (calEl) calEl.innerHTML = buildProtoCal(subj.rec);
-                    }
-                  });
-                  wrap.appendChild(p);
-                }
+                <div class="bento-tile ${att.todayPresent ? 'bento-tile--sky' : 'bento-tile--peach'}" style="cursor:default;">
+                  <span class="bento-tile__icon">%</span>
+                  <div class="bento-tile__title">${Number(att.pct || 0)}% Rate</div>
+                  <div class="bento-tile__sub">${att.todayPresent ? `Today: Present${att.todayTime ? ' · ' + escHtml(att.todayTime) : ''}` : 'Not scanned today'}</div>
+                </div>
+              </div>
+              <div class="bento-form-card">
+                <strong style="font-size:0.84rem;color:var(--ink-navy);">Recent Gate Scans (${logs.length})</strong>
+                ${logs.length === 0
+                  ? '<div style="font-size:0.76rem;color:var(--ink-muted);padding-block:0.4rem;">No gate scans recorded yet. Show your Student ID QR at the campus gate.</div>'
+                  : logs.map((l) => `
+                      <div class="att-log-row">
+                        <div>
+                          <div style="font-weight:800;color:var(--ink-navy);">${escHtml(l.date_ymd)}</div>
+                          <div style="font-size:0.7rem;color:var(--ink-muted);">${escHtml(l.scanned_at || '')}${l.scanned_by ? ' · ' + escHtml(l.scanned_by) : ''}</div>
+                        </div>
+                        <span class="att-log-badge">${escHtml(String(l.status || 'present').toUpperCase())}</span>
+                      </div>
+                    `).join('')}
+              </div>
+              <button type="button" class="bento-action-btn bento-action-btn--blue" id="att-show-id-qr-btn">Show My Student ID QR</button>
+            `;
+            const showQrBtn = container.querySelector('#att-show-id-qr-btn');
+            if (showQrBtn) {
+              showQrBtn.addEventListener('click', () => {
+                closeSubpanel();
+                showScreen('screen-student-id', true);
               });
             }
-            renderAtt(false);
           });
         } else if (key === 'gradeslip') {
           const allSubs = state.activeBars.concat(state.subjectQueue.slice(0, 4));
@@ -3605,6 +3707,7 @@
             const revealLayer = document.getElementById('theme-reveal-layer');
             sw.addEventListener('click', () => {
               const nextDark = !document.body.classList.contains('theme-dark');
+              try { localStorage.setItem('aclc_theme_dark', nextDark ? '1' : '0'); } catch (_) {}
               sw.classList.toggle('is-dark', nextDark);
               sw.setAttribute('aria-pressed', nextDark ? 'true' : 'false');
               lbl.textContent = nextDark ? 'Dark mode' : 'Light mode';
@@ -3673,91 +3776,247 @@
             });
           });
         } else if (key === 'settings-help') {
-          openSubpanel('Help and support', '', '', (container) => {
-            let selectedTopic = 'Student ID';
-            const topics = ['Student ID', 'Enrollment', 'Grades', 'Other'];
-            container.innerHTML = `
-              <div class="help-clean-wrap">
-                <h2 class="help-clean-heading">How can we help?</h2>
-                <form class="help-clean-form" id="help-ticket-form">
-                  <div class="help-topic-label">Select a topic</div>
-                  <div class="help-topic-chips" role="radiogroup" aria-label="Support topic">
-                    ${topics.map((t, i) => `<button type="button" class="help-topic-chip ${i === 0 ? 'is-selected' : ''}" data-topic="${t}" aria-pressed="${i === 0 ? 'true' : 'false'}">${t}</button>`).join('')}
-                  </div>
-                  <label class="help-topic-label" for="help-message">Message</label>
-                  <textarea class="help-textarea" id="help-message" rows="4" placeholder="Describe what you need help with..." required></textarea>
-                  <button type="submit" class="help-send-btn" id="help-send-btn">Send request</button>
-                </form>
+          let activeTicketId = null;
+          let preselectedTopic = window.__pendingHelpTopic || 'Dues / Payment';
+          let prefillMessage = window.__pendingHelpPrefill || '';
+          window.__pendingHelpTopic = null;
+          window.__pendingHelpPrefill = null;
 
-                <div class="help-info-list">
-                  <div class="help-info-row">
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s7-5.8 7-11.2A7 7 0 0 0 5 9.8C5 15.2 12 21 12 21Z"/><circle cx="12" cy="9.8" r="2.3"/></svg>
-                    <span>Room 102</span>
-                  </div>
-                  <div class="help-info-row">
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2.2"/><path d="m4 7 8 6 8-6"/></svg>
-                    <span>mis.ormoc@aclc.edu.ph</span>
-                  </div>
-                  <div class="help-info-row">
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.2 2"/></svg>
-                    <span>Mon–Sat, 8:00 AM–5:00 PM</span>
-                  </div>
-                </div>
-              </div>
-            `;
-            container.querySelectorAll('.help-topic-chip').forEach((chip) => {
-              chip.addEventListener('click', () => {
-                selectedTopic = chip.getAttribute('data-topic');
-                container.querySelectorAll('.help-topic-chip').forEach((c) => {
-                  const sel = c === chip;
-                  c.classList.toggle('is-selected', sel);
-                  c.setAttribute('aria-pressed', sel ? 'true' : 'false');
-                });
-              });
-            });
-            const helpSendBtn = container.querySelector('#help-send-btn');
-            const helpMsgEl = container.querySelector('#help-message');
-            const tickSvg = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" style="vertical-align:middle;"><path class="help-tick" d="M5 12l5 5 9-10"/></svg>';
+          openSubpanel('Help and support', 'CHAT', '', (container) => {
+            const topics = ['Dues / Payment', 'Student ID', 'Enrollment', 'Grades', 'Other'];
+            let selectedTopic = topics.includes(preselectedTopic) ? preselectedTopic : 'Dues / Payment';
             let helpTimers = [];
-            const resetHelpSendBtn = () => {
-              if (!helpSendBtn.classList.contains('done')) return;
-              helpTimers.forEach(clearTimeout);
-              helpTimers = [];
-              helpSendBtn.disabled = false;
-              helpSendBtn.className = 'help-send-btn';
-              helpSendBtn.textContent = 'Send request';
-            };
-            container.querySelectorAll('.help-topic-chip').forEach((chip) => {
-              chip.addEventListener('click', resetHelpSendBtn);
-            });
-            if (helpMsgEl) helpMsgEl.addEventListener('input', resetHelpSendBtn);
-            subpanelCleanup = () => { helpTimers.forEach(clearTimeout); helpTimers = []; };
-            container.querySelector('#help-ticket-form').addEventListener('submit', (e) => {
-              e.preventDefault();
-              if (helpSendBtn.disabled) return;
-              if (helpMsgEl) helpMsgEl.value = '';
-              helpSendBtn.disabled = true;
-              helpSendBtn.className = 'help-send-btn ball';
-              helpSendBtn.textContent = '';
-              const reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-              if (reduced) {
-                helpSendBtn.className = 'help-send-btn done';
-                helpSendBtn.innerHTML = `${tickSvg}<span>Request sent</span>`;
+
+            function renderTicketCardsInto(stackEl) {
+              if (!stackEl) return;
+              const tickets = Array.isArray(state.helpTickets) ? state.helpTickets : [];
+              if (!tickets.length) {
+                stackEl.innerHTML = '';
+                stackEl.hidden = true;
                 return;
               }
-              helpTimers.push(setTimeout(() => {
-                if (helpSendBtn.isConnected) helpSendBtn.innerHTML = tickSvg;
-              }, 1900));
-              helpTimers.push(setTimeout(() => {
-                if (helpSendBtn.isConnected) {
+              stackEl.hidden = false;
+              stackEl.innerHTML = tickets.map((tk) => {
+                const isResponded = tk.status === 'responded' || (Array.isArray(tk.messages) && tk.messages.some((m) => m.sender_role === 'admin'));
+                const title = isResponded ? 'Admin has responded' : `Ticket #${tk.id} · ${tk.topic}`;
+                const sub = isResponded
+                  ? `${tk.topic} · ${tk.last_message || 'Tap to view reply'}`
+                  : 'Waiting for Admin response…';
+                return `
+                  <button type="button" class="help-ticket-card ${isResponded ? 'is-responded' : ''}" data-open-ticket="${tk.id}">
+                    <span class="help-ticket-card__dot" aria-hidden="true"></span>
+                    <div class="help-ticket-card__body">
+                      <div class="help-ticket-card__title">${escHtml(title)}</div>
+                      <div class="help-ticket-card__sub">${escHtml(sub)}</div>
+                    </div>
+                    <span class="help-ticket-card__cta">${isResponded ? 'Open chat →' : 'View →'}</span>
+                  </button>
+                `;
+              }).join('');
+              stackEl.querySelectorAll('[data-open-ticket]').forEach((btn) => {
+                btn.addEventListener('click', () => {
+                  const tid = Number(btn.getAttribute('data-open-ticket'));
+                  activeTicketId = tid;
+                  apiPost('/api/help/tickets/read', { ticket_id: tid, role: 'student' });
+                  drawChatView(tid);
+                });
+              });
+            }
+
+            function renderChatMessagesInto(threadEl, ticket) {
+              if (!threadEl || !ticket) return;
+              const msgs = Array.isArray(ticket.messages) ? ticket.messages : [];
+              const prevCount = Number(threadEl.dataset.msgCount || '0');
+              if (prevCount === msgs.length && threadEl.children.length > 0) return;
+              threadEl.dataset.msgCount = String(msgs.length);
+              threadEl.innerHTML = msgs.map((m) => {
+                const isStu = m.sender_role === 'student';
+                const tStr = m.created_at ? String(m.created_at).slice(11, 16) : '';
+                return `
+                  <div class="msgr-msg ${isStu ? 'msgr-msg--student' : 'msgr-msg--admin'}">
+                    <div>${escHtml(m.body)}</div>
+                    <span class="msgr-msg__time">${isStu ? 'You' : 'ACLC Admin'}${tStr ? ' · ' + escHtml(tStr) : ''}</span>
+                  </div>
+                `;
+              }).join('');
+              threadEl.scrollTop = threadEl.scrollHeight;
+            }
+
+            function drawChatView(tid) {
+              const ticket = (state.helpTickets || []).find((x) => Number(x.id) === Number(tid));
+              if (!ticket) {
+                activeTicketId = null;
+                drawFormView();
+                return;
+              }
+              subpanelBackOverride = () => {
+                activeTicketId = null;
+                subpanelBackOverride = null;
+                drawFormView();
+              };
+              container.innerHTML = `
+                <div class="msgr-wrap">
+                  <div class="msgr-header">
+                    <span class="msgr-avatar" aria-hidden="true">AD</span>
+                    <div style="flex:1;min-inline-size:0;">
+                      <div style="font-size:0.86rem;font-weight:800;color:var(--ink-navy);">ACLC Admin Support</div>
+                      <div style="font-size:0.7rem;color:var(--ink-muted);">Ticket #${ticket.id} · ${escHtml(ticket.topic)}</div>
+                    </div>
+                  </div>
+                  <div class="msgr-thread" id="student-msgr-thread" data-msg-count="0"></div>
+                  <form class="msgr-composer" id="student-msgr-form">
+                    <input id="student-msgr-inp" placeholder="Type a message…" autocomplete="off" required />
+                    <button type="submit" class="msgr-send-btn" aria-label="Send message">
+                      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 2 11 13"/><path d="m22 2-7 20-4-9-9-4 20-7Z"/></svg>
+                    </button>
+                  </form>
+                </div>
+              `;
+              const threadEl = container.querySelector('#student-msgr-thread');
+              renderChatMessagesInto(threadEl, ticket);
+
+              container.querySelector('#student-msgr-form').addEventListener('submit', async (ev) => {
+                ev.preventDefault();
+                const inp = container.querySelector('#student-msgr-inp');
+                const body = (inp.value || '').trim();
+                if (!body) return;
+                inp.value = '';
+                const resp = await apiPost('/api/help/messages/send', {
+                  ticket_id: tid,
+                  sender_role: 'student',
+                  body,
+                });
+                if (resp && resp.state) {
+                  const updated = (state.helpTickets || []).find((x) => Number(x.id) === Number(tid));
+                  renderChatMessagesInto(threadEl, updated);
+                }
+              });
+            }
+
+            function drawFormView() {
+              subpanelBackOverride = null;
+              container.innerHTML = `
+                <div class="help-clean-wrap">
+                  <h2 class="help-clean-heading">How can we help?</h2>
+                  <form class="help-clean-form" id="help-ticket-form">
+                    <div class="help-topic-label">Select a topic</div>
+                    <div class="help-topic-chips" role="radiogroup" aria-label="Support topic">
+                      ${topics.map((t) => `<button type="button" class="help-topic-chip ${t === selectedTopic ? 'is-selected' : ''}" data-topic="${t}" aria-pressed="${t === selectedTopic ? 'true' : 'false'}">${t}</button>`).join('')}
+                    </div>
+                    <label class="help-topic-label" for="help-message">Message</label>
+                    <textarea class="help-textarea" id="help-message" rows="4" placeholder="Describe what you need help with..." required>${escHtml(prefillMessage)}</textarea>
+                    <button type="submit" class="help-send-btn" id="help-send-btn">Send request</button>
+                  </form>
+
+                  <div class="help-ticket-stack" id="help-ticket-notifs" hidden></div>
+
+                  <div class="help-info-list">
+                    <div class="help-info-row">
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s7-5.8 7-11.2A7 7 0 0 0 5 9.8C5 15.2 12 21 12 21Z"/><circle cx="12" cy="9.8" r="2.3"/></svg>
+                      <span>Room 102</span>
+                    </div>
+                    <div class="help-info-row">
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2.2"/><path d="m4 7 8 6 8-6"/></svg>
+                      <span>mis.ormoc@aclc.edu.ph</span>
+                    </div>
+                    <div class="help-info-row">
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.2 2"/></svg>
+                      <span>Mon–Sat, 8:00 AM–5:00 PM</span>
+                    </div>
+                  </div>
+                </div>
+              `;
+              prefillMessage = '';
+              renderTicketCardsInto(container.querySelector('#help-ticket-notifs'));
+
+              container.querySelectorAll('.help-topic-chip').forEach((chip) => {
+                chip.addEventListener('click', () => {
+                  selectedTopic = chip.getAttribute('data-topic');
+                  container.querySelectorAll('.help-topic-chip').forEach((c) => {
+                    const sel = c === chip;
+                    c.classList.toggle('is-selected', sel);
+                    c.setAttribute('aria-pressed', sel ? 'true' : 'false');
+                  });
+                });
+              });
+
+              const helpSendBtn = container.querySelector('#help-send-btn');
+              const helpMsgEl = container.querySelector('#help-message');
+              const tickSvg = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" style="vertical-align:middle;"><path class="help-tick" d="M5 12l5 5 9-10"/></svg>';
+              const resetHelpSendBtn = () => {
+                if (!helpSendBtn.classList.contains('done')) return;
+                helpTimers.forEach(clearTimeout);
+                helpTimers = [];
+                helpSendBtn.disabled = false;
+                helpSendBtn.className = 'help-send-btn';
+                helpSendBtn.textContent = 'Send request';
+              };
+              container.querySelectorAll('.help-topic-chip').forEach((chip) => {
+                chip.addEventListener('click', resetHelpSendBtn);
+              });
+              if (helpMsgEl) helpMsgEl.addEventListener('input', resetHelpSendBtn);
+
+              container.querySelector('#help-ticket-form').addEventListener('submit', async (e) => {
+                e.preventDefault();
+                if (helpSendBtn.disabled) return;
+                const msg = (helpMsgEl ? helpMsgEl.value : '').trim();
+                if (!msg) return;
+                if (helpMsgEl) helpMsgEl.value = '';
+                helpSendBtn.disabled = true;
+                helpSendBtn.className = 'help-send-btn ball';
+                helpSendBtn.textContent = '';
+
+                await apiPost('/api/help/tickets/create', { topic: selectedTopic, message: msg });
+                renderTicketCardsInto(container.querySelector('#help-ticket-notifs'));
+
+                const reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+                if (reduced) {
                   helpSendBtn.className = 'help-send-btn done';
                   helpSendBtn.innerHTML = `${tickSvg}<span>Request sent</span>`;
+                  helpTimers.push(setTimeout(() => { if (helpSendBtn.isConnected) resetHelpSendBtn(); }, 2200));
+                  return;
                 }
-              }, 2600));
-            });
+                helpTimers.push(setTimeout(() => {
+                  if (helpSendBtn.isConnected) helpSendBtn.innerHTML = tickSvg;
+                }, 1400));
+                helpTimers.push(setTimeout(() => {
+                  if (helpSendBtn.isConnected) {
+                    helpSendBtn.className = 'help-send-btn done';
+                    helpSendBtn.innerHTML = `${tickSvg}<span>Request sent</span>`;
+                  }
+                }, 2000));
+                helpTimers.push(setTimeout(() => {
+                  if (helpSendBtn.isConnected) resetHelpSendBtn();
+                }, 4200));
+              });
+            }
+
+            window.__syncHelpDeskLive = () => {
+              if (!container.isConnected) return;
+              if (activeTicketId !== null) {
+                const tk = (state.helpTickets || []).find((x) => Number(x.id) === Number(activeTicketId));
+                renderChatMessagesInto(container.querySelector('#student-msgr-thread'), tk);
+              } else {
+                renderTicketCardsInto(container.querySelector('#help-ticket-notifs'));
+              }
+            };
+            subpanelCleanup = () => {
+              helpTimers.forEach(clearTimeout);
+              helpTimers = [];
+              window.__syncHelpDeskLive = null;
+            };
+
+            drawFormView();
           });
         }
       }
+
+      window.__openHelpDeskWithTopic = (topic, prefill) => {
+        window.__pendingHelpTopic = topic || 'Dues / Payment';
+        window.__pendingHelpPrefill = prefill || '';
+        showScreen('screen-profile', true);
+        setTimeout(() => launchSubpanelByKey('settings-help'), 180);
+      };
 
       document.querySelectorAll('.js-open-subpanel').forEach((el) => {
         el.addEventListener('click', () => launchSubpanelByKey(el.getAttribute('data-subpanel')));
@@ -3828,10 +4087,15 @@
 
       async function apiPost(url, payload) {
         try {
+          const activeId = (localStorage.getItem('aclc_active_student_id') || (state.student && state.student.student_id_no) || '').trim();
+          const bodyObj = Object.assign({}, payload || {});
+          if (activeId && !bodyObj.student_id_no && url !== '/api/signin' && url !== '/api/guest/apply') {
+            bodyObj.student_id_no = activeId;
+          }
           const res = await fetch(url, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify(payload || {}),
+            body: JSON.stringify(bodyObj),
           });
           const data = await res.json();
           if (data && data.state) applyServerState(data.state);
@@ -3852,20 +4116,48 @@
         const iconWrap = document.getElementById('home-time-icon');
         if (iconWrap) {
           if (isMorning) {
-            // Morning: Crisp Sun
             iconWrap.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.2M12 19.3v2.2M4.9 4.9l1.6 1.6M17.5 17.5l1.6 1.6M2.5 12h2.2M19.3 12h2.2M4.9 19.1l1.6-1.6M17.5 6.5l1.6-1.6"/></svg>`;
           } else if (isAfternoon) {
-            // Afternoon: Cloudy with Sun
             iconWrap.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v1.6M17.2 5.2l-1.1 1.1M19.5 10.5H18M6.8 5.2l1.1 1.1"/><path d="M9.5 10.5a3.5 3.5 0 0 1 6.3-2"/><path d="M7.5 19h9.2a3.3 3.3 0 0 0 .5-6.56A4.5 4.5 0 0 0 8.5 11.4a3.2 3.2 0 0 0-1 7.6Z"/></svg>`;
           } else {
-            // Evening / Night: Crescent Moon + Star
             iconWrap.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M20.5 13.8A8 8 0 1 1 10.2 3.5a6.4 6.4 0 0 0 10.3 10.3Z"/><path d="M17.5 4.5v2.2M16.4 5.6h2.2"/></svg>`;
           }
         }
       }
 
+      let lastRenderedCardQrVal = '';
       function syncAllStudentViews() {
         const s = getCurrentStudent();
+        const enrollSt = (state.student && state.student.enrollment_status) || 'enrolled';
+        const onLogin = document.getElementById('screen-signin')?.classList.contains('is-current');
+        if (!onLogin) {
+          document.body.setAttribute('data-enrollment', enrollSt);
+        }
+        const admCard = document.getElementById('home-admission-pay-card');
+        if (admCard) admCard.hidden = enrollSt !== 'requirements_approved';
+        const guestOut = document.getElementById('guest-logout-btn');
+        if (guestOut) guestOut.hidden = enrollSt === 'enrolled';
+
+        if (sharedBottomNav && !onLogin) {
+          const curScreen = document.querySelector('.phone-screen.is-current');
+          const curId = curScreen ? curScreen.id : '';
+          const isMainTab = curId in SCREEN_TO_TAB;
+          sharedBottomNav.classList.toggle('is-hidden', !isMainTab || enrollSt !== 'enrolled');
+        }
+
+        // Real attendance indicator on Dashboard & Grades KPI
+        const att = state.attendance || { todayPresent: false, todayTime: '', pct: 0 };
+        const attPill = document.getElementById('home-att-status');
+        if (attPill) {
+          attPill.hidden = enrollSt !== 'enrolled';
+          attPill.classList.toggle('is-present', !!att.todayPresent);
+          attPill.textContent = att.todayPresent
+            ? `Present today${att.todayTime ? ' · ' + att.todayTime : ''}`
+            : 'Not scanned today';
+        }
+        const gradesAttEl = document.getElementById('grades-att-val');
+        if (gradesAttEl) gradesAttEl.textContent = `${Number(att.pct || 0)}%`;
+
         syncProfileDOM();
         updateTimeGreeting();
         const pCourse = state.pendingCourseRequest;
@@ -3879,10 +4171,13 @@
         if (courseRowVal) {
           courseRowVal.textContent = pCourse ? `${dispCourseShort} · ${dispYear}` : 'Change course/year';
         }
-        document.querySelectorAll('.js-home-city').forEach((el) => { el.textContent = s.address; });
+        document.querySelectorAll('.js-home-city').forEach((el) => { el.textContent = s.address || 'Set location'; });
+
+        const gateQrText = `ACLC-GATE:${s.student_id_no}`;
         const cardQrEl = document.getElementById('sid-card-qr');
-        if (cardQrEl && typeof makeDeterministicQrSvg === 'function') {
-          cardQrEl.innerHTML = makeDeterministicQrSvg(`ACLC-GATE:${s.student_id_no}`);
+        if (cardQrEl && (gateQrText !== lastRenderedCardQrVal || !cardQrEl.querySelector('img, canvas'))) {
+          renderRealQr(cardQrEl, gateQrText, 128);
+          lastRenderedCardQrVal = gateQrText;
         }
         const pendPill = document.getElementById('profile-pending-pill');
         if (pendPill) pendPill.hidden = !state.pendingCourseRequest;
@@ -3894,7 +4189,6 @@
           el.hidden = !pf[fk];
         });
 
-        // Sync red indicator badges (Exams, Requirements, Dues)
         const pendingExams = state.exams.filter((ex) => !ex.submitted).length;
         const examSub = document.getElementById('home-exams-sub');
         const examDot = document.getElementById('home-exams-badge');
@@ -3905,7 +4199,7 @@
         const reqDot = document.getElementById('home-req-badge');
         const reqSub = document.getElementById('home-req-sub');
         if (reqDot) reqDot.classList.toggle('is-hidden', missingReqs === 0);
-        if (reqSub) reqSub.textContent = missingReqs === 0 ? 'All complete' : `${missingReqs} missing`;
+        if (reqSub) reqSub.textContent = missingReqs === 0 ? (state.requirements.every((r) => r.status === 'approved') ? 'Approved' : 'Submitted') : `${missingReqs} missing`;
 
         const duesPending = computePendingDues().total > 0;
         const duesDot = document.getElementById('home-dues-badge');
@@ -3915,6 +4209,7 @@
       function applyServerState(sv) {
         if (!sv || !sv.student) return;
         const st = sv.student;
+        const prevEnroll = state.student.enrollment_status;
         state.student.id = st.id;
         state.student.student_id_no = st.student_id_no;
         state.student.first = st.first_name;
@@ -3925,11 +4220,16 @@
         state.student.email = st.email;
         state.student.phone = st.phone;
         state.student.address = st.address;
+        state.student.latitude = st.latitude;
+        state.student.longitude = st.longitude;
         state.student.guardian = st.guardian;
+        state.student.enrollment_status = st.enrollment_status || 'enrolled';
         if (st.avatar) state.student.avatar = st.avatar;
         state.student.gate_enrolled = !!st.gate_enrolled;
+        if (localStorage.getItem('aclc_has_logged_in') === '1' && st.student_id_no) {
+          localStorage.setItem('aclc_active_student_id', st.student_id_no);
+        }
 
-        // Keep locally requested pending edits reflected alongside their Pending approval badge
         if (state.pendingNameRequest && state.pendingNameRequest.requested_name) {
           const pn = state.pendingNameRequest.requested_name;
           state.student.full = pn;
@@ -3951,6 +4251,11 @@
         state.banners = Array.isArray(sv.banners) ? sv.banners : [];
         state.supabaseConnected = !!sv.supabaseConnected;
         state.isMidterm = !!sv.isMidterm;
+        state.attendance = sv.attendance || { todayPresent: false, todayTime: '', totalPresent: 0, totalExcused: 0, pct: 0, logs: [] };
+        state.attendancePct = Number(state.attendance.pct || 0);
+        state.gradeItems = Array.isArray(sv.gradeItems) ? sv.gradeItems : [];
+        state.helpTickets = Array.isArray(sv.helpTickets) ? sv.helpTickets : [];
+
         if (Array.isArray(sv.campusContacts)) {
           state.campusContacts = sv.campusContacts;
         }
@@ -3959,6 +4264,8 @@
         }
 
         if (Array.isArray(sv.requirements) && sv.requirements.length) {
+          const prevReqSig = JSON.stringify((state.requirements || []).map((r) => [r.id, r.status, !!r.image_data]));
+          const nextReqSig = JSON.stringify(sv.requirements.map((r) => [r.id, r.status, !!r.image_data]));
           state.requirements = sv.requirements.map((r) => ({
             id: r.id,
             name: r.name,
@@ -3967,15 +4274,19 @@
             image_data: r.image_data || '',
             note: r.note || '',
           }));
-          renderRequirementsWithImages(false, null);
+          if (prevReqSig !== nextReqSig || prevEnroll !== state.student.enrollment_status) {
+            renderRequirementsWithImages(false, null);
+          }
         }
-        if (Array.isArray(sv.duesMonths) && sv.duesMonths.length) {
+        if (Array.isArray(sv.duesMonths)) {
           state.duesMonths = sv.duesMonths.map((m) => ({
             id: m.id,
             key: m.month_key,
             full: m.month_full,
             amount: Number(m.amount),
             status: m.status,
+            category: m.category || 'council',
+            error_message: m.error_message || '',
             ref: m.ref_no,
             date: m.paid_at,
           }));
@@ -3995,15 +4306,19 @@
             score: Number(g.score),
             tone: g.tone || 'blue',
           }));
-          if (mappedGrades.length) state.allGrades = mappedGrades.slice();
+          const prevGSig = JSON.stringify((state.allGrades || []).map((g) => [g.subject, g.score]));
+          const nextGSig = JSON.stringify(mappedGrades.map((g) => [g.subject, g.score]));
+          state.allGrades = mappedGrades.slice();
           state.activeBars = mappedGrades;
-          if (typeof renderInitialBars === 'function') {
-            renderInitialBars();
-            if (state.activeBars.length === 0) {
-              const avgEl = document.getElementById('grades-avg-val');
-              if (avgEl) avgEl.textContent = '--';
-              if (barsTrack) {
-                barsTrack.innerHTML = '<div style="padding:1.5rem 0.5rem;text-align:center;color:var(--ink-muted);font-size:0.78rem;width:100%;">No grades recorded yet.</div>';
+          if (prevGSig !== nextGSig) {
+            if (typeof renderInitialBars === 'function') {
+              renderInitialBars();
+              if (state.activeBars.length === 0) {
+                const avgEl = document.getElementById('grades-avg-val');
+                if (avgEl) avgEl.textContent = '--';
+                if (barsTrack) {
+                  barsTrack.innerHTML = '<div style="padding:1.5rem 0.5rem;text-align:center;color:var(--ink-muted);font-size:0.78rem;width:100%;">No grades recorded yet.</div>';
+                }
               }
             }
           }
@@ -4027,36 +4342,11 @@
           state.notifications = sv.notifications;
           renderNotifRows(false);
         }
+        if (typeof window.__syncHelpDeskLive === 'function') {
+          window.__syncHelpDeskLive();
+        }
         renderDues(-1);
         syncAllStudentViews();
-      }
-
-      // Deterministic SVG QR generator from any real database string (for Gate QR & Admin Cash QR)
-      function makeDeterministicQrSvg(textVal) {
-        let hash = 2166136261;
-        for (let i = 0; i < textVal.length; i++) {
-          hash ^= textVal.charCodeAt(i);
-          hash = Math.imul(hash, 16777619);
-        }
-        const cells = [];
-        const N = 21;
-        const inFinder = (r, c) =>
-          (r < 7 && c < 7) || (r < 7 && c >= N - 7) || (r >= N - 7 && c < 7);
-        let seed = hash >>> 0;
-        for (let r = 0; r < N; r++) {
-          for (let c = 0; c < N; c++) {
-            if (inFinder(r, c)) continue;
-            seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
-            if ((seed >>> 24) % 2 === 0) {
-              cells.push(`<rect x="${8 + c * 5}" y="${8 + r * 5}" width="4.6" height="4.6" rx="0.8"/>`);
-            }
-          }
-        }
-        return `<svg viewBox="0 0 120 120" fill="#0a1f44" shape-rendering="crispEdges" aria-label="QR Code for ${textVal}">
-          <rect width="120" height="120" rx="8" fill="#ffffff"/>
-          <path d="M8 8h35v35H8V8zm5 5v25h25V13H13zm5 5h15v15H18V18zm59-10h35v35H77V8zm5 5v25h25V13H82zm5 5h15v15H87V18zM8 77h35v35H8V77zm5 5v25h25V82H13zm5 5h15v15H18V87z"/>
-          ${cells.join('')}
-        </svg>`;
       }
 
       function openStudentQrSheet() {
@@ -4064,24 +4354,25 @@
         const gatePayload = `ACLC-GATE:${s.student_id_no}`;
         openPopup('', '', `
           <div class="qr-fullscreen-clean">
-            <div class="qr-fullscreen-name">${s.full}</div>
-            <div class="qr-fullscreen-course">${s.course}</div>
-            <div class="qr-fullscreen-box">
-              ${makeDeterministicQrSvg(gatePayload)}
-            </div>
-            <div class="qr-fullscreen-id">ID No. ${s.student_id_no}</div>
+            <div class="qr-fullscreen-name">${escHtml(s.full)}</div>
+            <div class="qr-fullscreen-course">${escHtml(s.course)}</div>
+            <div class="qr-fullscreen-box real-qr-box" id="student-fullscreen-qr"></div>
+            <div class="qr-fullscreen-id">ID No. ${escHtml(s.student_id_no)}</div>
             <button type="button" class="primary-navy-btn" id="close-gate-qr" style="inline-size:100%;margin-block-start:0.35rem;">Done</button>
           </div>
-        `, (root) => root.querySelector('#close-gate-qr').addEventListener('click', closePopup), { sheet: true, qrSheet: true });
+        `, (root) => {
+          renderRealQr(root.querySelector('#student-fullscreen-qr'), gatePayload, 220);
+          root.querySelector('#close-gate-qr').addEventListener('click', closePopup);
+        }, { sheet: true, qrSheet: true });
       }
 
-      // Immediately sync the Student ID card QR so it matches the pop-up before API response
+      // Immediately sync the Student ID card QR with real QRCode
       const initCardQrEl = document.getElementById('sid-card-qr');
       if (initCardQrEl) {
-        initCardQrEl.innerHTML = makeDeterministicQrSvg(`ACLC-GATE:${getCurrentStudent().student_id_no}`);
+        renderRealQr(initCardQrEl, `ACLC-GATE:${getCurrentStudent().student_id_no}`, 128);
       }
 
-      // Override Gate QR Pass button to use real database student ID from getCurrentStudent()
+      // Override Gate QR Pass button to use real scannable QR
       const qrBtn = document.getElementById('open-qr-popup');
       if (qrBtn) {
         const freshQrBtn = qrBtn.cloneNode(true);
@@ -4100,28 +4391,111 @@
         });
       }
 
-      // One-time browser Geolocation prompt (never asks again if denied!)
-      function requestCityLocationOnce(forceFromProfile) {
-        if (!forceFromProfile && localStorage.getItem('aclc_geo_asked') === '1') return;
+      // Per-student Real Geolocation (BigDataCloud free client reverse geocoding) + Custom Location Picker
+      async function reverseGeocodeCity(lat, lon) {
+        try {
+          const url = `https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=${encodeURIComponent(lat)}&longitude=${encodeURIComponent(lon)}&localityLanguage=en`;
+          const res = await fetch(url);
+          const geo = await res.json();
+          const city = (geo.city || geo.locality || geo.principalSubdivision || '').trim();
+          const sub = (geo.principalSubdivision && city && geo.principalSubdivision !== city) ? `, ${geo.principalSubdivision}` : '';
+          return city ? `${city}${sub}` : `${lat.toFixed(4)}, ${lon.toFixed(4)}`;
+        } catch (_) {
+          return `${lat.toFixed(4)}, ${lon.toFixed(4)}`;
+        }
+      }
+
+      function requestCityLocationOnce(forcePrompt) {
+        const sKey = `aclc_geo_asked_${(state.student && state.student.student_id_no) || 'default'}`;
+        if (!forcePrompt && localStorage.getItem(sKey) === '1') return;
         if (!navigator.geolocation) return;
-        localStorage.setItem('aclc_geo_asked', '1');
+        localStorage.setItem(sKey, '1');
         navigator.geolocation.getCurrentPosition(
-          async () => {
-            // Keep clean city label (Ormoc City) and persist permission state
-            localStorage.setItem('aclc_geo_granted', '1');
-            const city = state.student.address || 'Ormoc City';
-            state.student.address = city;
+          async (pos) => {
+            const lat = pos.coords.latitude;
+            const lon = pos.coords.longitude;
+            const label = await reverseGeocodeCity(lat, lon);
+            state.student.address = label;
+            state.student.latitude = lat;
+            state.student.longitude = lon;
             syncAllStudentViews();
-            await apiPost('/api/profile/update', { address: city });
+            await apiPost('/api/profile/update', { address: label, latitude: lat, longitude: lon });
           },
           () => {
-            // Denied: keep current city and never re-prompt automatically
-            localStorage.setItem('aclc_geo_granted', '0');
+            // Permission denied — user can still tap city pill anytime to set custom location
           },
-          { timeout: 5000 }
+          { enableHighAccuracy: false, timeout: 7000 }
         );
       }
-      setTimeout(() => requestCityLocationOnce(false), 1200);
+
+      function openLocationSheet() {
+        const s = getCurrentStudent();
+        openPopup('', '', `
+          <div class="sheet-handle" aria-hidden="true"></div>
+          <h3 class="alert-popup-title" style="text-align:start;font-size:1.08rem;margin-block-end:0.2rem;">Your Location</h3>
+          <p class="alert-popup-msg" style="text-align:start;margin-block:0 0.65rem;">Saved separately for <strong>${escHtml(s.full)}</strong> (${escHtml(s.student_id_no)}).</p>
+          <form id="loc-save-form" style="display:flex;flex-direction:column;gap:0.55rem;">
+            <label class="bento-field-label" for="loc-city-inp">City / Municipality / Barangay</label>
+            <input class="bento-input" id="loc-city-inp" value="${escHtml(s.address || '')}" placeholder="e.g. Ormoc City, Leyte" required />
+            <div id="loc-status" style="font-size:0.72rem;color:var(--ink-muted);">${state.student.latitude ? `GPS: ${Number(state.student.latitude).toFixed(4)}, ${Number(state.student.longitude).toFixed(4)}` : 'Tap Detect GPS or enter your location manually.'}</div>
+            <button type="button" class="bento-action-btn" id="loc-detect-btn">Detect My Location (GPS)</button>
+            <button type="submit" class="primary-navy-btn" id="loc-save-btn">Save Location</button>
+          </form>
+        `, (root) => {
+          const inp = root.querySelector('#loc-city-inp');
+          const stEl = root.querySelector('#loc-status');
+          let detectedLat = state.student.latitude ?? null;
+          let detectedLon = state.student.longitude ?? null;
+          root.querySelector('#loc-detect-btn').addEventListener('click', () => {
+            if (!navigator.geolocation) {
+              stEl.textContent = 'Geolocation is not supported on this device.';
+              return;
+            }
+            stEl.textContent = 'Requesting location permission…';
+            navigator.geolocation.getCurrentPosition(
+              async (pos) => {
+                detectedLat = pos.coords.latitude;
+                detectedLon = pos.coords.longitude;
+                stEl.textContent = 'Resolving city name…';
+                const label = await reverseGeocodeCity(detectedLat, detectedLon);
+                inp.value = label;
+                stEl.textContent = `Detected GPS: ${detectedLat.toFixed(4)}, ${detectedLon.toFixed(4)}`;
+              },
+              () => {
+                stEl.textContent = 'Permission denied — type your city manually and tap Save.';
+              },
+              { enableHighAccuracy: true, timeout: 8000 }
+            );
+          });
+          root.querySelector('#loc-save-form').addEventListener('submit', async (ev) => {
+            ev.preventDefault();
+            const addr = (inp.value || '').trim();
+            if (!addr) return;
+            state.student.address = addr;
+            state.student.latitude = detectedLat;
+            state.student.longitude = detectedLon;
+            syncAllStudentViews();
+            await apiPost('/api/profile/update', {
+              address: addr,
+              latitude: detectedLat,
+              longitude: detectedLon,
+            });
+            closePopup();
+          });
+        }, { sheet: true, sheetClean: true });
+      }
+      const homeLocBtn = document.getElementById('home-location-btn');
+      if (homeLocBtn) homeLocBtn.addEventListener('click', openLocationSheet);
+      const guestLogoutBtn = document.getElementById('guest-logout-btn');
+      if (guestLogoutBtn) {
+        guestLogoutBtn.addEventListener('click', () => {
+          localStorage.removeItem('aclc_active_student_id');
+          localStorage.removeItem('aclc_has_logged_in');
+          state.isAdminSession = false;
+          document.body.classList.remove('is-admin-session');
+          showScreen('screen-signin');
+        });
+      }
 
       // Profile: Academic program -> asks "Are you sure you want to edit?" first, then clean sheet with green-fill Submitted button
       const reqCourseBtn = document.getElementById('request-course-btn');
@@ -4378,12 +4752,20 @@
           const curCourse = getCurrentStudent().course || 'BS Information Technology';
           const d = document.createElement('dialog');
           d.className = 'proto-dialog';
-          d.innerHTML = `<h2>Change course?</h2><p>Your current course is<br/><b>${curCourse}</b></p>`;
-          const yes = document.createElement('button');
-          yes.type = 'button';
-          yes.className = 'yes';
-          yes.textContent = 'Change course';
-          yes.addEventListener('click', () => {
+          d.setAttribute('aria-labelledby', 'cc-dialog-title');
+          d.innerHTML = `<h2 id="cc-dialog-title">Change course?</h2><p>Your current course is<br/><b>${escHtml(curCourse)}</b></p>`;
+          // Inverted per user request: Keep this course = blue & on top (safe autofocus default); Change course = bottom
+          const keep = document.createElement('button');
+          keep.type = 'button';
+          keep.className = 'yes';
+          keep.setAttribute('autofocus', '');
+          keep.textContent = 'Keep this course';
+          keep.addEventListener('click', () => d.close());
+
+          const changeBtn = document.createElement('button');
+          changeBtn.type = 'button';
+          changeBtn.textContent = 'Change course';
+          changeBtn.addEventListener('click', () => {
             d.close();
             const reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
             if (reduced || !reqMainCard) {
@@ -4392,11 +4774,7 @@
               reqMainCard.animate([{ opacity: 1, translate: '0 0' }, { opacity: 0, translate: '0 -60px' }], 250).onfinish = openReqCoursePicker;
             }
           });
-          const keep = document.createElement('button');
-          keep.type = 'button';
-          keep.textContent = 'Keep this course';
-          keep.addEventListener('click', () => d.close());
-          d.append(yes, keep);
+          d.append(keep, changeBtn);
           d.addEventListener('close', () => d.remove());
           document.body.append(d);
           d.showModal();
@@ -4412,6 +4790,7 @@
       function renderRequirementsWithImages(animate, justSubmittedId) {
         const total = state.requirements.length;
         const subCount = state.requirements.filter((r) => r.status === 'submitted' || r.status === 'approved').length;
+        const allApproved = total > 0 && state.requirements.every((r) => r.status === 'approved');
         const missing = total - subCount;
         const ratio = subCount / Math.max(1, total);
 
@@ -4422,10 +4801,12 @@
           paintGaugeDots(ratio);
         }
         document.getElementById('req-gauge-sub').textContent =
-          missing === 0 ? 'All complete! Cleared for semester.' : `${missing} remaining to submit.`;
+          allApproved
+            ? 'All approved by Admin!'
+            : (missing === 0 ? 'All uploaded! Submit or wait for Admin.' : `${missing} remaining to submit.`);
 
         if (reqCourseMetaEl) {
-          reqCourseMetaEl.innerHTML = `Your course<strong>${getCurrentStudent().course}</strong>`;
+          reqCourseMetaEl.innerHTML = `Your course<strong>${escHtml(getCurrentStudent().course)}</strong>`;
         }
 
         const uploadSub = document.getElementById('req-upload-sub');
@@ -4434,7 +4815,14 @@
         if (reqSubmitSlot) {
           reqSubmitSlot.innerHTML = '';
           if (missing === 0) {
-            if (reqFinalSubmitted) {
+            if (allApproved) {
+              const enrollSt = (state.student && state.student.enrollment_status) || 'enrolled';
+              reqSubmitSlot.innerHTML = enrollSt === 'requirements_approved'
+                ? '<div class="req-submitted-notice">Accepted! Go to Dues to pay your Admission Fee and unlock the full portal.</div><button type="button" class="bento-action-btn bento-action-btn--blue" id="req-goto-dues-btn" style="inline-size:100%;margin-block-start:0.55rem;">Pay Admission Fee →</button>'
+                : '<div class="req-submitted-notice">All requirements verified &amp; approved!</div>';
+              const gbtn = reqSubmitSlot.querySelector('#req-goto-dues-btn');
+              if (gbtn) gbtn.addEventListener('click', () => showScreen('screen-dues', true));
+            } else if (reqFinalSubmitted) {
               reqSubmitSlot.innerHTML = '<div class="req-submitted-notice">Requirements submitted. Waiting for the school to review your application.</div>';
             } else {
               const sb = document.createElement('button');
@@ -4442,12 +4830,13 @@
               sb.id = 'req-submit-all-btn';
               sb.className = 'proto-submit';
               sb.textContent = 'Submit requirements';
-              sb.addEventListener('click', () => {
+              sb.addEventListener('click', async () => {
                 if (sb.disabled) return;
                 sb.disabled = true;
                 if (reqCcLink) reqCcLink.hidden = true;
                 sb.textContent = '';
                 sb.classList.add('load');
+                await apiPost('/api/requirements/submit-all', {});
                 const reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
                 if (reduced) {
                   sb.className = 'proto-submit filling';
@@ -4459,12 +4848,12 @@
                 setTimeout(() => {
                   sb.className = 'proto-submit filling';
                   sb.textContent = 'Submitted to Admin ✓';
-                }, 1600);
+                }, 1400);
                 setTimeout(() => {
                   reqFinalSubmitted = true;
                   if (reqCcLink && reqViewMode === 'list') reqCcLink.hidden = false;
                   renderRequirementsWithImages(false, null);
-                }, 3400);
+                }, 2800);
               });
               reqSubmitSlot.appendChild(sb);
             }
@@ -4481,13 +4870,13 @@
           btn.type = 'button';
           btn.className = `checklist-row ${req.id === justSubmittedId ? 'is-just-submitted is-just-uploaded' : ''}`;
           btn.innerHTML = `
-            ${req.image_data ? `<img class="req-thumb" src="${req.image_data}" alt="${req.name}" />` : `<span class="checklist-row__icon" aria-hidden="true">${REQ_ICONS[idx % REQ_ICONS.length]}</span>`}
-            <span class="checklist-row__name">${req.name}</span>
+            ${req.image_data ? `<img class="req-thumb" src="${req.image_data}" alt="${escHtml(req.name)}" />` : `<span class="checklist-row__icon" aria-hidden="true">${REQ_ICONS[idx % REQ_ICONS.length]}</span>`}
+            <span class="checklist-row__name">${escHtml(req.name)}</span>
             <span class="checklist-row__status ${statusCls}">${statusLabel}</span>
           `;
           btn.addEventListener('click', () => {
             if (st === 'approved') {
-              openOkConfirm(req.name, `${req.name} is verified and approved.`, '');
+              openOkConfirm(escHtml(req.name), `${escHtml(req.name)} is verified and approved.`, '');
             } else {
               pendingReqUploadId = req.id;
               if (reqImgInput) reqImgInput.click();
@@ -4535,7 +4924,7 @@
         });
       }
 
-      // Override Sign In to validate against SQLite student_id_no (or admin1234)
+      // Override Sign In to validate against DB student_id_no OR email (or admin / ICT*UN1T)
       const signForm = document.getElementById('signin-form');
       if (signForm) {
         const freshForm = signForm.cloneNode(true);
@@ -4558,14 +4947,66 @@
             return;
           }
           if (resp && resp.ok === false && resp.error) {
-            const styledErr = String(resp.error).replace(/not found/gi, '<span style="color:#dc2626;font-weight:800;">not found</span>');
+            const styledErr = escHtml(resp.error).replace(/not found/gi, '<span style="color:#dc2626;font-weight:800;">not found</span>');
             openOkConfirm('Sign In', styledErr, '');
             return;
+          }
+          if (resp && resp.state && resp.state.student) {
+            localStorage.setItem('aclc_active_student_id', resp.state.student.student_id_no);
           }
           localStorage.setItem('aclc_has_logged_in', '1');
           renderNotifRows(false);
           showScreen('screen-home', true);
+          if (state.student && state.student.enrollment_status === 'enrolled') {
+            setTimeout(() => requestCityLocationOnce(false), 900);
+          }
         });
+
+        // Continue as Guest / Apply flow
+        const guestBtn = freshForm.querySelector('#guest-apply-btn');
+        if (guestBtn) {
+          guestBtn.addEventListener('click', () => {
+            openPopup('', '', `
+              <div class="sheet-handle" aria-hidden="true"></div>
+              <h3 class="alert-popup-title" style="text-align:start;font-size:1.1rem;margin-block-end:0.2rem;">Apply to ACLC College Ormoc</h3>
+              <p class="alert-popup-msg" style="text-align:start;margin-block:0 0.7rem;">Start as a Guest applicant. Upload your requirements to unlock Admission Payment and your full student portal.</p>
+              <form id="guest-apply-form" style="display:flex;flex-direction:column;gap:0.55rem;">
+                <label class="bento-field-label" for="guest-name-inp">Full Name</label>
+                <input class="bento-input" id="guest-name-inp" placeholder="e.g. Ana Reyes" required />
+                <label class="bento-field-label" for="guest-email-inp">Email Address</label>
+                <input class="bento-input" id="guest-email-inp" type="email" placeholder="e.g. ana.reyes@gmail.com" required />
+                <label class="bento-field-label" for="guest-course-sel">Desired Course</label>
+                <select class="bento-input" id="guest-course-sel">
+                  <option value="BS Information Technology">BS Information Technology</option>
+                  <option value="BS Computer Science">BS Computer Science</option>
+                  <option value="BS Hospitality Management">BS Hospitality Management</option>
+                  <option value="BS Tourism Management">BS Tourism Management</option>
+                  <option value="BS Criminology">BS Criminology</option>
+                </select>
+                <button type="submit" class="primary-navy-btn" id="guest-start-btn" style="margin-block-start:0.2rem;">Start Application</button>
+              </form>
+            `, (root) => {
+              root.querySelector('#guest-apply-form').addEventListener('submit', async (ev) => {
+                ev.preventDefault();
+                const fn = (root.querySelector('#guest-name-inp').value || '').trim();
+                const em = (root.querySelector('#guest-email-inp').value || '').trim();
+                const cr = root.querySelector('#guest-course-sel').value;
+                const resp = await apiPost('/api/guest/apply', { full_name: fn, email: em, course: cr });
+                if (!resp || resp.ok === false) {
+                  openOkConfirm('Application Error', escHtml((resp && resp.error) || 'Could not start application.'), '');
+                  return;
+                }
+                if (resp.state && resp.state.student) {
+                  localStorage.setItem('aclc_active_student_id', resp.state.student.student_id_no);
+                }
+                localStorage.setItem('aclc_has_logged_in', '1');
+                reqFinalSubmitted = false;
+                closePopup();
+                showScreen('screen-home', true);
+              });
+            }, { sheet: true, sheetClean: true });
+          });
+        }
       }
 
           // Schedule Timetable Subpanel (prototype horizontal pills + table layout)
@@ -4796,19 +5237,29 @@
         });
       }
 
-      // Paid in Cash? -> QR Scanner for Admin-generated Cash QR Code
+      // Paid in Cash? -> Real Html5Qrcode scanner for Admin-generated Cash QR Code
       function openCashQrScanner() {
-        let camStream = null;
+        let qrScanner = null;
+        let scanningStopped = false;
+        const stopCam = () => {
+          scanningStopped = true;
+          if (qrScanner) {
+            const inst = qrScanner;
+            qrScanner = null;
+            inst.stop().catch(() => {}).finally(() => {
+              try { inst.clear(); } catch (_) {}
+            });
+          }
+        };
+
         openSubpanel('Scan Cash QR', 'SCANNER', `
-          <div class="bento-form-card" style="align-items:center;text-align:center;">
-            <div class="cash-qr-frame" aria-label="QR camera viewfinder">
-              <video id="cash-qr-video" class="cash-qr-video" autoplay playsinline muted hidden></video>
-              <span class="cash-qr-corner cash-qr-corner--tl" aria-hidden="true"></span>
-              <span class="cash-qr-corner cash-qr-corner--tr" aria-hidden="true"></span>
-              <span class="cash-qr-corner cash-qr-corner--bl" aria-hidden="true"></span>
-              <span class="cash-qr-corner cash-qr-corner--br" aria-hidden="true"></span>
-            </div>
-            <div id="cash-qr-cam-status" style="font-size:0.7rem;color:var(--ink-muted);">Point camera at the Admin Cash QR code, or enter the code below.</div>
+          <div class="bento-form-card" style="align-items:center;text-align:center;gap:0.55rem;">
+            <div id="cash-qr-reader" class="html5-qrcode-box" aria-label="Live QR code scanner"></div>
+            <div id="cash-qr-cam-status" style="font-size:0.72rem;color:var(--ink-muted);">Point camera at the Admin Cash QR code, upload a QR photo, or enter the code below.</div>
+            <label class="bento-action-btn" style="inline-size:100%;cursor:pointer;text-align:center;">
+              Scan QR from Photo / Image
+              <input type="file" id="cash-qr-file-input" accept="image/*" hidden />
+            </label>
           </div>
           <form class="bento-form-card" id="cash-scan-form">
             <label class="bento-field-label" for="cash-qr-token-input">Admin Cash QR Code</label>
@@ -4816,35 +5267,80 @@
             <button type="submit" class="bento-action-btn bento-action-btn--blue">Verify &amp; Mark Paid</button>
           </form>
         `, (container) => {
-          const video = container.querySelector('#cash-qr-video');
           const statusEl = container.querySelector('#cash-qr-cam-status');
-          if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
-            navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } })
-              .then((stream) => {
-                camStream = stream;
-                video.hidden = false;
-                video.srcObject = stream;
-                statusEl.textContent = 'Camera active — scan Admin QR or paste token below.';
-              })
-              .catch(() => {
-                video.hidden = true;
-                statusEl.textContent = 'Camera unavailable — enter the Admin Cash QR token below.';
-              });
-          }
-          const stopCam = () => { if (camStream) { camStream.getTracks().forEach((t) => t.stop()); camStream = null; } };
-          document.getElementById('subpanel-close-btn').addEventListener('click', stopCam, { once: true });
+          const fileInp = container.querySelector('#cash-qr-file-input');
 
-          container.querySelector('#cash-scan-form').addEventListener('submit', async (e) => {
-            e.preventDefault();
-            const tok = (container.querySelector('#cash-qr-token-input').value || '').trim();
-            const resp = await apiPost('/api/dues/cash-scan', { token: tok });
+          const submitToken = async (tok) => {
+            const cleanTok = String(tok || '').trim();
+            if (!cleanTok) return;
+            const resp = await apiPost('/api/dues/cash-scan', { token: cleanTok });
+            if (resp && resp.code === 'PAYMENT_ERROR') {
+              stopCam();
+              closeSubpanel();
+              setTimeout(() => showPaymentErrorPopup(resp.fee_label || 'Due', resp.error), 220);
+              return;
+            }
             if (resp && resp.ok) {
               stopCam();
               closeSubpanel();
-              openOkConfirm('Cash Payment Verified', `Reference No. <strong>${resp.ref}</strong> (${PESO}${Number(resp.amount).toFixed(2)}) recorded.`, '');
+              if (resp.upgraded) {
+                openOkConfirm(
+                  'Admission Paid — Portal Unlocked!',
+                  `Reference No. <strong>${escHtml(resp.ref)}</strong> (${PESO}${Number(resp.amount).toFixed(2)}).<br/>Official Student ID: <strong>${escHtml(resp.student_id_no)}</strong>`,
+                  'OK'
+                );
+                showScreen('screen-home', true);
+              } else {
+                openOkConfirm('Cash Payment Verified', `Reference No. <strong>${escHtml(resp.ref)}</strong> (${PESO}${Number(resp.amount).toFixed(2)}) recorded.`, '');
+              }
             } else {
-              openOkConfirm('Invalid QR Code', (resp && resp.error) || 'Please scan a valid Admin Cash QR token.', '');
+              openOkConfirm('Invalid QR Code', escHtml((resp && resp.error) || 'Please scan a valid Admin Cash QR token.'), '');
             }
+          };
+
+          if (window.Html5Qrcode) {
+            try {
+              qrScanner = new window.Html5Qrcode('cash-qr-reader');
+              qrScanner.start(
+                { facingMode: 'environment' },
+                { fps: 10, qrbox: { width: 210, height: 210 } },
+                (decodedText) => {
+                  if (scanningStopped) return;
+                  if (statusEl) statusEl.textContent = `Scanned: ${decodedText}`;
+                  submitToken(decodedText);
+                },
+                () => {}
+              ).then(() => {
+                if (statusEl && !scanningStopped) statusEl.textContent = 'Camera active — aim at the Admin Cash QR code.';
+              }).catch(() => {
+                if (statusEl) statusEl.textContent = 'Camera unavailable (use photo upload or paste token below).';
+              });
+            } catch (_) {
+              if (statusEl) statusEl.textContent = 'Camera unavailable — use photo upload or paste token below.';
+            }
+          } else if (statusEl) {
+            statusEl.textContent = 'Scanner library loading — use manual token entry below.';
+          }
+
+          if (fileInp) {
+            fileInp.addEventListener('change', async (e) => {
+              const f = e.target.files && e.target.files[0];
+              if (!f || !window.Html5Qrcode) return;
+              try {
+                const fileQr = qrScanner || new window.Html5Qrcode('cash-qr-reader');
+                const decoded = await fileQr.scanFile(f, true);
+                await submitToken(decoded);
+              } catch (_) {
+                if (statusEl) statusEl.textContent = 'Could not detect a QR code in that image.';
+              }
+              e.target.value = '';
+            });
+          }
+
+          subpanelCleanup = stopCam;
+          container.querySelector('#cash-scan-form').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            await submitToken(container.querySelector('#cash-qr-token-input').value);
           });
         });
       }
@@ -5001,12 +5497,10 @@
           const resp = await apiPost('/api/admin/cash-qr/generate', { amount: 50 });
           if (resp && resp.ok) {
             openPopup('Admin Cash Payment QR', '', `
-              <div style="inline-size:11rem;block-size:11rem;margin:0 auto;padding:0.45rem;background:#fff;border-radius:0.9rem;border:1px solid #dce5f4;">
-                ${makeDeterministicQrSvg(resp.token)}
-              </div>
-              <div style="text-align:center;font-weight:800;font-size:0.86rem;color:#0d5bd9;">${resp.token}</div>
+              <div class="real-qr-box" id="legacy-adm-cash-qr" style="inline-size:11rem;block-size:11rem;margin:0 auto;border:1px solid #dce5f4;"></div>
+              <div style="text-align:center;font-weight:800;font-size:0.86rem;color:#0d5bd9;">${escHtml(resp.token)}</div>
               <div style="text-align:center;font-size:0.72rem;color:var(--ink-muted);">Have the student scan or enter this code in "Paid in cash?"</div>
-            `);
+            `, (root) => renderRealQr(root.querySelector('#legacy-adm-cash-qr'), resp.token, 155));
           }
           renderFullAdminPanel(container);
         });
@@ -5122,66 +5616,22 @@
       }
 
       function getProtoGradeData() {
-        const simName = (localStorage.getItem('aclc_proto_sim_student') || '').trim();
-        let imported = null;
-        try {
-          const raw = localStorage.getItem('aclc_proto_grade_rows');
-          if (raw) {
-            const parsed = JSON.parse(raw);
-            if (Array.isArray(parsed) && parsed.length) imported = parsed;
-          }
-        } catch (_) {}
-
-        if (imported) {
-          const activeWho = simName || (imported[0] && imported[0].Name) || '';
-          const scoped = activeWho
-            ? imported.filter((r) => String(r.Name || '').toLowerCase() === activeWho.toLowerCase())
-            : imported;
-          const useRows = scoped.length ? scoped : imported;
-          const subjects = [...new Set(useRows.map((r) => String(r.Subject || '').trim()).filter(Boolean))];
-          if (subjects.length) return { rows: useRows, subjects, activeWho };
+        const dbItems = Array.isArray(state.gradeItems) ? state.gradeItems : [];
+        if (dbItems.length > 0) {
+          const rows = dbItems.map((it) => ({
+            Name: getCurrentStudent().full,
+            Section: it.section || `${getCurrentStudent().course_short} ${getCurrentStudent().year_level}`,
+            Subject: it.subject,
+            Component: it.component,
+            Item: it.item_name,
+            Score: Number(it.score),
+            Max: Number(it.max_score) || 100,
+            Source: it.source || 'manual',
+          }));
+          const subjects = [...new Set(rows.map((r) => String(r.Subject || '').trim()).filter(Boolean))];
+          return { rows, subjects, activeWho: getCurrentStudent().full };
         }
-
-        const stableSource = (Array.isArray(state.allGrades) && state.allGrades.length)
-          ? state.allGrades
-          : state.activeBars.concat(state.subjectQueue);
-        const baseList = stableSource.length
-          ? stableSource
-          : [
-              { subject: 'System Analysis', score: 90 },
-              { subject: 'Capstone Prep', score: 92 },
-              { subject: 'Data Structures', score: 91 }
-            ];
-        const seen = new Set();
-        const uniqueItems = [];
-        baseList.forEach((b) => {
-          if (b && b.subject && !seen.has(b.subject)) {
-            seen.add(b.subject);
-            uniqueItems.push({ subject: b.subject, score: Number(b.score) || 90 });
-          }
-        });
-        const uniqueSubs = uniqueItems.map((it) => it.subject);
-        const peopleOffset = simName === 'Maria Santos' ? 1 : (simName === 'Carlo Reyes' ? 2 : 0);
-        const rows = [];
-        uniqueItems.forEach((item) => {
-          const baseScore = item.score;
-          PROTO_GRADE_KINDS.forEach((k, c) => {
-            PROTO_GRADE_ITEMS[c].forEach((it, d) => {
-              const offset = ((d % 5) * 2 - 4) - peopleOffset * 3 + (c === 1 ? 2 : c === 2 ? -2 : 0);
-              const score = Math.max(65, Math.min(100, Math.round(baseScore + offset)));
-              rows.push({
-                Name: simName || getCurrentStudent().full,
-                Section: 'BSIT 2A',
-                Subject: item.subject,
-                Component: k,
-                Item: it,
-                Score: score,
-                Max: 100
-              });
-            });
-          });
-        });
-        return { rows, subjects: uniqueSubs, activeWho: simName || getCurrentStudent().full };
+        return { rows: [], subjects: [], activeWho: getCurrentStudent().full };
       }
 
       function protoAvg(arr) {
@@ -5278,23 +5728,14 @@
       }
       window.__exitProtoGradeDetail = exitProtoGradeDetail;
 
-      function mountProtoGradeDetail(subjName, data, subjIdx) {
+      function mountProtoGradeDetail(subjName, data) {
         if (!protoGradesScreen || !protoGradesOverview || !protoGradesDetail) return;
         protoGradeInDetail = true;
-        let mineRows = (data.rows || []).filter((r) => String(r.Subject) === subjName);
-        if (!mineRows.length) {
-          const fallbackBase = 90;
-          mineRows = [];
-          PROTO_GRADE_KINDS.forEach((k, c) => {
-            PROTO_GRADE_ITEMS[c].forEach((it, d) => {
-              const score = Math.max(65, Math.min(100, fallbackBase + ((d % 5) * 2 - 4) + (c === 1 ? 2 : c === 2 ? -2 : 0)));
-              mineRows.push({ Name: data.activeWho || getCurrentStudent().full, Section: 'BSIT 2A', Subject: subjName, Component: k, Item: it, Score: score, Max: 100 });
-            });
-          });
-        }
+        const mineRows = (data.rows || []).filter((r) => String(r.Subject) === subjName);
         const g = PROTO_GRADE_KINDS.map((k) => protoAvg(mineRows.filter((r) => String(r.Component) === k)));
-        const o = Math.round(g.reduce((a, b) => a + b, 0) / 4);
-        const attVal = [96, 93, 95, 92, 94, 97][subjIdx % 6] || state.attendancePct || 93;
+        const activeAvgs = g.filter((val) => val > 0);
+        const o = activeAvgs.length ? Math.round(activeAvgs.reduce((a, b) => a + b, 0) / activeAvgs.length) : 0;
+        const attVal = (state.attendance && typeof state.attendance.pct === 'number') ? state.attendance.pct : 0;
         const vec = [o, g[1], g[2], attVal, g[3], g[0]];
         const reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -5315,7 +5756,7 @@
         protoGradesDetail.innerHTML = `
           <h1 class="proto-gr-sn">
             <button type="button" class="proto-back" id="proto-grade-back-btn" aria-label="Back">${PROTO_BACK_SVG}</button>
-            <span>${subjName}</span>
+            <span>${escHtml(subjName)}</span>
           </h1>
           <div class="proto-stage">
             <svg id="proto-grades-svg" viewBox="-30 -40 380 340" width="100%" role="img" aria-label="Overall ${protoGpa(o)}">${buildProtoHex(vec)}</svg>
@@ -5327,11 +5768,13 @@
                 <details class="proto-kind" style="--c:${PROTO_GRADE_COLORS[i]}" ${i === 0 ? 'open' : ''}>
                   <summary>${k} (${items.length})<span>${g[i]}</span></summary>
                   <div class="proto-tiles">
-                    ${items.map((r) => {
-                      const ratio = Number(r.Score) / Math.max(1, Number(r.Max) || 100);
-                      const shortLbl = String(r.Item || '').replace(/</g, '&lt;').replace(/^(Quiz|Project|Lab) /i, '#');
-                      return `<div class="${ratio < 0.8 ? 'low' : ''}"><small>${shortLbl}</small><br/><b>${Number(r.Score)}</b></div>`;
-                    }).join('')}
+                    ${items.length
+                      ? items.map((r) => {
+                          const ratio = Number(r.Score) / Math.max(1, Number(r.Max) || 100);
+                          const shortLbl = escHtml(String(r.Item || '').replace(/^(Quiz|Project|Lab) /i, '#'));
+                          return `<div class="${ratio < 0.8 ? 'low' : ''}"><small>${shortLbl}</small><br/><b>${Number(r.Score)}</b></div>`;
+                        }).join('')
+                      : '<div style="grid-column:1/-1;font-size:0.75rem;color:var(--ink-muted);">No scores recorded yet.</div>'}
                   </div>
                 </details>
               `;
@@ -5346,11 +5789,11 @@
         runProtoCount(o, reduced);
       }
 
-      function openProtoGradeDetail(triggerEl, subjName, subjIdx) {
+      function openProtoGradeDetail(triggerEl, subjName) {
         const data = getProtoGradeData();
         const reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
         if (!triggerEl || reduced || !protoGradesScreen) {
-          mountProtoGradeDetail(subjName, data, subjIdx);
+          mountProtoGradeDetail(subjName, data);
           return;
         }
         const r = triggerEl.getBoundingClientRect();
@@ -5366,7 +5809,7 @@
           [{ left: `${r.left}px`, top: `${r.top}px`, width: `${r.width}px`, height: `${r.height}px`, borderRadius: '40px' }, full],
           { duration: 350, easing: 'ease-in-out', fill: 'forwards' }
         ).onfinish = () => {
-          mountProtoGradeDetail(subjName, data, subjIdx);
+          mountProtoGradeDetail(subjName, data);
           const hSpan = protoGradesDetail.querySelector('.proto-gr-sn span');
           const eRect = hSpan ? hSpan.getBoundingClientRect() : { left: sr.left + 64, top: sr.top + 60 };
           bg.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 300, fill: 'forwards' });
@@ -5384,33 +5827,63 @@
         if (!protoGradesListEl) return;
         const data = getProtoGradeData();
         protoGradesListEl.innerHTML = '';
-        data.subjects.forEach((u, idx) => {
+        if (!data.subjects.length) {
+          protoGradesListEl.innerHTML = '<div class="bento-form-card" style="text-align:center;color:var(--ink-muted);font-size:0.78rem;">No grades recorded yet — take an exam or wait for Admin Excel import.</div>';
+          return;
+        }
+        data.subjects.forEach((u) => {
           const mineRows = data.rows.filter((r) => String(r.Subject) === u);
           const g = PROTO_GRADE_KINDS.map((k) => protoAvg(mineRows.filter((r) => String(r.Component) === k)));
-          const o = Math.round(g.reduce((a, b) => a + b, 0) / 4);
+          const activeAvgs = g.filter((val) => val > 0);
+          const o = activeAvgs.length ? Math.round(activeAvgs.reduce((a, b) => a + b, 0) / activeAvgs.length) : 0;
           const btn = document.createElement('button');
           btn.type = 'button';
           btn.className = 'proto-grade-pill';
-          btn.innerHTML = `${u}<span>${protoGpa(o)}</span>`;
-          btn.addEventListener('click', (e) => openProtoGradeDetail(e.currentTarget, u, idx));
+          btn.innerHTML = `${escHtml(u)}<span>${protoGpa(o)}</span>`;
+          btn.addEventListener('click', (e) => openProtoGradeDetail(e.currentTarget, u));
           protoGradesListEl.appendChild(btn);
         });
       }
       window.__renderProtoGradesList = renderProtoGradesList;
       window.__openProtoGradeByName = (subjName) => {
         const data = getProtoGradeData();
-        const idx = Math.max(0, data.subjects.findIndex((s) => s.toLowerCase() === String(subjName || '').toLowerCase()));
-        mountProtoGradeDetail(data.subjects[idx] || subjName, data, idx);
+        const found = data.subjects.find((s) => s.toLowerCase() === String(subjName || '').toLowerCase()) || subjName;
+        mountProtoGradeDetail(found, data);
       };
-      window.addEventListener('storage', (e) => {
-        if (e.key === 'aclc_proto_grade_rows' || e.key === 'aclc_proto_sim_student') {
-          renderProtoGradesList();
-        }
-      });
       renderProtoGradesList();
 
-      // Initial hydrate from SQLite backend (/api/state)
-      fetch('/api/state').then((r) => r.json()).then(applyServerState).catch(() => syncAllStudentViews());
+      // Restore dark mode preference
+      try {
+        if (localStorage.getItem('aclc_theme_dark') === '1') document.body.classList.add('theme-dark');
+      } catch (_) {}
+
+      // Initial hydrate & live 2.5s sync poller for two-phone real-time demo
+      async function fetchActiveState() {
+        const savedId = (localStorage.getItem('aclc_active_student_id') || '').trim();
+        const qs = savedId ? `?student_id_no=${encodeURIComponent(savedId)}` : '';
+        try {
+          const res = await fetch(`/api/state${qs}`, { cache: 'no-store' });
+          const sv = await res.json();
+          if (sv && sv.student) applyServerState(sv);
+        } catch (_) {
+          syncAllStudentViews();
+        }
+      }
+      window.__fetchActiveState = fetchActiveState;
+      fetchActiveState();
+
+      setInterval(() => {
+        if (document.hidden) return;
+        const onLogin = document.getElementById('screen-signin')?.classList.contains('is-current');
+        if (onLogin && localStorage.getItem('aclc_has_logged_in') !== '1') return;
+        fetchActiveState();
+      }, 2500);
+
+      window.addEventListener('load', () => {
+        lastRenderedCardQrVal = '';
+        syncAllStudentViews();
+      });
+
       updateTimeGreeting();
 
     })();

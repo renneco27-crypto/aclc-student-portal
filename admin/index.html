@@ -7,6 +7,7 @@
   <link rel="stylesheet" href="/css/fonts.css" />
   <link rel="stylesheet" href="/admin/admin.css" />
   <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js" defer></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html5-qrcode/2.3.8/html5-qrcode.min.js" defer></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js" defer></script>
 </head>
 <body>
@@ -21,6 +22,7 @@
   <div class="hero">
     <h1 id="hi">Welcome, Admin</h1>
     <p id="day"></p>
+    <span class="status-pill" id="db-mode-pill">SQLite</span>
   </div>
 
   <main>
@@ -28,7 +30,9 @@
     <div id="lists"></div>
 
     <h2>Tools</h2>
-    <button class="card" data-open="scan">Scan and enroll</button>
+    <button class="card" data-open="helpdesk">Help Desk Chat <span class="card-badge" id="helpdesk-badge" hidden>0</span></button>
+    <button class="card" data-open="scan">Scan &amp; Attendance <span class="card-badge is-green" id="att-today-badge">0 today</span></button>
+    <button class="card" data-open="eventdues">Post Event / Midterm Dues</button>
     <button class="card" data-open="pay">Cash payment QR</button>
     <button class="card" data-open="student">Student record</button>
     <button class="card" data-open="cls">Add class</button>
@@ -41,6 +45,11 @@
     <div class="sim-student-card">
       <label for="sim-student-select"><b>Simulate student</b></label>
       <select id="sim-student-select" aria-label="Simulate student"></select>
+      <div class="sim-quick-add">
+        <input id="sim-add-name" placeholder="Quick add name" />
+        <input id="sim-add-email" type="email" placeholder="student@aclc.edu.ph" />
+        <button type="button" class="btn alt" id="sim-add-btn">Add &amp; simulate student</button>
+      </div>
     </div>
     <div class="toggle-card" id="midterm-toggle-row">
       <div>
