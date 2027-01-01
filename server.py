@@ -1063,6 +1063,16 @@ class PortalHandler(SimpleHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(body)
 
+    def end_headers(self):
+        path = getattr(self, "path", "") or ""
+        clean = path.split("?", 1)[0].lower()
+        if clean.endswith((".css", ".js")):
+            headers_buf = getattr(self, "_headers_buffer", None) or []
+            has_cc = any(h.lower().startswith(b"cache-control:") for h in headers_buf)
+            if not has_cc:
+                self.send_header("Cache-Control", "no-cache")
+        super().end_headers()
+
     def _send_file(self, rel_path, content_type="text/html; charset=utf-8"):
         full_path = os.path.join(BASE_DIR, rel_path)
         with open(full_path, "rb") as fh:

@@ -6,9 +6,18 @@ emits css/fonts.css and js/assets.js from assets_b64.json, and links
 css/portal.css and js/portal.js cleanly as external files.
 """
 
+import hashlib
 import json
 import math
 import os
+
+
+def _file_ver(rel_path):
+    full = os.path.join(BASE_DIR, rel_path)
+    if not os.path.isfile(full):
+        return "0"
+    with open(full, "rb") as fh:
+        return hashlib.sha256(fh.read()).hexdigest()[:8]
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 with open(os.path.join(BASE_DIR, "assets_b64.json"), encoding="utf-8") as f:
@@ -200,6 +209,8 @@ def build():
         "%%IMG_LANYARD_HOOK_CLEAN%%": b64["images"]["lanyard_hook_clean"],
         "%%IMG_ID_FRONT%%": b64["images"]["id_card_front"],
         "%%IMG_GCASH%%": b64["images"]["gcash_logo"],
+        "%%CSS_VER%%": _file_ver("css/portal.css"),
+        "%%JS_VER%%": _file_ver("js/portal.js"),
     }
     for token, val in replacements.items():
         html = html.replace(token, val)
