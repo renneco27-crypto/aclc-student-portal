@@ -2621,6 +2621,9 @@
       transition: grid-template-rows 350ms var(--ease), opacity 250ms var(--ease), margin-block-start 350ms var(--ease);
     }
     .inline-cal-panel > * { overflow: hidden; }
+    .home-cal-shell.is-expanded {
+      min-block-size: calc(100dvh - 4.5rem);
+    }
     .home-cal-shell.is-expanded .inline-cal-panel {
       grid-template-rows: 1fr;
       opacity: 1;
@@ -3466,8 +3469,8 @@
       cursor: pointer;
     }
     .exam-opt-btn.is-picked { border-color: #0d5bd9; background: rgba(13, 91, 217, 0.1); font-weight: 800; }
-    .exam-opt-btn.is-correct { border-color: #16a34a; background: rgba(22, 163, 74, 0.16); color: #15803d; font-weight: 800; }
-    .exam-opt-btn.is-wrong { border-color: #dc2626; background: rgba(220, 38, 38, 0.14); color: #b91c1c; font-weight: 800; }
+    .exam-opt-btn.is-correct { border-color: #16a34a; background: #16a34a; color: #ffffff; font-weight: 800; }
+    .exam-opt-btn.is-wrong { border-color: #dc2626; background: #dc2626; color: #ffffff; font-weight: 800; }
 
     /* Requirement uploaded thumbnail */
     .req-thumb {
@@ -3974,4 +3977,54 @@
       font-size: 0.72rem;
       color: var(--ink-muted);
     }
+
+    /* Help & Support Send Request morph animation */
+    .help-send-btn {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.45rem;
+      margin: 0.35rem auto 0;
+      inline-size: 100%;
+      block-size: 3rem;
+      border: 0;
+      border-radius: 99px;
+      background: var(--navy-btn);
+      color: #ffffff;
+      font-size: 0.9rem;
+      font-weight: 700;
+      cursor: pointer;
+      position: relative;
+      white-space: nowrap;
+      overflow: hidden;
+      transition: width 350ms var(--ease), inline-size 350ms var(--ease), background-color 300ms var(--ease);
+    }
+    .help-send-btn.ball {
+      inline-size: 3rem;
+      padding: 0;
+      overflow: visible;
+      background: #0f5bd7;
+      animation: helpBounce 500ms ease-in-out 350ms 3;
+    }
+    .help-send-btn.ball::after {
+      content: "";
+      position: absolute;
+      inset: -5px;
+      border: 2px solid #0f5bd7;
+      border-radius: 50%;
+      animation: helpRing 500ms 350ms 3 both;
+    }
+    .help-send-btn.done {
+      inline-size: 100%;
+      background: #0f5bd7;
+      animation: helpPop 400ms var(--ease);
+    }
+    @keyframes helpBounce { 50% { translate: 0 -22px; } }
+    @keyframes helpRing { from { opacity: 1; } to { opacity: 0; scale: 1.4; } }
+    @keyframes helpPop { 50% { scale: 1.05; } }
+    .help-send-btn svg path.help-tick {
+      stroke-dasharray: 24;
+      animation: helpTickDraw 450ms both;
+    }
+    @keyframes helpTickDraw { from { stroke-dashoffset: 24; } to { stroke-dashoffset: 0; } }
 

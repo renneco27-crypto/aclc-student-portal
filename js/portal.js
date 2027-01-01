@@ -2445,7 +2445,10 @@
         calShell.classList.add('is-expanded');
         inlineCalPanel.setAttribute('aria-hidden', 'false');
         renderInlineSchedule(targetDate);
-        setTimeout(() => { if (selectedCell) moveCalPillToCell(selectedCell); }, 60);
+        setTimeout(() => {
+          if (selectedCell) moveCalPillToCell(selectedCell);
+          calShell.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }, 80);
       }
 
       document.querySelectorAll('.js-calendar-sheet-btn').forEach((btn) => {
@@ -3216,7 +3219,7 @@
                   </div>
                   <label class="help-topic-label" for="help-message">Message</label>
                   <textarea class="help-textarea" id="help-message" rows="4" placeholder="Describe what you need help with..." required></textarea>
-                  <button type="submit" class="primary-navy-btn" style="inline-size:100%;min-block-size:3rem;font-size:0.9rem;">Send request</button>
+                  <button type="submit" class="help-send-btn" id="help-send-btn">Send request</button>
                 </form>
 
                 <div class="help-info-list">
@@ -3245,20 +3248,24 @@
                 });
               });
             });
+            const helpSendBtn = container.querySelector('#help-send-btn');
+            const tickSvg = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" style="vertical-align:middle;"><path class="help-tick" d="M5 12l5 5 9-10"/></svg>';
             container.querySelector('#help-ticket-form').addEventListener('submit', (e) => {
               e.preventDefault();
-              const msg = (container.querySelector('#help-message').value || '').trim();
+              if (helpSendBtn.disabled) return;
               container.querySelector('#help-message').value = '';
-              openPopup('', '', `
-                <div class="export-sheet-body">
-                  <div class="export-sheet-icon" aria-hidden="true">
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 5 5L20 7"/></svg>
-                  </div>
-                  <h3 class="export-sheet-title">Request Sent</h3>
-                  <p class="export-sheet-text">MIS received your <strong>${selectedTopic}</strong> request${msg ? '.' : '.'}</p>
-                  <button type="button" class="primary-navy-btn" id="help-sent-done" style="inline-size:100%;margin-block-start:0.4rem;">Done</button>
-                </div>
-              `, (root) => root.querySelector('#help-sent-done').addEventListener('click', closePopup), { sheet: true });
+              helpSendBtn.disabled = true;
+              helpSendBtn.className = 'help-send-btn ball';
+              helpSendBtn.textContent = '';
+              setTimeout(() => {
+                if (helpSendBtn.isConnected) helpSendBtn.innerHTML = tickSvg;
+              }, 1900);
+              setTimeout(() => {
+                if (helpSendBtn.isConnected) {
+                  helpSendBtn.className = 'help-send-btn done';
+                  helpSendBtn.innerHTML = `${tickSvg}<span>Request sent</span>`;
+                }
+              }, 2600);
             });
           });
         }
