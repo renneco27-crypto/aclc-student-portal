@@ -1393,6 +1393,7 @@
       inset-inline-start: 0;
       inline-size: 56px;
       block-size: auto;
+      background: transparent;
       transform-origin: 50% 12px;
       pointer-events: none;
       user-select: none;
@@ -1400,14 +1401,15 @@
       z-index: 4;
       filter: drop-shadow(0 3px 5px rgba(10, 26, 62, 0.2));
     }
-    .sid-dring-img { clip-path: inset(0 0 59.5% 0); z-index: 3; }
-    .sid-hook-img { clip-path: inset(38.5% 0 0 0); z-index: 5; }
+    .sid-dring-img { z-index: 3; }
+    .sid-hook-img { z-index: 5; }
     .sid-collar-loop {
       position: absolute;
       inset-block-start: 0;
       inset-inline-start: 0;
       inline-size: 48px;
       block-size: auto;
+      background: transparent;
       transform-origin: 50% 72%;
       pointer-events: none;
       user-select: none;
@@ -1425,8 +1427,15 @@
       perspective: 1000px;
       will-change: transform;
       touch-action: none;
+      user-select: none;
+      -webkit-user-select: none;
       z-index: 3;
-      cursor: pointer;
+      cursor: grab;
+    }
+    .sid-card-tilt-wrap * {
+      pointer-events: none;
+      user-select: none;
+      -webkit-user-drag: none;
     }
     .sid-lanyard-rig.is-dragging .sid-card-tilt-wrap { cursor: grabbing; }
 
@@ -5401,6 +5410,73 @@ body.theme-dark[data-enrollment="requirements_approved"] .quick-action--guest-lo
   color: #ffffff;
   border: 0;
   box-shadow: 0 12px 28px rgba(11, 81, 201, 0.26);
+}
+body[data-enrollment="enrolled"] #home-admission-pay-card {
+  display: none !important;
+}
+
+/* Minimal FAQ Accordion in Login Sidepanel */
+.login-faq-list details {
+  border-bottom: 1px solid #e5e9f0;
+  padding: 14px 0;
+}
+.login-faq-list details:last-child {
+  border-bottom: 0;
+}
+.login-faq-list summary {
+  cursor: pointer;
+  font-weight: 600;
+  font-size: 0.84rem;
+  color: #0b1b45;
+  list-style: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+.login-faq-list summary::-webkit-details-marker {
+  display: none;
+}
+.login-faq-list summary::after {
+  content: '+';
+  font-size: 1rem;
+  font-weight: 700;
+  color: #6b7890;
+  flex-shrink: 0;
+}
+.login-faq-list details[open] summary::after {
+  content: '−';
+}
+.login-faq-list p {
+  color: #6b7890;
+  margin: 8px 0 0;
+  font-size: 0.8rem;
+  line-height: 1.45;
+}
+body.theme-dark .login-faq-list details {
+  border-bottom-color: #24324d;
+}
+body.theme-dark .login-faq-list summary {
+  color: #edf3ff;
+}
+body.theme-dark .login-faq-list p {
+  color: #9bb0d0;
+}
+.login-contact-compact {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+.login-contact-compact .login-contact-row {
+  padding: 0.5rem 0.65rem;
+  gap: 0.08rem;
+}
+
+/* Avatar template grid (silhouettes + stock photos) */
+.avatar-swatch-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.55rem;
 }
 .home-adm-pay-card .action-banner-card__title {
   color: #ffffff;

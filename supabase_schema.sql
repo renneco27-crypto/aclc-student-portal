@@ -192,24 +192,41 @@ CREATE TABLE IF NOT EXISTS public.portal_settings (
     value       TEXT    NOT NULL DEFAULT ''
 );
 
--- Banners Storage Bucket & RLS Policies (from supabase_banners.sql)
-ALTER TABLE public.banners ENABLE ROW LEVEL SECURITY;
+-- ============================================================================
+-- Row Level Security (RLS) on all public tables
+-- Server connects directly to Postgres via DATABASE_URL (no service_role key
+-- is ever embedded in client code). PostgREST anon access is restricted to
+-- public banners only; all student/academic PII tables deny anon access.
+-- ============================================================================
+ALTER TABLE public.students               ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.course_change_requests ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.grades                 ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.grade_items            ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.schedules              ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.modules                ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.exams                  ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.exam_submissions       ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.requirements           ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.dues_months            ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.receipts               ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.cash_qr_tokens         ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.attendance_logs        ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.help_tickets           ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.help_messages          ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.notifications          ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.banners                ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.portal_settings        ENABLE ROW LEVEL SECURITY;
 
+-- Public read-only access for campus banners only
 DROP POLICY IF EXISTS "Public can read banners" ON public.banners;
 CREATE POLICY "Public can read banners"
   ON public.banners FOR SELECT
   USING (true);
 
 DROP POLICY IF EXISTS "Admins can insert banners" ON public.banners;
-CREATE POLICY "Admins can insert banners"
-  ON public.banners FOR INSERT
-  WITH CHECK (true);
-
 DROP POLICY IF EXISTS "Admins can delete banners" ON public.banners;
-CREATE POLICY "Admins can delete banners"
-  ON public.banners FOR DELETE
-  USING (true);
 
+-- Public read-only access for banners storage bucket
 INSERT INTO storage.buckets (id, name, public)
 VALUES ('banners', 'banners', true)
 ON CONFLICT (id) DO UPDATE SET public = true;
@@ -220,11 +237,4 @@ CREATE POLICY "Public read banner images"
   USING (bucket_id = 'banners');
 
 DROP POLICY IF EXISTS "Upload banner images" ON storage.objects;
-CREATE POLICY "Upload banner images"
-  ON storage.objects FOR INSERT
-  WITH CHECK (bucket_id = 'banners');
-
 DROP POLICY IF EXISTS "Delete banner images" ON storage.objects;
-CREATE POLICY "Delete banner images"
-  ON storage.objects FOR DELETE
-  USING (bucket_id = 'banners');

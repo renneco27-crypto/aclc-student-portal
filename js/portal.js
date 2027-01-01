@@ -344,7 +344,6 @@
               </div>
               <div class="notif-detail-card__title">${escHtml(sel.title || '')}</div>
               <div class="notif-detail-card__body">${escHtml(sel.detail || 'No additional details.')}</div>
-              <div class="notif-detail-card__hint">Tap to return to list</div>
             `;
             const closeDetail = (ev) => {
               if (ev) ev.stopPropagation();
@@ -1339,8 +1338,9 @@
           this.rigEl.addEventListener('pointerdown', (e) => {
             if (!this.measuredOnce) this.measure(false);
             const onCard = !!(e.target && e.target.closest && e.target.closest('#sid-card-flip'));
-            // Only intercept touch/drag on the ID card itself so swiping outside it scrolls the panel freely!
+            // Only intercept touch/drag on the ID card itself; empty space beside it does nothing
             if (!onCard) return;
+            e.preventDefault();
 
             this.drag.tracking = true;
             this.drag.active = false;
@@ -2278,8 +2278,13 @@
         document.getElementById('dues-active-month').textContent = info.headline;
         document.getElementById('dues-total-amount').textContent = `${PESO}${info.total.toFixed(2)}`;
 
+        const enrollSt = (state.student && state.student.enrollment_status) || 'enrolled';
         const councilMonths = (state.duesMonths || []).filter((m) => !m.category || m.category === 'council');
-        const extraFees = (state.duesMonths || []).filter((m) => m.category && m.category !== 'council');
+        const extraFees = (state.duesMonths || []).filter((m) => {
+          if (!m.category || m.category === 'council') return false;
+          if (enrollSt === 'enrolled' && m.category === 'admission') return false;
+          return true;
+        });
 
         const stepper = document.getElementById('dues-stepper');
         const stepperCard = stepper ? stepper.closest('.dues-stepper-card') : null;
@@ -3003,8 +3008,24 @@
         );
       }
 
+      function makeSilhouetteAvatarSvg(bgTop, bgBot, fgColor) {
+        const c1 = bgTop || '#dbe4f0';
+        const c2 = bgBot || '#cbd5e1';
+        const fg = fgColor || '#ffffff';
+        return 'data:image/svg+xml;base64,' + btoa(
+          `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">` +
+          `<defs><linearGradient id="sg" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="${c1}"/><stop offset="100%" stop-color="${c2}"/></linearGradient></defs>` +
+          `<circle cx="50" cy="50" r="50" fill="url(#sg)"/>` +
+          `<circle cx="50" cy="38" r="17" fill="${fg}"/>` +
+          `<path d="M18 90 C18 68 32 58 50 58 C68 58 82 68 82 90 Z" fill="${fg}"/>` +
+          `</svg>`
+        );
+      }
+
+      const DEFAULT_SILHOUETTE_AVATAR = makeSilhouetteAvatarSvg('#cbd5e1', '#94a3b8', '#f8fafc');
+
       function applyAvatarToImg(img, src) {
-        const fallback = makeInitialsAvatarSvg(state.student.full || 'Lawrence Cortes');
+        const fallback = DEFAULT_SILHOUETTE_AVATAR;
         img.onerror = () => {
           img.onerror = null;
           img.src = fallback;
@@ -3024,12 +3045,17 @@
         });
       }
 
-      // Neat navy circle with white initials ("LC") replacing blue person icon
+      // Stock avatar photos + Facebook-style silhouette templates in 4 colors
       const PRESET_AVATARS = [
-        { label: 'Default', src: ORIGINAL_AVATAR_SRC },
-        { label: 'LC', src: makeInitialsAvatarSvg('Lawrence Cortes') },
-        { label: 'Gold', src: 'data:image/svg+xml;base64,' + btoa('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><circle cx="50" cy="50" r="50" fill="#e6a800"/><text x="50" y="54" text-anchor="middle" dominant-baseline="middle" font-family="Plus Jakarta Sans,system-ui,sans-serif" font-weight="800" font-size="38" fill="#0a1f44">LC</text></svg>') },
-        { label: 'Slate', src: 'data:image/svg+xml;base64,' + btoa('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><circle cx="50" cy="50" r="50" fill="#1e293b"/><text x="50" y="54" text-anchor="middle" dominant-baseline="middle" font-family="Plus Jakarta Sans,system-ui,sans-serif" font-weight="800" font-size="38" fill="#ffffff">LC</text></svg>') }
+        { label: 'Default', src: DEFAULT_SILHOUETTE_AVATAR },
+        { label: 'Navy', src: makeSilhouetteAvatarSvg('#1e3a8a', '#0a1f44', '#e2e8f0') },
+        { label: 'Blue', src: makeSilhouetteAvatarSvg('#3b82f6', '#0d5bd9', '#eff6ff') },
+        { label: 'Teal', src: makeSilhouetteAvatarSvg('#14b8a6', '#0f766e', '#f0fdfa') },
+        { label: 'Photo 1', src: '/assets/avatars/avatar-1.png' },
+        { label: 'Photo 2', src: '/assets/avatars/avatar-2.png' },
+        { label: 'Photo 3', src: '/assets/avatars/avatar-3.png' },
+        { label: 'Photo 4', src: '/assets/avatars/avatar-4.png' },
+        { label: 'Photo 5', src: '/assets/avatars/avatar-5.png' },
       ];
 
       const photoInput = document.getElementById('profile-photo-input');
@@ -3415,27 +3441,29 @@
           loginSideBody.innerHTML = `
             <div>
               <div class="login-side-sec-title">Frequently Asked Questions</div>
-              <div class="login-faq-item">
-                <div class="login-faq-item__q">How do I get my Student ID &amp; password?</div>
-                <div class="login-faq-item__a">Accounts are issued by the Admin / MIS office using your Student ID and campus email.</div>
-              </div>
-              <div class="login-faq-item">
-                <div class="login-faq-item__q">I forgot my password. What should I do?</div>
-                <div class="login-faq-item__a">Tap <strong>Forgot password?</strong> on the Sign in card, enter your email, and tap <strong>Contact Admin</strong>.</div>
-              </div>
-              <div class="login-faq-item">
-                <div class="login-faq-item__q">Where do I check Midterm &amp; exam dates?</div>
-                <div class="login-faq-item__a">Tap the calendar or bell icon on the Sign in card for public campus announcements.</div>
+              <div class="login-faq-list">
+                <details name="faq">
+                  <summary>How do I get my Student ID &amp; password?</summary>
+                  <p>Accounts are issued by the Admin / MIS office using your Student ID and campus email.</p>
+                </details>
+                <details name="faq">
+                  <summary>I forgot my password. What should I do?</summary>
+                  <p>Tap "Forgot password?", enter your email, then tap "Contact Admin".</p>
+                </details>
+                <details name="faq">
+                  <summary>Where do I check Midterm &amp; exam dates?</summary>
+                  <p>Tap the calendar or bell icon on the Sign in card for public campus announcements.</p>
+                </details>
               </div>
             </div>
             <div>
               <div class="login-side-sec-title">Who to Approach</div>
-              <div style="display:flex;flex-direction:column;gap:0.48rem;">
+              <div class="login-contact-compact">
                 ${contacts.map((c) => `
                   <div class="login-contact-row">
-                    <span class="login-contact-row__role">${c.role || ''}</span>
-                    <span class="login-contact-row__name">${c.name || ''}</span>
-                    <span class="login-contact-row__place">${c.place || ''}</span>
+                    <span class="login-contact-row__role">${escHtml(c.role || '')}</span>
+                    <span class="login-contact-row__name">${escHtml(c.name || '')}</span>
+                    <span class="login-contact-row__place">${escHtml(c.place || '')}</span>
                   </div>
                 `).join('')}
               </div>
@@ -4199,8 +4227,11 @@
       }
       window.getCurrentStudent = getCurrentStudent;
 
+      let lastProfileMutationAt = 0;
+
       async function apiPost(url, payload) {
         try {
+          if (url === '/api/profile/update') lastProfileMutationAt = Date.now();
           const activeId = (localStorage.getItem('aclc_active_student_id') || (state.student && state.student.student_id_no) || '').trim();
           const bodyObj = Object.assign({}, payload || {});
           if (activeId && !bodyObj.student_id_no && url !== '/api/signin' && url !== '/api/guest/apply') {
@@ -4212,6 +4243,7 @@
             body: JSON.stringify(bodyObj),
           });
           const data = await res.json();
+          if (url === '/api/profile/update') lastProfileMutationAt = Date.now();
           if (data && data.state) applyServerState(data.state);
           return data;
         } catch (_) {
@@ -4345,7 +4377,7 @@
         state.student.longitude = st.longitude;
         state.student.guardian = st.guardian;
         state.student.enrollment_status = st.enrollment_status || 'enrolled';
-        state.student.avatar = st.avatar || (st.student_id_no === '2026-00123' ? ORIGINAL_AVATAR_SRC : '');
+        state.student.avatar = st.avatar || '';
         state.student.gate_enrolled = !!st.gate_enrolled;
         if (localStorage.getItem('aclc_has_logged_in') === '1' && st.student_id_no) {
           localStorage.setItem('aclc_active_student_id', st.student_id_no);
@@ -4650,7 +4682,7 @@
         const enrollSt = (state.student && state.student.enrollment_status) || 'enrolled';
         const isGuest = enrollSt !== 'enrolled';
         const isDark = document.body.classList.contains('theme-dark');
-        const avatarSrc = state.student.avatar || makeInitialsAvatarSvg(s.full);
+        const avatarSrc = state.student.avatar || DEFAULT_SILHOUETTE_AVATAR;
         const metaText = isGuest
           ? `${s.student_id_no ? escHtml(s.student_id_no) + ' · ' : 'Guest Applicant · '}${escHtml(s.course_short || s.course)}`
           : `${escHtml(s.student_id_no)} · ${escHtml(s.course_short)} · ${escHtml(s.year_level)}`;
@@ -6220,6 +6252,7 @@
       // Initial hydrate & live 2.5s sync poller for two-phone real-time demo
       async function fetchActiveState() {
         if (state.isEphemeralGuest) return;
+        const startedAt = Date.now();
         const urlSid = (params.get('student_id_no') || '').trim();
         if (urlSid) {
           localStorage.setItem('aclc_active_student_id', urlSid);
@@ -6230,6 +6263,8 @@
         try {
           const res = await fetch(`/api/state${qs}`, { cache: 'no-store' });
           const sv = await res.json();
+          // Ignore stale poll responses that began before a local profile save (prevents Guardian reverting)
+          if (startedAt < lastProfileMutationAt) return;
           if (sv && sv.student) applyServerState(sv);
         } catch (_) {
           syncAllStudentViews();

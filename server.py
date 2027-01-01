@@ -1067,6 +1067,54 @@ class PortalHandler(SimpleHTTPRequestHandler):
             self.end_headers()
             return
 
+        if clean_path == "/notifications":
+            qs = urllib.parse.parse_qs(parsed.query)
+            sid_no = qs.get("student_id_no", [None])[0]
+            conn = get_db()
+            try:
+                student = resolve_student(conn, sid_no or None)
+                row = None
+                if student:
+                    row = conn.execute(
+                        "SELECT id, time_label, title, detail, unread FROM notifications WHERE student_id = ? AND unread = 1 ORDER BY id DESC LIMIT 1",
+                        (student["id"],),
+                    ).fetchone()
+                def _esc(val):
+                    return (
+                        str(val or "")
+                        .replace("&", "&amp;")
+                        .replace("<", "&lt;")
+                        .replace(">", "&gt;")
+                        .replace('"', "&quot;")
+                    )
+                if row:
+                    nid = int(row["id"])
+                    title = _esc(row["title"])
+                    detail = _esc(row["detail"])
+                    tlabel = _esc(row["time_label"])
+                    html_body = f"""<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"></head>
+<body>
+  <div id="aclc-notif" data-sp-notif="auto" data-notif-id="{nid}" data-style="message">
+    <img data-slot="logo" src="/favicon.ico" alt="ACLC" />
+    <h4 data-slot="title">{title}</h4>
+    <p data-slot="body">{detail}</p>
+    <button data-action="mark_read">Mark as Read</button>
+  </div>
+</body></html>"""
+                else:
+                    html_body = '<!DOCTYPE html><html><body></body></html>'
+                payload = html_body.encode("utf-8")
+                self.send_response(200)
+                self.send_header("Content-Type", "text/html; charset=utf-8")
+                self.send_header("Cache-Control", "no-store")
+                self.send_header("Content-Length", str(len(payload)))
+                self.end_headers()
+                self.wfile.write(payload)
+            finally:
+                conn.close()
+            return
+
         if clean_path == "/api/state":
             qs = urllib.parse.parse_qs(parsed.query)
             sid_no = qs.get("student_id_no", [None])[0]
@@ -1866,10 +1914,27 @@ class PortalHandler(SimpleHTTPRequestHandler):
                     return
                 new_id = (data.get("student_id_no") or "").strip()
                 new_name = title_case_name(data.get("full_name") or "")
-                new_email = (data.get("email") or "").strip()
+                new_email = (data.get("email") or "").strip().lower()
                 new_course = (data.get("course") or "").strip()
                 new_year = (data.get("year_level") or "").strip()
                 new_addr = (data.get("address") or "").strip()
+                new_guardian = (data.get("guardian") or "").strip()
+                if new_id and new_id.lower() != str(target["student_id_no"] or "").lower():
+                    dup_id = conn.execute(
+                        "SELECT id FROM students WHERE LOWER(student_id_no) = LOWER(?) AND id != ?",
+                        (new_id, target["id"]),
+                    ).fetchone()
+                    if dup_id:
+                        self._send_json({"ok": False, "error": f"Student ID '{new_id}' is already in use."}, 409)
+                        return
+                if new_email and new_email != str(target["email"] or "").lower():
+                    dup_em = conn.execute(
+                        "SELECT id FROM students WHERE LOWER(email) = LOWER(?) AND id != ?",
+                        (new_email, target["id"]),
+                    ).fetchone()
+                    if dup_em:
+                        self._send_json({"ok": False, "error": f"Email '{new_email}' is already registered."}, 409)
+                        return
                 if new_id:
                     conn.execute("UPDATE students SET student_id_no = ? WHERE id = ?", (new_id, target["id"]))
                 if new_name:
@@ -1882,8 +1947,10 @@ class PortalHandler(SimpleHTTPRequestHandler):
                     conn.execute("UPDATE students SET year_level = ? WHERE id = ?", (new_year, target["id"]))
                 if new_addr:
                     conn.execute("UPDATE students SET address = ? WHERE id = ?", (new_addr, target["id"]))
+                if new_guardian:
+                    conn.execute("UPDATE students SET guardian = ? WHERE id = ?", (new_guardian, target["id"]))
                 conn.commit()
-                self._send_json({"ok": True, "state": build_portal_state(conn, new_id or target["student_id_no"])})
+                self._send_json({"ok": True, "student_id_no": new_id or target["student_id_no"], "state": build_portal_state(conn, new_id or target["student_id_no"])})
                 return
 
             if path == "/api/admin/student/add":
@@ -1893,6 +1960,7 @@ class PortalHandler(SimpleHTTPRequestHandler):
                 course = (data.get("course") or "BS Information Technology").strip()
                 year_level = (data.get("year_level") or "1st Year").strip()
                 address = (data.get("address") or "Ormoc City").strip()
+                guardian = (data.get("guardian") or "Parent / Guardian").strip() or "Parent / Guardian"
                 status_val = (data.get("enrollment_status") or "enrolled").strip()
                 if status_val not in ("applicant", "requirements_approved", "enrolled"):
                     status_val = "enrolled"
@@ -1901,6 +1969,12 @@ class PortalHandler(SimpleHTTPRequestHandler):
                 if not full_name or not email or "@" not in email:
                     self._send_json({"ok": False, "error": "Full Name and valid Email are required."}, 400)
                     return
+                if conn.execute("SELECT id FROM students WHERE LOWER(student_id_no) = LOWER(?)", (new_id,)).fetchone():
+                    self._send_json({"ok": False, "error": f"Student ID '{new_id}' already exists."}, 409)
+                    return
+                if conn.execute("SELECT id FROM students WHERE LOWER(email) = LOWER(?)", (email,)).fetchone():
+                    self._send_json({"ok": False, "error": f"Email '{email}' is already registered."}, 409)
+                    return
                 first_name = full_name.split()[0]
                 c_short = course_to_short(course)
                 conn.begin()
@@ -1908,7 +1982,7 @@ class PortalHandler(SimpleHTTPRequestHandler):
                     """INSERT INTO students
                        (student_id_no, first_name, full_name, course, course_short, year_level, email, phone, address, guardian, gate_enrolled, enrollment_status)
                        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?)""",
-                    (new_id, first_name, full_name, course, c_short, year_level, email, "+63 912 000 0000", address, "Parent / Guardian", status_val),
+                    (new_id, first_name, full_name, course, c_short, year_level, email, "+63 912 000 0000", address, guardian, status_val),
                 )
                 for rname in REQUIRED_DOCS:
                     conn.execute("INSERT INTO requirements (student_id, name, status) VALUES (?, ?, 'missing')", (new_sid, rname))
@@ -1921,6 +1995,146 @@ class PortalHandler(SimpleHTTPRequestHandler):
                     )
                 conn.commit()
                 self._send_json({"ok": True, "student_id_no": new_id, "state": build_portal_state(conn, new_id)})
+                return
+
+            if path == "/api/admin/student/delete":
+                target_id_no = (data.get("target_student_id_no") or "").strip()
+                if not target_id_no:
+                    self._send_json({"ok": False, "error": "Student ID is required."}, 400)
+                    return
+                total_cnt = int(conn.execute("SELECT COUNT(*) AS c FROM students").fetchone()["c"])
+                if total_cnt <= 1:
+                    self._send_json({"ok": False, "error": "Cannot delete the last remaining student record."}, 400)
+                    return
+                target = conn.execute("SELECT * FROM students WHERE LOWER(student_id_no) = LOWER(?)", (target_id_no,)).fetchone()
+                if not target:
+                    self._send_json({"ok": False, "error": f"Student '{target_id_no}' not found."}, 404)
+                    return
+                conn.begin()
+                conn.execute("DELETE FROM students WHERE id = ?", (target["id"],))
+                conn.commit()
+                fallback = conn.execute("SELECT student_id_no FROM students ORDER BY id ASC LIMIT 1").fetchone()
+                next_sid = fallback["student_id_no"] if fallback else None
+                self._send_json({"ok": True, "deleted": target["student_id_no"], "next_student_id_no": next_sid, "state": build_portal_state(conn, next_sid)})
+                return
+
+            if path == "/api/admin/attendance/import":
+                rows = data.get("rows")
+                if not isinstance(rows, list) or not rows:
+                    self._send_json({"ok": False, "error": "No attendance rows provided."}, 400)
+                    return
+                stu_map = {
+                    str(r["student_id_no"]).strip().lower(): r
+                    for r in conn.execute("SELECT id, student_id_no, full_name FROM students").fetchall()
+                }
+                imported = 0
+                failed = []
+                conn.begin()
+                for idx, r in enumerate(rows, start=2):
+                    if not isinstance(r, dict):
+                        failed.append({"row": idx, "student_id": "", "reason": "Invalid row format"})
+                        continue
+                    sid_raw = str(r.get("Student ID") or r.get("student_id") or r.get("student_id_no") or r.get("ID") or "").strip()
+                    if not sid_raw:
+                        failed.append({"row": idx, "student_id": "", "reason": "Missing Student ID"})
+                        continue
+                    stu = stu_map.get(sid_raw.lower())
+                    if not stu:
+                        failed.append({"row": idx, "student_id": sid_raw, "reason": f"Student ID '{sid_raw}' not found"})
+                        continue
+                    date_val = str(r.get("Date") or r.get("date") or r.get("date_ymd") or today_ymd).strip()
+                    if not re.match(r"^\d{4}-\d{2}-\d{2}$", date_val):
+                        failed.append({"row": idx, "student_id": sid_raw, "reason": f"Invalid Date '{date_val}' (use YYYY-MM-DD)"})
+                        continue
+                    status_val = str(r.get("Status") or r.get("status") or "present").strip().lower()
+                    if status_val not in ("present", "late", "excused"):
+                        failed.append({"row": idx, "student_id": sid_raw, "reason": f"Invalid Status '{status_val}' (use present, late, or excused)"})
+                        continue
+                    time_val = str(r.get("Time") or r.get("time") or r.get("scanned_at") or now_time_label_ph()).strip()
+                    by_val = str(r.get("Scanned By") or r.get("scanned_by") or "Excel Import").strip() or "Excel Import"
+                    existing_att = conn.execute(
+                        "SELECT id FROM attendance_logs WHERE student_id = ? AND date_ymd = ?",
+                        (stu["id"], date_val),
+                    ).fetchone()
+                    if existing_att:
+                        conn.execute(
+                            "UPDATE attendance_logs SET scanned_at = ?, status = ?, scanned_by = ? WHERE id = ?",
+                            (time_val, status_val, by_val, existing_att["id"]),
+                        )
+                    else:
+                        conn.execute(
+                            "INSERT INTO attendance_logs (student_id, date_ymd, scanned_at, status, scanned_by) VALUES (?, ?, ?, ?, ?)",
+                            (stu["id"], date_val, time_val, status_val, by_val),
+                        )
+                    imported += 1
+                conn.commit()
+                self._send_json({"ok": True, "imported": imported, "failed": failed, "state": build_portal_state(conn, req_sid_no or None)})
+                return
+
+            if path == "/api/admin/records/import":
+                rows = data.get("rows")
+                default_comp = str(data.get("default_component") or "Projects").strip()
+                if default_comp not in ("Written", "Projects", "Practical", "Exams"):
+                    default_comp = "Projects"
+                if not isinstance(rows, list) or not rows:
+                    self._send_json({"ok": False, "error": "No class record rows provided."}, 400)
+                    return
+                stu_map = {
+                    str(r["student_id_no"]).strip().lower(): r
+                    for r in conn.execute("SELECT id, student_id_no, full_name, course_short, year_level FROM students").fetchall()
+                }
+                comp_aliases = {
+                    "written": "Written", "quiz": "Written", "quizzes": "Written", "seatwork": "Written", "assignment": "Written",
+                    "project": "Projects", "projects": "Projects",
+                    "practical": "Practical", "lab": "Practical", "laboratory": "Practical", "activity": "Practical",
+                    "exam": "Exams", "exams": "Exams", "midterm": "Exams", "final": "Exams",
+                }
+                imported = 0
+                failed = []
+                touched_sids = set()
+                conn.begin()
+                for idx, r in enumerate(rows, start=2):
+                    if not isinstance(r, dict):
+                        failed.append({"row": idx, "student_id": "", "reason": "Invalid row format"})
+                        continue
+                    sid_raw = str(r.get("Student ID") or r.get("student_id") or r.get("student_id_no") or r.get("ID") or "").strip()
+                    if not sid_raw:
+                        failed.append({"row": idx, "student_id": "", "reason": "Missing Student ID"})
+                        continue
+                    stu = stu_map.get(sid_raw.lower())
+                    if not stu:
+                        failed.append({"row": idx, "student_id": sid_raw, "reason": f"Student ID '{sid_raw}' not found"})
+                        continue
+                    subj = str(r.get("Subject") or r.get("subject") or "").strip()
+                    if not subj:
+                        failed.append({"row": idx, "student_id": sid_raw, "reason": "Missing Subject"})
+                        continue
+                    raw_comp = str(r.get("Component") or r.get("component") or default_comp).strip().lower()
+                    comp = comp_aliases.get(raw_comp, "")
+                    if not comp:
+                        failed.append({"row": idx, "student_id": sid_raw, "reason": f"Unknown Component '{raw_comp}' (use Written, Projects, Practical, or Exams)"})
+                        continue
+                    item_name = str(r.get("Project") or r.get("Item") or r.get("item") or r.get("Title") or r.get("title") or "").strip()
+                    if not item_name:
+                        failed.append({"row": idx, "student_id": sid_raw, "reason": "Missing Item / Project name"})
+                        continue
+                    try:
+                        score_val = float(r.get("Score") if r.get("Score") is not None else r.get("score"))
+                        max_val = float(r.get("Max") if r.get("Max") is not None else (r.get("max") if r.get("max") is not None else 100))
+                    except Exception:
+                        failed.append({"row": idx, "student_id": sid_raw, "reason": "Score and Max must be numeric"})
+                        continue
+                    if max_val <= 0 or score_val < 0 or score_val > max_val:
+                        failed.append({"row": idx, "student_id": sid_raw, "reason": f"Invalid Score {score_val}/{max_val}"})
+                        continue
+                    sec = str(r.get("Section") or r.get("section") or f"{stu['course_short']} {stu['year_level']}").strip()
+                    upsert_grade_item(conn, stu["id"], sec, subj, comp, item_name, score_val, max_val, "excel")
+                    touched_sids.add(stu["id"])
+                    imported += 1
+                for t_sid in touched_sids:
+                    recompute_student_grades(conn, t_sid)
+                conn.commit()
+                self._send_json({"ok": True, "imported": imported, "failed": failed, "state": build_portal_state(conn, req_sid_no or None)})
                 return
 
             if path == "/api/admin/schedule/add":

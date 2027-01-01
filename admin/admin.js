@@ -15,8 +15,28 @@
   let activeTool = null;
   let activeTicketId = null;
   let lastApprovalSig = '';
+  let excelTab = 'attendance';
+  let excelPreviewState = null;
+  let pendingDeleteStuId = '';
+  let pendingDeleteTimer = null;
   const page = {};
   const query = {};
+
+  function flashInvertBtn(btn) {
+    if (!btn) return;
+    btn.classList.remove('is-btn-flash');
+    void btn.offsetWidth;
+    btn.classList.add('is-btn-flash');
+    setTimeout(() => btn.classList.remove('is-btn-flash'), 420);
+  }
+
+  function showStudentFeedback(msg, isError) {
+    const el = $('stu-form-msg');
+    if (!el) return;
+    el.textContent = msg;
+    el.className = `inline-feedback ${isError ? 'is-error' : 'is-success'}`;
+    el.hidden = false;
+  }
 
   function titleCaseName(raw) {
     const cleaned = String(raw || '').trim().replace(/\s+/g, ' ');
@@ -395,48 +415,195 @@
     if (th) th.scrollTop = th.scrollHeight;
   }
 
-  function renderStudentSheet() {
-    const st = (portalState && portalState.student) || {};
-    const students = (portalState && portalState.students) || (st.student_id_no ? [st] : []);
+  function renderStudentSheet(editStudentObj, feedbackMsg, feedbackIsErr) {
+    const students = (portalState && portalState.students) || [];
+    const curSimId = getSelectedSimId();
+    const st = editStudentObj
+      || students.find((s) => s.student_id_no === curSimId)
+      || (portalState && portalState.student)
+      || {};
+    const courses = [
+      ['BS Information Technology', 'BSIT'],
+      ['BS Computer Science', 'BSCS'],
+      ['BS Hospitality Management', 'BSHM'],
+      ['BS Tourism Management', 'BSTM'],
+      ['BS Criminology', 'BSCrim'],
+    ];
+    const years = ['1st Year', '2nd Year', '3rd Year', '4th Year'];
     return `
-      <div class="divider-label">Add or Update Student ID</div>
+      <div class="divider-label">Add or Edit Student Record</div>
+      <input id="stu-orig-id" type="hidden" value="${esc(st.student_id_no || '')}" />
       <input id="stu-id" placeholder="Student ID (e.g. 2026-00456)" value="${esc(st.student_id_no || '')}" />
       <input id="stu-name" placeholder="Full Name" value="${esc(st.full_name || '')}" />
       <input id="stu-email" type="email" placeholder="Email (required, e.g. juan@aclc.edu.ph)" value="${esc(st.email || '')}" required />
       <div class="row-inline">
         <select id="stu-course">
-          <option value="BS Information Technology">BSIT</option>
-          <option value="BS Computer Science">BSCS</option>
-          <option value="BS Hospitality Management">BSHM</option>
-          <option value="BS Tourism Management">BSTM</option>
-          <option value="BS Criminology">BSCrim</option>
+          ${courses.map(([val, lbl]) => `<option value="${esc(val)}" ${st.course === val ? 'selected' : ''}>${esc(lbl)}</option>`).join('')}
         </select>
         <select id="stu-year">
-          <option value="1st Year">1st Year</option>
-          <option value="2nd Year">2nd Year</option>
-          <option value="3rd Year">3rd Year</option>
-          <option value="4th Year">4th Year</option>
+          ${years.map((yr) => `<option value="${esc(yr)}" ${st.year_level === yr ? 'selected' : ''}>${esc(yr)}</option>`).join('')}
         </select>
       </div>
       <input id="stu-addr" placeholder="City / Address" value="${esc(st.address || 'Ormoc City')}" />
+      <input id="stu-guardian" placeholder="Guardian Name" value="${esc(st.guardian || '')}" />
       <div class="actions">
-        <button class="btn" id="stu-add-new">Add Student ID</button>
-        <button class="btn alt" id="stu-update-cur">Update Active</button>
+        <button type="button" class="btn" id="stu-add-new">Add Student ID</button>
+        <button type="button" class="btn alt" id="stu-update-cur">Update Active</button>
       </div>
+      <div id="stu-form-msg" class="inline-feedback ${feedbackIsErr ? 'is-error' : 'is-success'}" ${feedbackMsg ? '' : 'hidden'}>${esc(feedbackMsg || '')}</div>
       <div class="divider-label">Registered Students (${students.length})</div>
       <div id="stu-list">
         ${students
           .map(
-            (s) => `
+            (s) => {
+              const isConfirming = pendingDeleteStuId === s.student_id_no;
+              return `
           <div class="student-row">
             <div class="meta">
               <b>${esc(s.full_name)} · ${esc(s.enrollment_status || 'enrolled')}</b>
-              <span>${esc(s.student_id_no)} · ${esc(s.email || '')} · ${esc(s.course_short || s.course)} (${esc(s.year_level)}) · ${esc(s.address || 'No location')}</span>
+              <span>${esc(s.student_id_no)} · ${esc(s.email || '')} · ${esc(s.course_short || s.course)} (${esc(s.year_level)})</span>
             </div>
-          </div>`
+            <div class="student-row__btns">
+              <button type="button" class="stu-mini-btn" data-edit-stu="${esc(s.student_id_no)}">Edit</button>
+              <button type="button" class="stu-mini-btn stu-mini-btn--del ${isConfirming ? 'is-confirming' : ''}" data-del-stu="${esc(s.student_id_no)}">${isConfirming ? 'Confirm?' : 'Delete'}</button>
+            </div>
+          </div>`;
+            }
           )
           .join('') || '<p class="note">No students registered yet.</p>'}
       </div>
+    `;
+  }
+
+  function validateExcelRows(tab, rawRows) {
+    const students = (portalState && portalState.students) || [];
+    const byId = new Map(students.map((s) => [String(s.student_id_no || '').trim().toLowerCase(), s]));
+    const compAliases = {
+      written: 'Written', quiz: 'Written', quizzes: 'Written', seatwork: 'Written', assignment: 'Written',
+      project: 'Projects', projects: 'Projects',
+      practical: 'Practical', lab: 'Practical', laboratory: 'Practical', activity: 'Practical',
+      exam: 'Exams', exams: 'Exams', midterm: 'Exams', final: 'Exams',
+    };
+    const valid = [];
+    const failed = [];
+    (rawRows || []).forEach((r, idx) => {
+      const rowNum = idx + 2;
+      const sidRaw = String(r['Student ID'] ?? r.student_id ?? r.student_id_no ?? r.ID ?? '').trim();
+      if (!sidRaw) {
+        failed.push({ row: rowNum, student_id: '—', reason: 'Missing Student ID' });
+        return;
+      }
+      const stu = byId.get(sidRaw.toLowerCase());
+      if (!stu) {
+        failed.push({ row: rowNum, student_id: sidRaw, reason: `Student ID '${sidRaw}' not found` });
+        return;
+      }
+      if (tab === 'attendance') {
+        const dateVal = String(r.Date ?? r.date ?? r.date_ymd ?? '').trim();
+        const statusVal = String(r.Status ?? r.status ?? 'present').trim().toLowerCase();
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(dateVal)) {
+          failed.push({ row: rowNum, student_id: sidRaw, reason: `Invalid Date '${dateVal}' (use YYYY-MM-DD)` });
+          return;
+        }
+        if (!['present', 'late', 'excused'].includes(statusVal)) {
+          failed.push({ row: rowNum, student_id: sidRaw, reason: `Invalid Status '${statusVal}' (present/late/excused)` });
+          return;
+        }
+        valid.push({
+          row: rowNum,
+          student_id: stu.student_id_no,
+          student_name: stu.full_name,
+          summary: `${dateVal} · ${statusVal} (${String(r.Time ?? r.time ?? 'Now').trim()})`,
+          raw: r,
+        });
+      } else {
+        const subj = String(r.Subject ?? r.subject ?? '').trim();
+        const item = String(r.Project ?? r.Item ?? r.item ?? r.Title ?? '').trim();
+        const rawComp = String(r.Component ?? r.component ?? (tab === 'projects' ? 'Projects' : 'Written')).trim().toLowerCase();
+        const comp = compAliases[rawComp] || '';
+        const score = Number(r.Score ?? r.score);
+        const max = Number(r.Max ?? r.max ?? 100);
+        if (!subj) { failed.push({ row: rowNum, student_id: sidRaw, reason: 'Missing Subject' }); return; }
+        if (!comp) { failed.push({ row: rowNum, student_id: sidRaw, reason: `Unknown Component '${rawComp}'` }); return; }
+        if (!item) { failed.push({ row: rowNum, student_id: sidRaw, reason: 'Missing Project / Item name' }); return; }
+        if (Number.isNaN(score) || Number.isNaN(max) || max <= 0 || score < 0 || score > max) {
+          failed.push({ row: rowNum, student_id: sidRaw, reason: `Invalid Score ${r.Score ?? ''}/${r.Max ?? 100}` });
+          return;
+        }
+        valid.push({
+          row: rowNum,
+          student_id: stu.student_id_no,
+          student_name: stu.full_name,
+          summary: `${subj} · ${comp}: ${item} (${score}/${max})`,
+          raw: r,
+        });
+      }
+    });
+    return { valid, failed };
+  }
+
+  function renderExcelImportSheet() {
+    const meta = {
+      attendance: {
+        tpl: '/samples/attendance_template.xlsx',
+        tplLabel: 'Download Attendance Template (.xlsx)',
+        cols: 'Student ID, Date (YYYY-MM-DD), Time, Status (present/late/excused), Scanned By',
+      },
+      projects: {
+        tpl: '/samples/projects_template.xlsx',
+        tplLabel: 'Download Projects Template (.xlsx)',
+        cols: 'Student ID, Subject, Project, Score, Max',
+      },
+      records: {
+        tpl: '/samples/class_records_template.xlsx',
+        tplLabel: 'Download Class Records Template (.xlsx)',
+        cols: 'Student ID, Subject, Component (Written/Projects/Practical/Exams), Item, Score, Max',
+      },
+    }[excelTab];
+
+    let previewHtml = '';
+    if (excelPreviewState) {
+      const { valid, failed, savedMsg } = excelPreviewState;
+      previewHtml = `
+        <div class="xl-preview-box">
+          <div class="xl-preview-stats">
+            <span class="xl-stat is-ok">${valid.length} valid</span>
+            <span class="xl-stat is-err">${failed.length} failed</span>
+          </div>
+          ${savedMsg ? `<div class="inline-feedback is-success" style="margin-bottom:8px;">${esc(savedMsg)}</div>` : ''}
+          ${valid.length ? `
+            <div class="xl-preview-list">
+              ${valid.slice(0, 12).map((v) => `
+                <div class="xl-preview-row is-ok">
+                  <b>Row ${v.row} · ${esc(v.student_name)} (${esc(v.student_id)})</b>
+                  <span>${esc(v.summary)}</span>
+                </div>`).join('')}
+              ${valid.length > 12 ? `<p class="note">+ ${valid.length - 12} more valid rows</p>` : ''}
+            </div>` : ''}
+          ${failed.length ? `
+            <div class="divider-label" style="margin-top:8px;">Failed Rows (${failed.length})</div>
+            <div class="xl-preview-list">
+              ${failed.map((f) => `
+                <div class="xl-preview-row is-err">
+                  <b>Row ${f.row} · ${esc(f.student_id || 'No ID')}</b>
+                  <span>${esc(f.reason)}</span>
+                </div>`).join('')}
+            </div>` : ''}
+          ${valid.length && !savedMsg ? `<button type="button" class="btn" id="xl-save-valid-btn">Save ${valid.length} valid row${valid.length === 1 ? '' : 's'}</button>` : ''}
+        </div>`;
+    }
+
+    return `
+      <div class="xl-tabs" role="tablist">
+        <button type="button" class="xl-tab ${excelTab === 'attendance' ? 'is-active' : ''}" data-xl-tab="attendance">Attendance</button>
+        <button type="button" class="xl-tab ${excelTab === 'projects' ? 'is-active' : ''}" data-xl-tab="projects">Projects</button>
+        <button type="button" class="xl-tab ${excelTab === 'records' ? 'is-active' : ''}" data-xl-tab="records">Class Records</button>
+      </div>
+      <p class="note" style="margin:8px 0;">Columns: <b>${esc(meta.cols)}</b>. Matched by Student ID with preview before saving.</p>
+      <a class="sample-link-btn" href="${meta.tpl}" download>${meta.tplLabel}</a>
+      <input type="file" id="xl-multi-file" accept=".xlsx,.xls,.csv" aria-label="Import Excel file" style="margin-top:10px;" />
+      ${previewHtml}
+      <button type="button" class="btn alt" id="xl-grades-reset" style="margin-top:10px;">Reset to sample grades</button>
     `;
   }
 
@@ -590,14 +757,7 @@
       ],
       banner: ['Dashboard banner', renderBannerSheet()],
       contacts: ['Campus contacts & FAQ', renderContactsSheet()],
-      grades: [
-        'Grades Excel import',
-        `<p class="note" style="margin-bottom:8px;">Upload Excel/CSV with columns: <b>Name, Section, Subject, Component, Item, Score, Max</b>. Saved directly to the database for live sync to the student's Grades panel.</p>
-         <a class="sample-link-btn" href="/samples/grades_template.xlsx" download>Download sample Grades Excel (.xlsx)</a>
-         <input type="file" id="xl-grades" accept=".xlsx,.xls,.csv" aria-label="Import Grades Excel" style="margin-top:10px;" />
-         <p class="note" id="xl-grades-msg" style="margin-bottom:10px;"></p>
-         <button class="btn alt" id="xl-grades-reset">Reset to sample grades</button>`,
-      ],
+      grades: ['Excel Import', renderExcelImportSheet()],
     };
 
     const [heading, html] = defs[key];
@@ -605,9 +765,9 @@
     $('body').innerHTML = html;
     document.body.classList.add('open');
 
-    if (key === 'student') {
-      if ($('stu-course') && st.course) $('stu-course').value = st.course;
-      if ($('stu-year') && st.year_level) $('stu-year').value = st.year_level;
+    if (key === 'grades') {
+      excelPreviewState = null;
+      $('body').innerHTML = renderExcelImportSheet();
     }
     if (key === 'scan') startCameraScan();
   }
@@ -792,8 +952,80 @@
       return;
     }
 
-    // Add new Student ID or Update Active Student
+    // Excel Import tab switching & Save Valid Rows
+    if (t.dataset.xlTab) {
+      excelTab = t.dataset.xlTab;
+      excelPreviewState = null;
+      $('body').innerHTML = renderExcelImportSheet();
+      return;
+    }
+    if (t.id === 'xl-save-valid-btn' && excelPreviewState && excelPreviewState.valid.length) {
+      flashInvertBtn(t);
+      const endpoint = excelTab === 'attendance' ? '/api/admin/attendance/import' : '/api/admin/records/import';
+      const resp = await apiPost(endpoint, {
+        rows: excelPreviewState.valid.map((v) => v.raw),
+        default_component: excelTab === 'projects' ? 'Projects' : 'Written',
+      });
+      if (resp.state) hydrateFromState(resp.state);
+      if (resp.ok) {
+        const srvFailed = Array.isArray(resp.failed) ? resp.failed : [];
+        excelPreviewState.failed = excelPreviewState.failed.concat(srvFailed);
+        excelPreviewState.savedMsg = `Saved ${resp.imported} row${resp.imported === 1 ? '' : 's'}${excelPreviewState.failed.length ? ` · ${excelPreviewState.failed.length} failed` : ''}.`;
+        $('body').innerHTML = renderExcelImportSheet();
+        toast(`Imported ${resp.imported} rows`);
+      } else {
+        toast(resp.error || 'Import failed');
+      }
+      return;
+    }
+
+    // Student CRUD: Edit existing student (loads saved values into form)
+    if (t.dataset.editStu) {
+      const targetId = t.dataset.editStu;
+      const foundStu = ((portalState && portalState.students) || []).find((s) => s.student_id_no === targetId);
+      if (foundStu) {
+        pendingDeleteStuId = '';
+        localStorage.setItem('aclc_admin_sim_student_id', foundStu.student_id_no);
+        renderSimStudentSelect();
+        $('body').innerHTML = renderStudentSheet(foundStu, `Loaded ${foundStu.full_name} (${foundStu.year_level})`, false);
+      }
+      return;
+    }
+
+    // Student CRUD: Two-tap Delete confirmation
+    if (t.dataset.delStu) {
+      const targetId = t.dataset.delStu;
+      if (pendingDeleteStuId !== targetId) {
+        pendingDeleteStuId = targetId;
+        clearTimeout(pendingDeleteTimer);
+        pendingDeleteTimer = setTimeout(() => {
+          pendingDeleteStuId = '';
+          if (activeTool === 'student' && document.body.classList.contains('open')) {
+            $('body').innerHTML = renderStudentSheet();
+          }
+        }, 4000);
+        $('body').innerHTML = renderStudentSheet(null, `Tap "Confirm?" again to delete ${targetId}`, true);
+        return;
+      }
+      pendingDeleteStuId = '';
+      clearTimeout(pendingDeleteTimer);
+      const resp = await apiPost('/api/admin/student/delete', { target_student_id_no: targetId });
+      if (!resp.ok) {
+        $('body').innerHTML = renderStudentSheet(null, resp.error || 'Could not delete student', true);
+        toast(resp.error || 'Could not delete student');
+        return;
+      }
+      if (resp.next_student_id_no) localStorage.setItem('aclc_admin_sim_student_id', resp.next_student_id_no);
+      if (resp.state) hydrateFromState(resp.state);
+      $('body').innerHTML = renderStudentSheet(null, `Deleted student ${targetId}`, false);
+      toast(`Deleted ${targetId}`);
+      return;
+    }
+
+    // Add new Student ID or Update Active Student (with button color invert + inline feedback)
     if (t.id === 'stu-add-new' || t.id === 'stu-update-cur') {
+      flashInvertBtn(t);
+      const origId = ($('stu-orig-id') && $('stu-orig-id').value) || getSelectedSimId();
       const payload = {
         student_id_no: ($('stu-id').value || '').trim(),
         full_name: titleCaseName($('stu-name').value || ''),
@@ -801,18 +1033,29 @@
         course: $('stu-course').value,
         year_level: $('stu-year').value,
         address: ($('stu-addr').value || 'Ormoc City').trim(),
-        target_student_id_no: getSelectedSimId(),
+        guardian: ($('stu-guardian') ? $('stu-guardian').value : '').trim(),
+        target_student_id_no: origId,
       };
       if (!payload.student_id_no || !payload.full_name || !payload.email || !payload.email.includes('@')) {
-        return toast('Enter Student ID, Name, and valid Email');
+        showStudentFeedback('Enter Student ID, Full Name, and valid Email.', true);
+        return;
       }
       const endpoint = t.id === 'stu-add-new' ? '/api/admin/student/add' : '/api/admin/student/issue';
       const resp = await apiPost(endpoint, payload);
-      if (!resp.ok) return toast(resp.error || 'Could not save student');
-      if (t.id === 'stu-add-new') localStorage.setItem('aclc_admin_sim_student_id', payload.student_id_no);
+      if (!resp.ok) {
+        showStudentFeedback(resp.error || 'Could not save student.', true);
+        toast(resp.error || 'Could not save student');
+        return;
+      }
+      const savedId = resp.student_id_no || payload.student_id_no;
+      localStorage.setItem('aclc_admin_sim_student_id', savedId);
       if (resp.state) hydrateFromState(resp.state);
-      $('body').innerHTML = renderStudentSheet();
-      toast(t.id === 'stu-add-new' ? `Added ${payload.student_id_no}` : 'Student updated');
+      const updatedStu = ((portalState && portalState.students) || []).find((s) => s.student_id_no === savedId) || null;
+      const okMsg = t.id === 'stu-add-new'
+        ? `Added ${payload.full_name} (${savedId})`
+        : `Updated ${payload.full_name} (${payload.year_level})`;
+      $('body').innerHTML = renderStudentSheet(updatedStu, okMsg, false);
+      toast(okMsg);
       return;
     }
 
@@ -992,28 +1235,15 @@
       return;
     }
 
-    if (e.target.id === 'xl-grades' && e.target.files[0]) {
-      const msgEl = $('xl-grades-msg');
+    if (e.target.id === 'xl-multi-file' && e.target.files[0]) {
       try {
         const wb = XLSX.read(await e.target.files[0].arrayBuffer());
         const imported = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]]);
-        if (!Array.isArray(imported) || !imported.length) {
-          if (msgEl) msgEl.textContent = 'No rows found in that file.';
-          return;
-        }
-        const resp = await apiPost('/api/admin/grades/import', {
-          target_student_id_no: getSelectedSimId(),
-          rows: imported,
-        });
-        if (resp.ok) {
-          if (resp.state) hydrateFromState(resp.state);
-          if (msgEl) msgEl.textContent = `Saved ${resp.imported} grade rows to database!`;
-          toast(`Imported ${resp.imported} grade rows live`);
-        } else {
-          if (msgEl) msgEl.textContent = resp.error || 'Import failed.';
-        }
+        const checked = validateExcelRows(excelTab, imported);
+        excelPreviewState = { valid: checked.valid, failed: checked.failed, savedMsg: '' };
+        $('body').innerHTML = renderExcelImportSheet();
       } catch {
-        if (msgEl) msgEl.textContent = 'Could not read that file.';
+        toast('Could not read that Excel/CSV file.');
       }
       e.target.value = '';
       return;
