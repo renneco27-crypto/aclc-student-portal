@@ -5392,14 +5392,27 @@ body[data-enrollment="requirements_approved"] #screen-home .screen-body {
 }
 .guest-logout-pill {
   margin-inline-start: auto;
-  padding: 0.26rem 0.72rem;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.32rem;
+  padding: 0.32rem 0.72rem;
   border-radius: 999px;
-  border: 1px solid #d5dfef;
-  background: #ffffff;
-  color: var(--ink-navy, #0a2351);
+  border: 1px solid rgba(220, 38, 38, 0.22);
+  background: rgba(220, 38, 38, 0.08);
+  color: #dc2626;
   font-size: 0.72rem;
   font-weight: 700;
   cursor: pointer;
+  transition: background-color 160ms ease, transform 160ms ease;
+}
+.guest-logout-pill svg {
+  inline-size: 0.86rem;
+  block-size: 0.86rem;
+  flex-shrink: 0;
+}
+.guest-logout-pill:active {
+  transform: scale(0.96);
+  background: rgba(220, 38, 38, 0.14);
 }
 
 /* Real QR rendering containers */

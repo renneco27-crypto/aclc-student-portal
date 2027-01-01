@@ -559,26 +559,43 @@
         }
       }
 
-      /* Micro-animation C: Shortcut round button expands into page, Back shrinks into button */
+      /* Micro-animation C: Shortcut round button expands into page, Back shrinks into a central point */
+      let shortcutMorphTimer = null;
+      function resetShortcutMorphLayer() {
+        if (shortcutMorphTimer) {
+          clearTimeout(shortcutMorphTimer);
+          shortcutMorphTimer = null;
+        }
+        if (!shortcutMorphLayer) return;
+        shortcutMorphLayer.classList.remove('is-active');
+        shortcutMorphLayer.style.transition = '';
+        shortcutMorphLayer.style.clipPath = '';
+        shortcutMorphLayer.style.opacity = '';
+      }
+
       function openFromShortcut(targetScreenId, triggerEl) {
         const reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
         if (!triggerEl || !shortcutMorphLayer || reduced) {
           showScreen(targetScreenId, true);
           return;
         }
-        const circle = triggerEl.querySelector('.quick-action__circle') || triggerEl;
+        resetShortcutMorphLayer();
+        const circle = triggerEl.querySelector('.quick-action__circle, .mini-stat-card__icon') || triggerEl;
         const r = circle.getBoundingClientRect();
         const cx = r.left + r.width / 2;
         const cy = r.top + r.height / 2;
         const maxR = Math.hypot(Math.max(cx, window.innerWidth - cx), Math.max(cy, window.innerHeight - cy));
-        lastShortcutOrigin = { cx, cy, startR: Math.max(20, r.width / 2), maxR };
+        const isCircleAction = circle.classList.contains('quick-action__circle');
+        const startR = isCircleAction ? Math.max(18, r.width / 2) : 12;
+        lastShortcutOrigin = { cx, cy, startR, maxR };
 
         shortcutMorphLayer.style.transition = 'none';
-        shortcutMorphLayer.style.clipPath = `circle(${lastShortcutOrigin.startR}px at ${cx}px ${cy}px)`;
+        shortcutMorphLayer.style.opacity = '1';
+        shortcutMorphLayer.style.clipPath = `circle(${startR}px at ${cx}px ${cy}px)`;
         shortcutMorphLayer.classList.add('is-active');
         void shortcutMorphLayer.offsetWidth;
 
-        shortcutMorphLayer.style.transition = 'clip-path 350ms cubic-bezier(0.4, 0, 0.2, 1), opacity 180ms cubic-bezier(0.4, 0, 0.2, 1)';
+        shortcutMorphLayer.style.transition = 'clip-path 300ms cubic-bezier(0.4, 0, 0.2, 1), opacity 180ms cubic-bezier(0.4, 0, 0.2, 1)';
         shortcutMorphLayer.style.clipPath = `circle(${maxR}px at ${cx}px ${cy}px)`;
 
         const iconClone = circle.cloneNode(true);
@@ -589,40 +606,49 @@
         iconClone.style.height = `${r.height}px`;
         iconClone.style.zIndex = '56';
         iconClone.style.pointerEvents = 'none';
-        iconClone.style.transition = 'transform 200ms cubic-bezier(0.4,0,0.2,1), opacity 200ms cubic-bezier(0.4,0,0.2,1)';
+        iconClone.style.transition = 'transform 180ms cubic-bezier(0.4,0,0.2,1), opacity 180ms cubic-bezier(0.4,0,0.2,1)';
         document.body.appendChild(iconClone);
 
-        setTimeout(() => {
+        shortcutMorphTimer = setTimeout(() => {
           showScreen(targetScreenId, true);
           iconClone.style.transform = 'scale(0.01)';
           iconClone.style.opacity = '0';
           shortcutMorphLayer.style.opacity = '0';
-          setTimeout(() => {
+          shortcutMorphTimer = setTimeout(() => {
             iconClone.remove();
-            shortcutMorphLayer.classList.remove('is-active');
-            shortcutMorphLayer.style.opacity = '';
-          }, 210);
-        }, 350);
+            resetShortcutMorphLayer();
+          }, 200);
+        }, 300);
       }
 
       function returnToDashboardFromSubpage() {
         const reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
         if (!lastShortcutOrigin || !shortcutMorphLayer || reduced) {
+          resetShortcutMorphLayer();
           showScreen('screen-home', false);
           return;
         }
-        const { cx, cy, startR, maxR } = lastShortcutOrigin;
+        if (shortcutMorphTimer) {
+          clearTimeout(shortcutMorphTimer);
+          shortcutMorphTimer = null;
+        }
+        const { cx, cy, maxR } = lastShortcutOrigin;
         shortcutMorphLayer.style.transition = 'none';
+        shortcutMorphLayer.style.opacity = '1';
         shortcutMorphLayer.style.clipPath = `circle(${maxR}px at ${cx}px ${cy}px)`;
         shortcutMorphLayer.classList.add('is-active');
         showScreen('screen-home', false);
         void shortcutMorphLayer.offsetWidth;
-        shortcutMorphLayer.style.transition = 'clip-path 260ms cubic-bezier(0.4, 0, 0.2, 1), opacity 180ms cubic-bezier(0.4, 0, 0.2, 1)';
-        shortcutMorphLayer.style.clipPath = `circle(${startR}px at ${cx}px ${cy}px)`;
-        setTimeout(() => {
-          shortcutMorphLayer.classList.remove('is-active');
+
+        requestAnimationFrame(() => {
+          shortcutMorphLayer.style.transition = 'clip-path 300ms cubic-bezier(0.4, 0, 0.2, 1), opacity 220ms cubic-bezier(0.4, 0, 0.2, 1) 80ms';
+          shortcutMorphLayer.style.clipPath = `circle(0px at ${cx}px ${cy}px)`;
+          shortcutMorphLayer.style.opacity = '0';
+        });
+        shortcutMorphTimer = setTimeout(() => {
+          resetShortcutMorphLayer();
           lastShortcutOrigin = null;
-        }, 260);
+        }, 320);
       }
 
       const cleanPathname = (window.location.pathname || '/').replace(/\/+$/, '') || '/';
@@ -4432,45 +4458,34 @@
         const s = getCurrentStudent();
         openPopup('', '', `
           <div class="sheet-handle" aria-hidden="true"></div>
-          <h3 class="alert-popup-title" style="text-align:start;font-size:1.08rem;margin-block-end:0.2rem;">Your Location</h3>
-          <p class="alert-popup-msg" style="text-align:start;margin-block:0 0.65rem;">Saved separately for <strong>${escHtml(s.full)}</strong> (${escHtml(s.student_id_no)}).</p>
+          <h3 class="alert-popup-title" style="text-align:start;font-size:1.08rem;margin-block-end:0.45rem;">Your Location</h3>
           <form id="loc-save-form" style="display:flex;flex-direction:column;gap:0.55rem;">
-            <label class="bento-field-label" for="loc-city-inp">City / Municipality / Barangay</label>
+            <label class="bento-field-label" for="loc-city-inp">City / Municipality</label>
             <input class="bento-input" id="loc-city-inp" value="${escHtml(s.address || '')}" placeholder="e.g. Ormoc City, Leyte" required />
-            <div id="loc-status" style="font-size:0.72rem;color:var(--ink-muted);">${state.student.latitude ? `GPS: ${Number(state.student.latitude).toFixed(4)}, ${Number(state.student.longitude).toFixed(4)}` : 'Tap Detect GPS or enter your location manually.'}</div>
-            <button type="button" class="bento-action-btn" id="loc-detect-btn">Detect My Location (GPS)</button>
-            <button type="submit" class="primary-navy-btn" id="loc-save-btn">Save Location</button>
+            <div id="loc-status" style="font-size:0.72rem;color:var(--ink-muted);min-block-size:0.9rem;"></div>
+            <button type="button" class="primary-navy-btn" id="loc-action-btn" data-mode="detect">Detect My Location</button>
           </form>
         `, (root) => {
           const inp = root.querySelector('#loc-city-inp');
           const stEl = root.querySelector('#loc-status');
+          const actionBtn = root.querySelector('#loc-action-btn');
           let detectedLat = state.student.latitude ?? null;
           let detectedLon = state.student.longitude ?? null;
-          root.querySelector('#loc-detect-btn').addEventListener('click', () => {
-            if (!navigator.geolocation) {
-              stEl.textContent = 'Geolocation is not supported on this device.';
+
+          const setSaveMode = () => {
+            actionBtn.dataset.mode = 'save';
+            actionBtn.disabled = false;
+            actionBtn.textContent = 'Save Location';
+          };
+
+          const saveLocationNow = async () => {
+            const addr = (inp.value || '').trim();
+            if (!addr) {
+              inp.focus();
               return;
             }
-            stEl.textContent = 'Requesting location permission…';
-            navigator.geolocation.getCurrentPosition(
-              async (pos) => {
-                detectedLat = pos.coords.latitude;
-                detectedLon = pos.coords.longitude;
-                stEl.textContent = 'Resolving city name…';
-                const label = await reverseGeocodeCity(detectedLat, detectedLon);
-                inp.value = label;
-                stEl.textContent = `Detected GPS: ${detectedLat.toFixed(4)}, ${detectedLon.toFixed(4)}`;
-              },
-              () => {
-                stEl.textContent = 'Permission denied — type your city manually and tap Save.';
-              },
-              { enableHighAccuracy: true, timeout: 8000 }
-            );
-          });
-          root.querySelector('#loc-save-form').addEventListener('submit', async (ev) => {
-            ev.preventDefault();
-            const addr = (inp.value || '').trim();
-            if (!addr) return;
+            actionBtn.disabled = true;
+            actionBtn.textContent = 'Saving…';
             state.student.address = addr;
             state.student.latitude = detectedLat;
             state.student.longitude = detectedLon;
@@ -4481,6 +4496,46 @@
               longitude: detectedLon,
             });
             closePopup();
+          };
+
+          inp.addEventListener('input', () => {
+            if (actionBtn.dataset.mode !== 'save') setSaveMode();
+          });
+
+          root.querySelector('#loc-save-form').addEventListener('submit', (ev) => {
+            ev.preventDefault();
+            if (actionBtn.dataset.mode === 'save') saveLocationNow();
+          });
+
+          actionBtn.addEventListener('click', () => {
+            if (actionBtn.dataset.mode === 'save') {
+              saveLocationNow();
+              return;
+            }
+            if (!navigator.geolocation) {
+              stEl.textContent = 'Enter your city above and tap Save.';
+              setSaveMode();
+              return;
+            }
+            actionBtn.disabled = true;
+            actionBtn.textContent = 'Detecting…';
+            stEl.textContent = 'Requesting location permission…';
+            navigator.geolocation.getCurrentPosition(
+              async (pos) => {
+                detectedLat = pos.coords.latitude;
+                detectedLon = pos.coords.longitude;
+                stEl.textContent = 'Resolving city…';
+                const label = await reverseGeocodeCity(detectedLat, detectedLon);
+                inp.value = label;
+                stEl.textContent = `Detected (${detectedLat.toFixed(4)}, ${detectedLon.toFixed(4)})`;
+                setSaveMode();
+              },
+              () => {
+                stEl.textContent = 'Permission denied — type your city and tap Save.';
+                setSaveMode();
+              },
+              { enableHighAccuracy: true, timeout: 8000 }
+            );
           });
         }, { sheet: true, sheetClean: true });
       }
