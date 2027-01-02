@@ -1365,13 +1365,43 @@
           return { x: tx, y: ty };
         }
 
+        isPointOnCard(clientX, clientY) {
+          if (this.focused && this.cardWrap) {
+            const cr = this.cardWrap.getBoundingClientRect();
+            return clientX >= cr.left && clientX <= cr.right && clientY >= cr.top && clientY <= cr.bottom;
+          }
+          const r = this.rigEl.getBoundingClientRect();
+          const px = clientX - r.left;
+          const py = clientY - r.top;
+          const holeX = this.clipX + Math.sin(this.claspAng) * this.CLASP_LEN;
+          const holeY = this.clipY + Math.cos(this.claspAng) * this.CLASP_LEN;
+          const dx = px - holeX;
+          const dy = py - holeY;
+          // CSS rotates the card by -this.cardAng; inverse-rotate by +this.cardAng
+          const cosA = Math.cos(this.cardAng);
+          const sinA = Math.sin(this.cardAng);
+          const lx = dx * cosA - dy * sinA;
+          const ly = dx * sinA + dy * cosA;
+          const cardX = lx + this.cardW * 0.5;
+          const cardY = ly + this.holeOffset;
+          return cardX >= 0 && cardX <= this.cardW && cardY >= 0 && cardY <= this.cardH;
+        }
+
         bindEvents() {
+          this.rigEl.addEventListener('touchstart', (e) => {
+            if (!this.measuredOnce) this.measure(false);
+            if (e.touches && e.touches.length === 1 && this.isPointOnCard(e.touches[0].clientX, e.touches[0].clientY)) {
+              e.preventDefault();
+            }
+          }, { passive: false });
+
           this.rigEl.addEventListener('pointerdown', (e) => {
             if (!this.measuredOnce) this.measure(false);
-            const onCard = !!(e.target && e.target.closest && e.target.closest('#sid-card-flip'));
+            const onCard = this.isPointOnCard(e.clientX, e.clientY);
             // Only intercept touch/drag on the ID card itself; empty space beside it does nothing
             if (!onCard) return;
             e.preventDefault();
+            try { this.rigEl.setPointerCapture(e.pointerId); } catch (_) {}
 
             this.drag.tracking = true;
             this.drag.active = false;
@@ -1395,13 +1425,12 @@
               this.drag.moved,
               Math.hypot(e.clientX - this.drag.startX, e.clientY - this.drag.startY)
             );
-            // Delay active drag & pointer capture until user clearly drags (> 14px) so taps always toggle focus cleanly
+            // Start drag after > 7px so dragging feels instant while taps toggle focus cleanly
             if (!this.drag.active) {
-              if (this.drag.moved <= 14) return;
+              if (this.drag.moved <= 7) return;
               if (this.focused) this.exitFocusImmediate();
               this.drag.active = true;
               this.rigEl.classList.add('is-dragging');
-              try { this.rigEl.setPointerCapture(e.pointerId); } catch (_) {}
             }
             const r = this.rigEl.getBoundingClientRect();
             const px = e.clientX - r.left;
@@ -1420,7 +1449,7 @@
             this.drag.active = false;
             this.drag.pointerId = null;
             this.rigEl.classList.remove('is-dragging');
-            if (wasDragging && pid !== null) {
+            if (pid !== null) {
               try { this.rigEl.releasePointerCapture(pid); } catch (_) {}
             }
             if (wasUp && !wasDragging) {
