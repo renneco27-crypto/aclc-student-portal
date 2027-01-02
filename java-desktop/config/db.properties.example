@@ -1,0 +1,6 @@
+# Copy this file to config/db.properties and set your local MySQL password.
+# NEVER commit config/db.properties to Git (it is ignored by .gitignore).
+
+db.url=jdbc:mysql://localhost:3306/aclc_smis?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=Asia/Manila
+db.user=root
+db.password=CHANGE_ME
