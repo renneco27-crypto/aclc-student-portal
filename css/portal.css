@@ -1401,8 +1401,8 @@
       z-index: 4;
       filter: drop-shadow(0 3px 5px rgba(10, 26, 62, 0.2));
     }
-    .sid-dring-img { z-index: 3; }
-    .sid-hook-img { z-index: 5; }
+    .sid-dring-img { clip-path: inset(0 0 59.5% 0); z-index: 3; }
+    .sid-hook-img { clip-path: inset(38.5% 0 0 0); z-index: 5; }
     .sid-collar-loop {
       position: absolute;
       inset-block-start: 0;
@@ -5506,8 +5506,11 @@ body.theme-dark .login-faq-list p {
   color: #115e59 !important;
 }
 #home-req-badge {
-  background: #0f766e !important;
+  background: #f59e0b !important;
   box-shadow: 0 0 0 2px #e6f4f1 !important;
+}
+#home-req-badge.is-complete {
+  background: #16a34a !important;
 }
 body[data-enrollment="applicant"] .mini-stat-card--peach,
 body[data-enrollment="requirements_approved"] .mini-stat-card--peach {
@@ -5551,8 +5554,15 @@ body.theme-dark[data-enrollment="requirements_approved"] .mini-stat-card--peach 
   color: #99f6e4 !important;
 }
 body.theme-dark #home-req-badge {
-  background: #2dd4bf !important;
+  background: #fbbf24 !important;
   box-shadow: 0 0 0 2px #132a2e !important;
+}
+body.theme-dark #home-req-badge.is-complete {
+  background: #22c55e !important;
+}
+
+body.is-signin-screen #app-bottom-nav {
+  display: none !important;
 }
 
 /* Enforce [hidden] on status row & attendance pill */

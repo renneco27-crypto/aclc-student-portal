@@ -330,9 +330,11 @@ def list_banners(conn):
 
 
 REQUIRED_DOCS = (
-    "Permit",
-    "Receipt",
-    "Promissory Note (Signed)",
+    "Form 138",
+    "Good Moral",
+    "Birth Certificate",
+    "2x2 Photo",
+    "Medical Certificate",
 )
 
 DEFAULT_CONTACTS = [
@@ -342,7 +344,7 @@ DEFAULT_CONTACTS = [
     {"role": "BSIT Student Council", "name": "Mr. Kevin Bautista", "place": "Student Lounge · 2nd Floor"},
 ]
 
-TONE_CYCLE = ("blue", "yellow", "coral")
+TONE_CYCLE = ("blue", "yellow")
 
 SAMPLE_GRADE_ITEMS = [
     ("Data Structures", "Written", "Quiz 1", 92),
@@ -636,6 +638,30 @@ def init_db():
             conn.commit()
 
         _seed_exams(conn)
+
+        # Safe migration: ensure existing students have all 5 restored REQUIRED_DOCS
+        old_doc_names = ("Permit", "Receipt", "Promissory Note (Signed)")
+        all_stu_rows = conn.execute("SELECT id FROM students").fetchall()
+        for sr in all_stu_rows:
+            s_id = sr["id"]
+            existing_rows = conn.execute("SELECT id, name, status FROM requirements WHERE student_id = ?", (s_id,)).fetchall()
+            existing_names = {r["name"] for r in existing_rows}
+            has_any_new = any(n in existing_names for n in REQUIRED_DOCS)
+            if not has_any_new:
+                # Replace missing old-3 placeholder rows with the 5 restored docs; keep any already uploaded/approved old rows
+                for r in existing_rows:
+                    if r["name"] in old_doc_names and r["status"] == "missing":
+                        conn.execute("DELETE FROM requirements WHERE id = ?", (r["id"],))
+                existing_names = {
+                    r["name"] for r in conn.execute("SELECT name FROM requirements WHERE student_id = ?", (s_id,)).fetchall()
+                }
+            for rname in REQUIRED_DOCS:
+                if rname not in existing_names:
+                    conn.execute(
+                        "INSERT INTO requirements (student_id, name, status) VALUES (?, ?, 'missing')",
+                        (s_id, rname),
+                    )
+        conn.commit()
 
         cur = conn.execute("SELECT COUNT(*) AS c FROM students")
         if int(cur.fetchone()["c"]) == 0:
@@ -2411,7 +2437,7 @@ class PortalHandler(SimpleHTTPRequestHandler):
                     [
                         (sid, "2h", "Midterm permit cleared", "Exams start January 18.", 1),
                         (sid, "1d", "January dues, ₱50.00", "GCash or cash to your officer.", 1),
-                        (sid, "2d", "Requirements needed", "Upload Permit, Receipt & Promissory Note (Signed).", 0),
+                        (sid, "2d", "Requirements needed", "Upload your required documents to complete enrollment.", 0),
                     ],
                 )
                 _upsert_setting(conn, "is_midterm", "1")

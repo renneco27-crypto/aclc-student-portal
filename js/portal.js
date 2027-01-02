@@ -559,6 +559,7 @@
             : ['screen-home', 'screen-requirements'];
           if (!allowed.includes(screenId)) screenId = 'screen-home';
         }
+        document.querySelectorAll('.shortcut-morph-clone').forEach((el) => el.remove());
         closeNotifDropdown();
         document.body.setAttribute('data-view-mode', 'single');
         document.body.classList.toggle('is-signin-screen', screenId === 'screen-signin');
@@ -582,7 +583,11 @@
         if (!skipUrlSync && window.history && SCREEN_TO_ROUTE[screenId]) {
           const targetPath = SCREEN_TO_ROUTE[screenId];
           if (window.location.pathname !== targetPath) {
-            window.history.replaceState(null, '', targetPath);
+            if (screenId === 'screen-signin') {
+              window.history.replaceState({ screen: screenId, gradeDetail: false }, '', targetPath);
+            } else {
+              window.history.pushState({ screen: screenId, gradeDetail: false }, '', targetPath);
+            }
           }
         }
         if (sharedBottomNav) {
@@ -611,6 +616,7 @@
           clearTimeout(shortcutMorphTimer);
           shortcutMorphTimer = null;
         }
+        document.querySelectorAll('.shortcut-morph-clone').forEach((el) => el.remove());
         if (!shortcutMorphLayer) return;
         shortcutMorphLayer.classList.remove('is-active');
         shortcutMorphLayer.style.transition = '';
@@ -644,6 +650,9 @@
         shortcutMorphLayer.style.clipPath = `circle(${maxR}px at ${cx}px ${cy}px)`;
 
         const iconClone = circle.cloneNode(true);
+        iconClone.classList.add('shortcut-morph-clone');
+        iconClone.removeAttribute('id');
+        iconClone.querySelectorAll('[id]').forEach((n) => n.removeAttribute('id'));
         iconClone.style.position = 'fixed';
         iconClone.style.left = `${r.left}px`;
         iconClone.style.top = `${r.top}px`;
@@ -656,11 +665,9 @@
 
         shortcutMorphTimer = setTimeout(() => {
           showScreen(targetScreenId, true);
-          iconClone.style.transform = 'scale(0.01)';
-          iconClone.style.opacity = '0';
+          iconClone.remove();
           shortcutMorphLayer.style.opacity = '0';
           shortcutMorphTimer = setTimeout(() => {
-            iconClone.remove();
             resetShortcutMorphLayer();
           }, 200);
         }, 300);
@@ -716,6 +723,23 @@
           if (el.classList.contains('quick-action') || el.classList.contains('mini-stat-card')) openFromShortcut(target, el);
           else showScreen(target, true);
         });
+      });
+
+      window.addEventListener('popstate', (e) => {
+        if (vpopupBackdrop && vpopupBackdrop.classList.contains('is-open')) {
+          closePopup();
+          return;
+        }
+        if (subpanelOverlay && subpanelOverlay.classList.contains('is-open')) {
+          closeSubpanel();
+          return;
+        }
+        if (typeof window.__exitProtoGradeDetail === 'function' && window.__exitProtoGradeDetail(false)) {
+          return;
+        }
+        const pathKey = (window.location.pathname || '/').replace(/\/+$/, '') || '/';
+        const target = (e.state && e.state.screen) || ROUTE_TO_SCREEN[pathKey] || 'screen-home';
+        showScreen(target, false, true);
       });
 
       document.querySelectorAll('[data-back-home]').forEach((btn) => {
@@ -1025,7 +1049,10 @@
 
       function renderInitialBars() {
         barsTrack.innerHTML = '';
-        state.activeBars.forEach((item) => barsTrack.appendChild(createBarNode(item, false)));
+        state.activeBars.forEach((item, idx) => {
+          const barItem = Object.assign({}, item, { tone: idx % 2 === 0 ? 'blue' : 'yellow' });
+          barsTrack.appendChild(createBarNode(barItem, false));
+        });
         barsViewport.scrollLeft = 0;
         recalcAverage();
       }
@@ -2077,7 +2104,10 @@
         const badge = document.getElementById('home-req-badge');
         const homeSub = document.getElementById('home-req-sub');
         const uploadSub = document.getElementById('req-upload-sub');
-        if (badge) badge.classList.toggle('is-hidden', missing === 0);
+        if (badge) {
+          badge.classList.toggle('is-hidden', state.requirements.length === 0);
+          badge.classList.toggle('is-complete', state.requirements.length > 0 && missing === 0);
+        }
         if (homeSub) homeSub.textContent = missing === 0 ? 'All complete' : `${missing} missing`;
         if (uploadSub) uploadSub.textContent = missing === 0 ? 'All requirements submitted' : 'Tap to submit next requirement';
 
@@ -2109,7 +2139,7 @@
       document.getElementById('req-upload-btn').addEventListener('click', () => {
         const nextMissing = state.requirements.find((r) => !r.submitted);
         if (!nextMissing) {
-          openOkConfirm('Requirements Complete', 'All 5 requirements are already submitted.', '5 / 5');
+          openOkConfirm('Requirements Complete', `All ${state.requirements.length} requirements are already submitted.`, `${state.requirements.length} / ${state.requirements.length}`);
           return;
         }
         nextMissing.submitted = true;
@@ -2739,8 +2769,9 @@
       const homeScrollEl = homeScreenEl ? homeScreenEl.querySelector('.screen-scroll') : null;
       const dualMiniCardsEl = homeScreenEl ? homeScreenEl.querySelector('.dual-mini-cards') : null;
 
-      function collapseInlineCalendar(scrollToCards) {
+      function collapseInlineCalendar() {
         if (!calShell || !calShell.classList.contains('is-expanded')) return;
+        const prevScrollTop = homeScrollEl ? homeScrollEl.scrollTop : 0;
         calShell.classList.remove('is-expanded');
         if (homeScreenEl) homeScreenEl.classList.remove('is-cal-expanded');
         if (dualMiniCardsEl) dualMiniCardsEl.hidden = false;
@@ -2748,10 +2779,11 @@
         const now = new Date();
         selectedCalDate = new Date(now.getFullYear(), now.getMonth(), now.getDate());
         renderWeekStrip();
-        if (scrollToCards && dualMiniCardsEl) {
-          setTimeout(() => {
-            dualMiniCardsEl.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-          }, 140);
+        if (homeScrollEl) {
+          homeScrollEl.scrollTop = prevScrollTop;
+          requestAnimationFrame(() => {
+            if (homeScrollEl) homeScrollEl.scrollTop = prevScrollTop;
+          });
         }
       }
 
@@ -4375,7 +4407,10 @@
         const missingReqs = state.requirements.filter((r) => r.status !== 'submitted' && r.status !== 'approved').length;
         const reqDot = document.getElementById('home-req-badge');
         const reqSub = document.getElementById('home-req-sub');
-        if (reqDot) reqDot.classList.toggle('is-hidden', missingReqs === 0);
+        if (reqDot) {
+          reqDot.classList.toggle('is-hidden', state.requirements.length === 0);
+          reqDot.classList.toggle('is-complete', state.requirements.length > 0 && missingReqs === 0);
+        }
         if (reqSub) reqSub.textContent = missingReqs === 0 ? (state.requirements.every((r) => r.status === 'approved') ? 'Approved' : 'Submitted') : `${missingReqs} missing`;
 
         const duesPending = computePendingDues().total > 0;
@@ -4538,15 +4573,23 @@
           }));
         }
         if (Array.isArray(sv.grades)) {
-          const mappedGrades = sv.grades.map((g) => ({
-            subject: g.subject,
-            score: Number(g.score),
-            tone: g.tone || 'blue',
-          }));
-          const prevGSig = JSON.stringify((state.allGrades || []).map((g) => [g.subject, g.score]));
-          const nextGSig = JSON.stringify(mappedGrades.map((g) => [g.subject, g.score]));
+          const seenSubjs = new Set();
+          const mappedGrades = [];
+          sv.grades.forEach((g) => {
+            const key = String(g.subject || '').trim().toLowerCase();
+            if (!key || seenSubjs.has(key)) return;
+            seenSubjs.add(key);
+            mappedGrades.push({
+              subject: g.subject,
+              score: Number(g.score),
+              tone: mappedGrades.length % 2 === 0 ? 'blue' : 'yellow',
+            });
+          });
+          const prevGSig = JSON.stringify((state.allGrades || []).map((g) => [g.subject, g.score, g.tone]));
+          const nextGSig = JSON.stringify(mappedGrades.map((g) => [g.subject, g.score, g.tone]));
           state.allGrades = mappedGrades.slice();
-          state.activeBars = mappedGrades;
+          state.activeBars = mappedGrades.slice(0, 3);
+          state.subjectQueue = mappedGrades.slice(3);
           if (prevGSig !== nextGSig) {
             if (typeof renderInitialBars === 'function') {
               renderInitialBars();
@@ -4847,7 +4890,14 @@
 
       const homeProfileMenuBtn = document.getElementById('home-profile-menu-btn');
       if (homeProfileMenuBtn) {
-        homeProfileMenuBtn.addEventListener('click', openProfileMenuSheet);
+        homeProfileMenuBtn.addEventListener('click', () => {
+          const enrollSt = (state.student && state.student.enrollment_status) || 'enrolled';
+          if (enrollSt === 'enrolled') {
+            showScreen('screen-profile', true);
+          } else {
+            openProfileMenuSheet();
+          }
+        });
       }
 
       // Desktop & Tablet sidebar navigation wiring
@@ -6198,6 +6248,9 @@
       function mountProtoGradeDetail(subjName, data) {
         if (!protoGradesScreen || !protoGradesOverview || !protoGradesDetail) return;
         protoGradeInDetail = true;
+        if (window.history && (!window.history.state || window.history.state.gradeDetail !== subjName)) {
+          window.history.pushState({ screen: 'screen-grades', gradeDetail: subjName }, '', '/grades');
+        }
         const mineRows = (data.rows || []).filter((r) => String(r.Subject) === subjName);
         const g = PROTO_GRADE_KINDS.map((k) => protoAvg(mineRows.filter((r) => String(r.Component) === k)));
         const activeAvgs = g.filter((val) => val > 0);
@@ -6222,7 +6275,6 @@
         protoGradesDetail.hidden = false;
         protoGradesDetail.innerHTML = `
           <h1 class="proto-gr-sn">
-            <button type="button" class="proto-back" id="proto-grade-back-btn" aria-label="Back">${PROTO_BACK_SVG}</button>
             <span>${escHtml(subjName)}</span>
           </h1>
           <div class="proto-stage">
@@ -6248,8 +6300,6 @@
             }).join('')}
           </div>
         `;
-        const backBtn = protoGradesDetail.querySelector('#proto-grade-back-btn');
-        if (backBtn) backBtn.addEventListener('click', () => exitProtoGradeDetail(false));
         const sc = protoGradesScreen.querySelector('.screen-scroll');
         if (sc) sc.scrollTop = 0;
         runProtoWeb(vec, reduced);
@@ -6354,7 +6404,7 @@
           id: 'guest-welcome',
           time: 'Just now',
           title: 'Welcome, Applicant!',
-          detail: 'Upload Permit, Receipt, and Promissory Note (Signed), then tap Submit requirements to apply.',
+          detail: 'Upload your required documents, then tap Submit requirements to apply.',
           unread: true,
         }];
         state.duesMonths = [];

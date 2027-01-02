@@ -12,6 +12,14 @@ import math
 import os
 
 
+DEFAULT_REQUIRED_DOCS = (
+    "Form 138",
+    "Good Moral",
+    "Birth Certificate",
+    "2x2 Photo",
+    "Medical Certificate",
+)
+
 def _file_ver(rel_path):
     full = os.path.join(BASE_DIR, rel_path)
     if not os.path.isfile(full):
@@ -119,7 +127,7 @@ def bottom_nav(active_tab="home"):
             f'</button>'
         )
     return (
-        f'<nav class="bottom-nav" id="app-bottom-nav" style="--active-idx: {active_idx};" aria-label="Bottom Navigation">'
+        f'<nav class="bottom-nav is-hidden" id="app-bottom-nav" style="--active-idx: {active_idx};" aria-label="Bottom Navigation">'
         f'<svg class="bottom-nav__arch" viewBox="0 0 120 28" preserveAspectRatio="none" aria-hidden="true">'
         f'<path d="M0,28 C22,28 30,2 60,2 C90,2 98,28 120,28 Z" fill="var(--nav-bg, #ffffff)"/>'
         f'</svg>'
@@ -194,7 +202,8 @@ def build():
         "%%LOGO_HOME%%": aclc_logo_html("home"),
         "%%LOGO_PROFILE%%": aclc_logo_html("nav"),
         "%%BELL_BTN%%": bell_btn,
-        "%%GAUGE_SVG%%": make_wide_gauge_svg(0, 3),
+        "%%GAUGE_SVG%%": make_wide_gauge_svg(0, len(DEFAULT_REQUIRED_DOCS)),
+        "%%REQ_TOTAL%%": str(len(DEFAULT_REQUIRED_DOCS)),
         "%%QR_SVG%%": qr_svg,
         "%%SHARED_BOTTOM_NAV%%": bottom_nav("home"),
         "%%IMG_LOGIN_HERO%%": b64["images"]["login_hero_hi"],
