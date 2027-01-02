@@ -5506,7 +5506,7 @@ body.theme-dark .login-faq-list p {
   color: #115e59 !important;
 }
 #home-req-badge {
-  background: #f59e0b !important;
+  background: #ef4444 !important;
   box-shadow: 0 0 0 2px #e6f4f1 !important;
 }
 #home-req-badge.is-complete {
@@ -5554,7 +5554,7 @@ body.theme-dark[data-enrollment="requirements_approved"] .mini-stat-card--peach 
   color: #99f6e4 !important;
 }
 body.theme-dark #home-req-badge {
-  background: #fbbf24 !important;
+  background: #f87171 !important;
   box-shadow: 0 0 0 2px #132a2e !important;
 }
 body.theme-dark #home-req-badge.is-complete {
