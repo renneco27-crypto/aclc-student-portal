@@ -5565,6 +5565,15 @@ body.is-signin-screen #app-bottom-nav {
   display: none !important;
 }
 
+body.theme-dark #req-upload-btn .action-banner-card__icon {
+  background: #1e2d4a;
+  color: #60a5fa;
+}
+
+body.theme-dark .sid-enrolled-status {
+  color: #e8f0ff;
+}
+
 /* Enforce [hidden] on status row & attendance pill */
 .home-status-row[hidden],
 .home-att-pill[hidden] {
